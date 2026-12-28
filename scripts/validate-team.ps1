@@ -30,7 +30,25 @@ foreach ($requiredPathKey in @('coordinatorInstructions', 'handoffTemplate', 'wo
     }
 }
 
+if ($null -ne $team.templates) {
+    foreach ($tplProp in $team.templates.PSObject.Properties) {
+        $tplFull = Join-Path $Root $tplProp.Value
+        if (-not (Test-Path -LiteralPath $tplFull)) {
+            $errors.Add("templates.$($tplProp.Name) missing file: $($tplProp.Value)")
+        }
+    }
+}
+
+$requiredSections = @(
+    '## Mission',
+    '## Core Responsibilities',
+    '## Working Method',
+    '## Required Deliverable',
+    '## Boundaries & Guardrails'
+)
+
 $seenIds = New-Object 'System.Collections.Generic.HashSet[string]'
+$agentAllowed = @{}
 foreach ($agent in $team.agents) {
     if (-not $seenIds.Add($agent.id)) {
         $errors.Add("Duplicate agent id: $($agent.id)")
@@ -39,6 +57,16 @@ foreach ($agent in $team.agents) {
     $promptFull = Join-Path $Root $agent.promptFile
     if (-not (Test-Path -LiteralPath $promptFull)) {
         $errors.Add("[$($agent.id)] Missing prompt file: $($agent.promptFile)")
+    } else {
+        $promptText = Get-Content -LiteralPath $promptFull -Raw
+        foreach ($section in $requiredSections) {
+            if ($promptText -notmatch [regex]::Escape($section)) {
+                $errors.Add("[$($agent.id)] Prompt missing required section '$section'")
+            }
+        }
+        if ($promptText -match 'C:\\Users\\|/Users/') {
+            $errors.Add("[$($agent.id)] Prompt contains hardcoded local user path")
+        }
     }
 
     if ($agent.target.providerInstanceId -ne $agent.modelSelection.instanceId) {
@@ -59,6 +87,7 @@ foreach ($agent in $team.agents) {
             $allowedProps[$prop.Name] = @($prop.Value)
         }
     }
+    $agentAllowed[$agent.id] = $allowedProps
 
     foreach ($optProp in $agent.target.options.PSObject.Properties) {
         if (-not $allowedProps.ContainsKey($optProp.Name)) {
@@ -81,6 +110,34 @@ foreach ($agent in $team.agents) {
     }
 }
 
+if ($null -ne $team.reasoningProfiles) {
+    foreach ($profProp in $team.reasoningProfiles.PSObject.Properties) {
+        $profName = $profProp.Name
+        $overrides = $profProp.Value.overrides
+        if ($null -eq $overrides) {
+            $errors.Add("[profile:$profName] Missing overrides object")
+            continue
+        }
+        foreach ($ovProp in $overrides.PSObject.Properties) {
+            $aid = $ovProp.Name
+            if (-not $seenIds.Contains($aid)) {
+                $errors.Add("[profile:$profName] References unknown agent id: $aid")
+                continue
+            }
+            $allowedProps = $agentAllowed[$aid]
+            foreach ($optProp in $ovProp.Value.PSObject.Properties) {
+                if (-not $allowedProps.ContainsKey($optProp.Name)) {
+                    $errors.Add("[profile:${profName}:$aid] Option '$($optProp.Name)' not in allowedOptions")
+                    continue
+                }
+                if ($allowedProps[$optProp.Name] -notcontains $optProp.Value) {
+                    $errors.Add("[profile:${profName}:$aid] Option '$($optProp.Name)=$($optProp.Value)' outside allowedOptions")
+                }
+            }
+        }
+    }
+}
+
 foreach ($agent in $team.agents) {
     foreach ($nextId in $agent.handoffsTo) {
         if (-not $seenIds.Contains($nextId)) {
@@ -89,12 +146,31 @@ foreach ($agent in $team.agents) {
     }
 }
 
+$seenPlaybooks = New-Object 'System.Collections.Generic.HashSet[string]'
 foreach ($pb in $team.playbooks) {
+    if (-not $seenPlaybooks.Add($pb.id)) {
+        $errors.Add("Duplicate playbook id: $($pb.id)")
+    }
     foreach ($stage in $pb.stages) {
         foreach ($agentId in $stage) {
             if (-not $seenIds.Contains($agentId)) {
                 $errors.Add("[playbook:$($pb.id)] References unknown agent id: $agentId")
             }
+        }
+    }
+}
+
+$configFilesToScan = @($teamPath, (Join-Path $Root 'AGENTS.md'), (Join-Path $Root 'workflows.md'), (Join-Path $Root 'README.md'))
+if ($null -ne $team.templates) {
+    foreach ($tplProp in $team.templates.PSObject.Properties) {
+        $configFilesToScan += (Join-Path $Root $tplProp.Value)
+    }
+}
+foreach ($scanFile in $configFilesToScan) {
+    if (Test-Path -LiteralPath $scanFile) {
+        $txt = Get-Content -LiteralPath $scanFile -Raw
+        if ($txt -match '[A-Za-z]:\\Users\\(?!\.\.\.)[A-Za-z0-9._-]+|/Users/(?!\.\.\.)[A-Za-z0-9._-]+') {
+            $errors.Add("Hardcoded personal path detected in $scanFile")
         }
     }
 }
@@ -107,7 +183,9 @@ if ($errors.Count -gt 0) {
     exit 1
 }
 
-Write-Host "Team validation PASSED: $($team.agents.Count) agents, $($team.playbooks.Count) playbooks, all files and option values valid." -ForegroundColor Green
+$tplCount = if ($null -ne $team.templates) { @($team.templates.PSObject.Properties).Count } else { 0 }
+$profCount = if ($null -ne $team.reasoningProfiles) { @($team.reasoningProfiles.PSObject.Properties).Count } else { 0 }
+Write-Host "Team validation PASSED (schema v$($team.schemaVersion)): $($team.agents.Count) agents, $($team.playbooks.Count) playbooks, $tplCount templates, $profCount reasoning profiles valid." -ForegroundColor Green
 $team.agents | ForEach-Object {
     $opts = ($_.target.options.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
     if (-not $opts) { $opts = 'none' }

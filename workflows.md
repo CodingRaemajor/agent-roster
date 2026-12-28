@@ -1,6 +1,12 @@
 # Multi-Agent Workflows
 
-Common playbooks for orchestrating the six agents inside T3 Code. Every run saves shared artifacts to `runs/<yyyy-mm-dd>-<slug>/`.
+Five structured playbooks for orchestrating the six agents inside T3 Code. Scaffold any run with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\new-run.ps1 -Playbook <id> -Slug <short-slug> -Objective "<goal>"
+```
+
+Every run writes artifacts into `runs/<yyyy-mm-dd>-<slug>/` and passes QA gates defined in [team.json](./team.json).
 
 ## 1. Research to Executive Report
 
@@ -14,12 +20,13 @@ flowchart LR
     W -->|"03-report.md"| Out["Final Review"]
 ```
 
+- Enforce Tier 1/2 source citations in `01-research.md` (`templates/research-brief.md`) before starting `analyst`.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `research-to-report` workflow on `<topic>`. Target audience: `<audience>`. Save artifacts in `runs/<yyyy-mm-dd>-<slug>/`.
 
 ## 2. Build and Launch a Feature or Product
 
-Best for shipping a new feature/MVP alongside positioning and launch materials.
+Best for shipping a new feature/MVP alongside positioning, proof-audited copy, and launch materials.
 
 ```mermaid
 flowchart LR
@@ -32,14 +39,14 @@ flowchart LR
     W -->|"04-launch-summary.md"| Out["Final Review"]
 ```
 
-- `analyst` and `marketing-agent` run in parallel (`mode: "async"`) once `researcher` finishes.
-- Run `full-stack-developer` with `isolation: "worktree"` when targeting a git repository.
+- `analyst` and `marketing-agent` run in parallel (`mode: "async"`) once `researcher` passes its QA gate.
+- Run `full-stack-developer` with `isolation: "worktree"` inside git repos and complete `templates/pr-checklist.md`.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `product-launch` workflow for `<feature/product>` in repo `<path>`. Save handoffs in `runs/<yyyy-mm-dd>-<slug>/`.
 
 ## 3. Personal Planning and Briefing
 
-Best for weekly resets, trip/project planning, or turning scattered notes into an actionable schedule backed by research.
+Best for weekly resets, trip/project planning, or turning scattered notes into an actionable schedule backed by evidence.
 
 ```mermaid
 flowchart LR
@@ -51,12 +58,49 @@ flowchart LR
     W -->|"03-briefing.md"| Out["Final Review"]
 ```
 
-- `researcher` and `analyst` run in parallel only for items flagged by `personal-agent` as needing evidence or trade-off comparisons.
+- Dispatch `researcher` and `analyst` in parallel only for open loops flagged by `personal-agent`.
+- Message drafts stay marked **Draft — review before sending**.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `personal-ops` workflow on these goals/notes: `<notes>`. Save outputs in `runs/<yyyy-mm-dd>-<slug>/`.
 
+## 4. Adversarial Review & Fact-Audit
+
+Best for independent cross-provider QA before shipping production code, publishing marketing claims, or approving high-stakes recommendations.
+
+```mermaid
+flowchart LR
+    U["Draft / Diff / Claim Set"] --> R["researcher (Codex: gpt-6-luna)"]
+    U --> A["analyst (Gemini: gemini-4-hydrogen)"]
+    R -->|"01-fact-audit.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    A -->|"01-risk-review.md"| W
+    W -->|"02-qa-verdict.md"| Out["PASS / Fix List"]
+```
+
+- `researcher` and `analyst` audit in parallel using `templates/qa-review.md` (`P0`–`P3` severities, exact file/line/source citations).
+- `report-writer` reconciles findings into a single `PASS` / `PASS WITH NOTES` / `FAIL` verdict and prioritized fix list.
+- **Copy-paste trigger:**
+  > Using the team in `team.json`, run the `adversarial-review` workflow against `<files/diff/report>`. Save findings in `runs/<yyyy-mm-dd>-<slug>/`.
+
+## 5. Build, Verify & Ship
+
+Best for complex engineering changes requiring upfront spec rigor, tested implementation, independent doc/security checks, and clean release notes.
+
+```mermaid
+flowchart LR
+    U["Engineering Goal"] --> A["analyst (Gemini: gemini-4-hydrogen)"]
+    A -->|"01-spec.md"| D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
+    D -->|"code + 02-dev-handoff.md"| R["researcher (Codex: gpt-6-luna)"]
+    R -->|"03-doc-security-check.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    W -->|"04-release-notes.md"| Out["PR / Release Ready"]
+```
+
+- `analyst` writes `01-spec.md` using `templates/engineering-spec.md` (edge cases, test matrix, non-goals).
+- `full-stack-developer` implements with `isolation: "worktree"` (git repos) and fills `templates/pr-checklist.md`.
+- `researcher` verifies API/dependency/security docs and confirms zero unverified claims before `report-writer` writes release notes.
+- **Copy-paste trigger:**
+  > Using the team in `team.json`, run the `build-verify-ship` workflow for `<change>` in repo `<path>`. Save handoffs in `runs/<yyyy-mm-dd>-<slug>/`.
+
 ## Scaling Tips
 
-- **Single specialist task:** Dispatch just one agent directly instead of running a full pipeline.
-- **Higher reasoning on demand:** Override only the option for that run (for example `variant: "max"` on `full-stack-developer`, `thought_level: "xhigh"` on `analyst`, or `reasoningEffort: "high"` on `report-writer` / `researcher`)—valid values live under `allowedOptions` in [team.json](./team.json).
-- **Parallel code + review:** If you want an independent review of `full-stack-developer`'s diff, run `analyst` or a fresh `codex` delegate with `role: "review"` against the diff.
+- **Reasoning profiles:** Default is `deep` (`max` / `high` / `xhigh`). Override with `fast` or `balanced` from `reasoningProfiles` in [team.json](./team.json) for routine work.
+- **Max 2 retries:** On failure or `FAIL` verdict, send one targeted fix brief with exact evidence; escalate reasoning level on retry 2; pause and report to the user if still blocked.

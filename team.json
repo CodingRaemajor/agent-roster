@@ -1,13 +1,65 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "teamName": "Six-Agent Team",
   "updatedAt": "2026-12-28",
-  "description": "Reusable T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex.",
+  "description": "High-rigor T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with QA gates, reasoning profiles, task templates, and five playbooks.",
   "paths": {
     "coordinatorInstructions": "AGENTS.md",
     "handoffTemplate": "templates/handoff.md",
     "workflowsGuide": "workflows.md",
     "runsDir": "runs"
+  },
+  "templates": {
+    "handoff": "templates/handoff.md",
+    "engineeringSpec": "templates/engineering-spec.md",
+    "prChecklist": "templates/pr-checklist.md",
+    "researchBrief": "templates/research-brief.md",
+    "campaignBrief": "templates/campaign-brief.md",
+    "qaReview": "templates/qa-review.md"
+  },
+  "qualityGates": {
+    "research": "Every material claim has a primary source URL/path, publication or access date, confidence rating, and contradiction check.",
+    "analysis": "Every figure is labeled Observed Fact, Calculated Estimate, or Assumption with explicit units, denominators, sensitivity/risks, and clear recommendation.",
+    "implementation": "Minimal scoped diff, clean lint/typecheck/test/build execution with exact exit codes, no hardcoded secrets, and templates/pr-checklist.md completed.",
+    "writing": "BLUF structure, zero fabricated quotes or stats, every claim traced to upstream artifacts, caveats preserved verbatim.",
+    "marketing": "Concrete audience-specific copy, 2-3 tested-angle variants, measurable experiment plan, and every unverified claim flagged [VERIFY].",
+    "personal": "Ordered Now/Next/Later actions with effort/dependencies, review-gated message drafts, and explicit open decisions.",
+    "qaReview": "Cross-provider reviewer assigns PASS / PASS WITH NOTES / FAIL using templates/qa-review.md with P0-P3 severity and cited evidence."
+  },
+  "reasoningProfiles": {
+    "fast": {
+      "description": "Lowest latency and cost for triage, quick edits, and drafts.",
+      "overrides": {
+        "full-stack-developer": { "variant": "low" },
+        "personal-agent": { "variant": "low" },
+        "analyst": { "thought_level": "medium" },
+        "report-writer": { "reasoningEffort": "low" },
+        "marketing-agent": {},
+        "researcher": { "reasoningEffort": "low" }
+      }
+    },
+    "balanced": {
+      "description": "Standard everyday depth for routine multi-agent tasks.",
+      "overrides": {
+        "full-stack-developer": { "variant": "high" },
+        "personal-agent": { "variant": "medium" },
+        "analyst": { "thought_level": "high" },
+        "report-writer": { "reasoningEffort": "medium" },
+        "marketing-agent": {},
+        "researcher": { "reasoningEffort": "medium" }
+      }
+    },
+    "deep": {
+      "description": "Default high-power profile for complex engineering, research, and decisions.",
+      "overrides": {
+        "full-stack-developer": { "variant": "max" },
+        "personal-agent": { "variant": "high" },
+        "analyst": { "thought_level": "xhigh" },
+        "report-writer": { "reasoningEffort": "high" },
+        "marketing-agent": {},
+        "researcher": { "reasoningEffort": "high" }
+      }
+    }
   },
   "providers": {
     "opencode": {
@@ -42,14 +94,14 @@
         "driverKind": "opencode",
         "model": "opencode/deepseek-v4.1-flash-free",
         "options": {
-          "variant": "high"
+          "variant": "max"
         }
       },
       "modelSelection": {
         "instanceId": "opencode",
         "model": "opencode/deepseek-v4.1-flash-free",
         "options": {
-          "variant": "high"
+          "variant": "max"
         }
       },
       "allowedOptions": {
@@ -61,16 +113,17 @@
         ]
       },
       "owns": [
-        "Frontend UI, backend APIs, schemas, and integrations",
-        "Automated tests, typechecks, and build verification",
-        "Debugging, refactoring, and implementation notes"
+        "Frontend UI, backend APIs, schemas, security boundaries, and integrations",
+        "Automated tests, typechecks, lint, and production build verification",
+        "Root-cause debugging, minimal refactoring, and PR-ready handoffs"
       ],
       "handoffsTo": [
         "analyst",
+        "researcher",
         "report-writer",
         "marketing-agent"
       ],
-      "deliverableFormat": "Working code changes, verification output, and concise implementation handoff"
+      "deliverableFormat": "Working scoped code changes, real verification output, PR checklist, and handoff memo"
     },
     {
       "id": "personal-agent",
@@ -87,14 +140,14 @@
         "driverKind": "opencode",
         "model": "opencode/nemotron-3.5-super-vl-free",
         "options": {
-          "variant": "medium"
+          "variant": "high"
         }
       },
       "modelSelection": {
         "instanceId": "opencode",
         "model": "opencode/nemotron-3.5-super-vl-free",
         "options": {
-          "variant": "medium"
+          "variant": "high"
         }
       },
       "allowedOptions": {
@@ -109,9 +162,9 @@
         ]
       },
       "owns": [
-        "Daily and weekly planning, task triage, and prioritization",
-        "Checklists, follow-up tracking, and draft correspondence",
-        "Actionable personal summaries from notes and briefs"
+        "Daily/weekly planning, triage matrices, dependency sequencing, and time budgets",
+        "Checklists, follow-up trackers, agendas, and review-gated message drafts",
+        "Turning raw notes into crisp specialist briefs for the rest of the team"
       ],
       "handoffsTo": [
         "researcher",
@@ -120,7 +173,7 @@
         "full-stack-developer",
         "marketing-agent"
       ],
-      "deliverableFormat": "Prioritized plan, checklist, drafted messages, and open decisions"
+      "deliverableFormat": "Prioritized Now/Next/Later execution plan, effort/dependency notes, drafts, and routing briefs"
     },
     {
       "id": "analyst",
@@ -137,14 +190,14 @@
         "driverKind": "antigravity",
         "model": "gemini-4-hydrogen",
         "options": {
-          "thought_level": "high"
+          "thought_level": "xhigh"
         }
       },
       "modelSelection": {
         "instanceId": "antigravity",
         "model": "gemini-4-hydrogen",
         "options": {
-          "thought_level": "high"
+          "thought_level": "xhigh"
         }
       },
       "allowedOptions": {
@@ -156,9 +209,9 @@
         ]
       },
       "owns": [
-        "Quantitative and qualitative analysis of data and research",
-        "Trade-off matrices, sizing, KPI definitions, and risk evaluation",
-        "Separating verified facts from assumptions and recommending options"
+        "Quantitative and qualitative analysis with reproducible formulas and checks",
+        "Weighted trade-off matrices, base/upside/downside scenarios, and KPI design",
+        "Technical specs, edge-case matrices, risk scoring, and adversarial data audits"
       ],
       "handoffsTo": [
         "report-writer",
@@ -166,7 +219,7 @@
         "marketing-agent",
         "personal-agent"
       ],
-      "deliverableFormat": "Structured findings memo with tables, metrics, confidence levels, and recommendations"
+      "deliverableFormat": "Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict"
     },
     {
       "id": "report-writer",
@@ -183,14 +236,14 @@
         "driverKind": "codex",
         "model": "gpt-6.1-terra",
         "options": {
-          "reasoningEffort": "medium"
+          "reasoningEffort": "high"
         }
       },
       "modelSelection": {
         "instanceId": "codex",
         "model": "gpt-6.1-terra",
         "options": {
-          "reasoningEffort": "medium"
+          "reasoningEffort": "high"
         }
       },
       "allowedOptions": {
@@ -204,15 +257,15 @@
         ]
       },
       "owns": [
-        "Executive summaries, decision memos, and formal reports",
-        "Synthesizing researcher and analyst outputs into clear narratives",
-        "Audience-appropriate structure, citations, and formatting polish"
+        "BLUF executive summaries, decision memos, release notes, and formal reports",
+        "Synthesizing multi-agent evidence with strict claim-to-source traceability",
+        "Conflict reconciliation, caveat preservation, and audience-calibrated editing"
       ],
       "handoffsTo": [
         "personal-agent",
         "marketing-agent"
       ],
-      "deliverableFormat": "Publication-ready Markdown (or requested format) report grounded in cited inputs"
+      "deliverableFormat": "Publication-ready cited report with BLUF summary, traceability matrix, and open caveats"
     },
     {
       "id": "marketing-agent",
@@ -237,16 +290,16 @@
       },
       "allowedOptions": {},
       "owns": [
-        "Positioning, ICP messaging, and value propositions",
-        "Campaign briefs, launch copy, landing pages, emails, and social drafts",
-        "Content calendars, SEO topics, and A/B test hypotheses"
+        "ICP definition, positioning architecture, objection maps, and value props",
+        "Channel-ready landing, email, launch, social, and ad copy variants",
+        "SEO clusters, rollout calendars, and testable A/B hypotheses with proof audits"
       ],
       "handoffsTo": [
         "full-stack-developer",
         "report-writer",
         "personal-agent"
       ],
-      "deliverableFormat": "Ready-to-review messaging kit, copy variants, and channel rollout plan"
+      "deliverableFormat": "Structured campaign kit, multi-angle copy variants, experiment matrix, and [VERIFY] proof log"
     },
     {
       "id": "researcher",
@@ -263,14 +316,14 @@
         "driverKind": "codex",
         "model": "gpt-6-luna",
         "options": {
-          "reasoningEffort": "medium"
+          "reasoningEffort": "high"
         }
       },
       "modelSelection": {
         "instanceId": "codex",
         "model": "gpt-6-luna",
         "options": {
-          "reasoningEffort": "medium"
+          "reasoningEffort": "high"
         }
       },
       "allowedOptions": {
@@ -283,9 +336,9 @@
         ]
       },
       "owns": [
-        "Primary-source discovery and competitive/market scans",
-        "Technical documentation lookup and fact verification",
-        "Structured evidence packs with URLs, dates, and gap flags"
+        "Primary-source discovery, technical doc/API verification, and market scans",
+        "Triangulated fact-checking with counter-evidence and recency verification",
+        "Structured evidence packs with source tiers, line/URL citations, and gap logs"
       ],
       "handoffsTo": [
         "analyst",
@@ -293,7 +346,7 @@
         "marketing-agent",
         "full-stack-developer"
       ],
-      "deliverableFormat": "Source-backed evidence brief with citations, key excerpts, and open gaps"
+      "deliverableFormat": "Triangulated evidence pack with tiered source log, verbatim excerpts, and contradiction register"
     }
   ],
   "playbooks": [
@@ -322,6 +375,24 @@
       "stages": [
         ["personal-agent"],
         ["researcher", "analyst"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "adversarial-review",
+      "name": "Adversarial Review & Fact-Audit",
+      "stages": [
+        ["researcher", "analyst"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "build-verify-ship",
+      "name": "Build, Verify & Ship",
+      "stages": [
+        ["analyst"],
+        ["full-stack-developer"],
+        ["researcher"],
         ["report-writer"]
       ]
     }

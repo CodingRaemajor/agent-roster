@@ -5,16 +5,18 @@ A reusable multi-agent team configuration mapped to live T3 Code providers (`ope
 - **Live Website (Vercel):** https://agent-roster-iota.vercel.app
 - **Repository:** https://github.com/CodingRaemajor/agent-roster
 
-## Roster
+## Roster (Default Profile: `deep`)
 
 | Role | ID | Provider | Model | Default Options |
 |---|---|---|---|---|
-| **Full-Stack Developer** | `full-stack-developer` | OpenCode (`opencode`) | `opencode/deepseek-v4.1-flash-free` (DeepSeek V4.1 Flash 1214 Free) | `variant: "high"` |
-| **Personal Agent** | `personal-agent` | OpenCode (`opencode`) | `opencode/nemotron-3.5-super-vl-free` (Nemotron 3.5 Super VL Free) | `variant: "medium"` |
-| **Analyst** | `analyst` | Antigravity (`antigravity`) | `gemini-4-hydrogen` (Gemini Hydrogen) | `thought_level: "high"` |
-| **Report Writer** | `report-writer` | Codex (`codex`) | `gpt-6.1-terra` (GPT-6.1 Terra) | `reasoningEffort: "medium"` |
+| **Full-Stack Developer** | `full-stack-developer` | OpenCode (`opencode`) | `opencode/deepseek-v4.1-flash-free` (DeepSeek V4.1 Flash 1214 Free) | `variant: "max"` |
+| **Personal Agent** | `personal-agent` | OpenCode (`opencode`) | `opencode/nemotron-3.5-super-vl-free` (Nemotron 3.5 Super VL Free) | `variant: "high"` |
+| **Analyst** | `analyst` | Antigravity (`antigravity`) | `gemini-4-hydrogen` (Gemini Hydrogen) | `thought_level: "xhigh"` |
+| **Report Writer** | `report-writer` | Codex (`codex`) | `gpt-6.1-terra` (GPT-6.1 Terra) | `reasoningEffort: "high"` |
 | **Marketing Agent** | `marketing-agent` | OpenCode (`opencode`) | `opencode/nemotron-3.5-lightning-free` (Nemotron 3.5 Lightning Free) | *(none)* |
-| **Researcher** | `researcher` | Codex (`codex`) | `gpt-6-luna` (GPT-6 Luna) | `reasoningEffort: "medium"` |
+| **Researcher** | `researcher` | Codex (`codex`) | `gpt-6-luna` (GPT-6 Luna) | `reasoningEffort: "high"` |
+
+Switch between `fast`, `balanced`, and `deep` profiles via `reasoningProfiles` in [team.json](./team.json).
 
 ## Files
 
@@ -27,10 +29,12 @@ A reusable multi-agent team configuration mapped to live T3 Code providers (`ope
   - [report-writer.md](./agents/report-writer.md)
   - [marketing-agent.md](./agents/marketing-agent.md)
   - [researcher.md](./agents/researcher.md)
-- [templates/handoff.md](./templates/handoff.md) — Standard brief and handoff contract for cross-agent work.
-- [workflows.md](./workflows.md) — Multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`).
+- [templates/](./templates/) — Reusable contracts and checklists:
+  - [handoff.md](./templates/handoff.md), [engineering-spec.md](./templates/engineering-spec.md), [pr-checklist.md](./templates/pr-checklist.md), [research-brief.md](./templates/research-brief.md), [campaign-brief.md](./templates/campaign-brief.md), [qa-review.md](./templates/qa-review.md)
+- [workflows.md](./workflows.md) — Five multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`, `adversarial-review`, `build-verify-ship`).
 - [website/](./website/) — OpenClaw-inspired static directory & Control UI (`index.html`, `styles.css`, `app.js`, `data.js`, `build.mjs`, `serve.mjs`).
-- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json`, prompt paths, unique IDs, and allowed option values.
+- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.1), prompt sections, templates, reasoning profiles, handoffs, and hardcoded local paths.
+- [scripts/new-run.ps1](./scripts/new-run.ps1) — Scaffolds `runs/<yyyy-mm-dd>-<slug>/` with `00-brief.md` and `run.json` for any playbook and reasoning profile.
 - [scripts/build-dist.mjs](./scripts/build-dist.mjs) — Rebuilds `website/data.js` and outputs the 4 public files into `dist/` for Vercel.
 - [vercel.json](./vercel.json) & [package.json](./package.json) — Deployment config and helper scripts.
 
@@ -109,11 +113,23 @@ You can browse prompts, coordinate the same 6-agent workflow, and run the direct
     "driverKind": "codex",
     "model": "gpt-6-luna",
     "options": {
-      "reasoningEffort": "medium"
+      "reasoningEffort": "high"
     }
   },
   "task": "Read agents/researcher.md and templates/handoff.md. <your task and output path>"
 }
+```
+
+## Scaffolding Runs
+
+Start any multi-agent playbook with an auto-generated brief and manifest (`00-brief.md` + `run.json`):
+
+```powershell
+# List all 5 playbooks
+powershell -ExecutionPolicy Bypass -File .\scripts\new-run.ps1 -List
+
+# Scaffold a run (profiles: fast | balanced | deep)
+powershell -ExecutionPolicy Bypass -File .\scripts\new-run.ps1 -Playbook adversarial-review -Slug launch-audit -Objective "Audit claims and code before release" -Profile deep
 ```
 
 ## Validating Changes & Deployment
