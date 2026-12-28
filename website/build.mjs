@@ -517,7 +517,16 @@ function build() {
     const tagline = firstString(copyEntry, ['tagline', 'eyebrow', 'kicker']);
     const category = firstString(copyEntry, ['category', 'group', 'section']);
     const handle = firstString(copyEntry, ['handle', 'slug']);
+    const characterName = nonEmptyString(agent.characterName)
+      || firstString(copyEntry, ['characterName', 'nickname', 'firstName'])
+      || nonEmptyString(agent.name)
+      || titleCaseFromSlug(id);
+    const officeActivity = firstString(copyEntry, ['officeActivity', 'activity', 'statusText'])
+      || (Array.isArray(agent.owns) ? nonEmptyString(agent.owns[0]) : '')
+      || 'Working with the team';
     if (description) copyFieldsUsed += 1;
+    if (firstString(copyEntry, ['characterName', 'nickname', 'firstName'])) copyFieldsUsed += 1;
+    if (firstString(copyEntry, ['officeActivity', 'activity', 'statusText'])) copyFieldsUsed += 1;
 
     const target = agent.target && typeof agent.target === 'object' ? agent.target : {};
     const modelSelection = agent.modelSelection && typeof agent.modelSelection === 'object' ? agent.modelSelection : {};
@@ -572,6 +581,8 @@ function build() {
     return {
       id,
       name: nonEmptyString(agent.name) || titleCaseFromSlug(id),
+      characterName,
+      officeActivity,
       handle: handle || `@team/${id}`,
       category: category || titleCaseFromSlug(agent.delegateRole || agent.modelClass || 'Specialist'),
       tagline: tagline || '',

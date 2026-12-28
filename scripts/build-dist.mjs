@@ -8,7 +8,7 @@ const rootDir = path.resolve(__dirname, '..');
 const websiteDir = path.join(rootDir, 'website');
 const distDir = path.join(rootDir, 'dist');
 
-const PUBLIC_FILES = ['index.html', 'styles.css', 'theme-init.js', 'app.js', 'data.js'];
+const PUBLIC_FILES = ['index.html', 'styles.css', 'theme-init.js', 'app.js', 'data.js', 'office-bg.jpg'];
 
 execFileSync(process.execPath, [path.join(websiteDir, 'build.mjs')], {
   cwd: rootDir,

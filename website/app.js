@@ -126,6 +126,7 @@
     chart: '<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-8"/>',
     megaphone: '<path d="m3 11 18-6v14L3 13v-2Z"/><path d="M11.6 16.8a3 3 0 0 1-5.8-1.6"/>',
     bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/><path d="M9 17h6"/>',
+    office: '<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/>',
     dot: '<circle cx="12" cy="12" r="4" fill="currentColor"/>'
   };
 
@@ -194,7 +195,7 @@
   var TAB_LABELS = { overview: 'Overview', files: 'Files', capabilities: 'Capabilities', playbooks: 'Playbooks', smoke: 'Smoke Test' };
 
   var state = {
-    view: 'agents',            // agents | playbooks | config
+    view: 'office',            // office | agents | playbooks | config
     mode: 'grid',              // grid | inspector
     classFilter: 'all',
     providerFilter: 'all',
@@ -205,8 +206,25 @@
     tab: 'overview',
     payloadMode: 'delegate_task', // delegate_task | t3_thread_launch
     smokeView: 'rendered',     // rendered | raw
-    optionOverrides: {}        // { agentId: { optionKey: value } } — preview only
+    optionOverrides: {},       // { agentId: { optionKey: value } } — preview only
+    officeSelectedId: 'full-stack-developer',
+    officePlaybookId: 'product-launch',
+    officeMotion: true,
+    officeSim: {
+      running: false,
+      done: false,
+      stageIndex: -1,
+      stageCount: 0,
+      banner: '',
+      activeIds: [],
+      doneIds: [],
+      participatingIds: [],
+      arcs: []
+    }
   };
+
+  var officeSimTimer = null;
+  var officeSimRaf = null;
 
   var lastFocusedBeforeDrawer = null;
   var drawerCloseTimer = null;
@@ -216,9 +234,13 @@
   /* 5. Search, filters, options, payload builders                          */
   /* ---------------------------------------------------------------------- */
 
+  function charName(agent) {
+    return (agent && agent.characterName) ? agent.characterName : (agent ? agent.name : '');
+  }
+
   function agentHaystack(agent) {
     var parts = [
-      agent.name, agent.id, agent.handle, agent.category, agent.tagline,
+      agent.name, agent.characterName, agent.officeActivity, agent.id, agent.handle, agent.category, agent.tagline,
       agent.modelClass, agent.modelClassLabel, agent.modelLabel,
       agent.provider.id, agent.provider.displayName, agent.provider.driverKind,
       agent.target.model, agent.target.providerInstanceId, agent.delegateRole,
@@ -787,11 +809,11 @@
     var smoke = agent.smoke || {};
     var tone = smokeTone(smoke);
     var optChips = optionChipsHtml(agent);
-    return '<article class="agent-card" data-action="inspect-card" data-agent="' + esc(agent.id) + '" style="--agent:' + st.c1 + ';--i:' + index + '" aria-label="' + esc(agent.name) + ' — open inspector">' +
+    return '<article class="agent-card" data-action="inspect-card" data-agent="' + esc(agent.id) + '" style="--agent:' + st.c1 + ';--i:' + index + '" aria-label="' + esc(charName(agent) + ' — ' + agent.name) + ' — open inspector">' +
       '<div class="card-top">' + avatarHtml(agent, 'avatar-lg') +
         '<div class="card-id">' +
           '<div class="card-category">' + esc(agent.category) + '</div>' +
-          '<h3 class="card-name">' + markText(agent.name, tokens) + '</h3>' +
+          '<h3 class="card-name">' + markText(charName(agent), tokens) + '<span class="card-role-sep">·</span>' + markText(agent.name, tokens) + '</h3>' +
           '<div class="card-handle">' + esc(agent.handle) + '</div>' +
         '</div>' +
         '<span class="status-pill ' + tone + ' card-status" title="Smoke test: ' + esc(smoke.status || 'not run') + (smoke.date ? ' · ' + esc(smoke.date) : '') + '">' +
@@ -829,7 +851,7 @@
       var selected = a.id === state.selectedAgentId;
       return '<button type="button" class="rail-item" role="option" aria-selected="' + selected + '" data-action="rail-select" data-agent="' + esc(a.id) + '" style="--agent:' + st.c1 + '">' +
         avatarHtml(a, 'avatar-sm') +
-        '<span class="rail-info"><span class="rail-name">' + esc(a.name) + '</span><span class="rail-meta">' + esc(a.provider.id) + ' · ' + esc(a.modelClassLabel) + '</span></span>' +
+        '<span class="rail-info"><span class="rail-name"><span class="rail-char-name">' + esc(charName(a)) + '</span> · ' + esc(a.name) + '</span><span class="rail-meta">' + esc(a.provider.id) + ' · ' + esc(a.modelClassLabel) + '</span></span>' +
         '<span class="status-dot ' + tone + '" title="Smoke test: ' + esc(a.smoke.statusLabel || 'UNKNOWN') + '"></span>' +
         '</button>';
     }).join('');
@@ -960,7 +982,7 @@
     return '<button type="button" class="stage-node" data-action="open-playbook-agent" data-agent="' + esc(agent.id) + '" style="--agent:' + st.c1 + '" title="Open ' + esc(agent.name) + ' in Inspector">' +
       avatarHtml(agent) +
       '<span class="node-info">' +
-        '<span class="node-name">' + esc(agent.name) + '</span>' +
+        '<span class="node-name"><span class="node-char-name">' + esc(charName(agent)) + '</span> · ' + esc(agent.name) + '</span>' +
         '<span class="node-handle">' + esc(agent.handle) + '</span>' +
         '<span class="node-model">' + esc(agent.modelClassLabel) + ' · ' + esc(agent.target.model) + '</span>' +
       '</span>' +
@@ -1529,7 +1551,7 @@
         '<div class="ins-head-main">' +
           avatarHtml(agent, 'avatar-xl') +
           '<div class="ins-title-wrap">' +
-            '<div class="ins-title-row"><h2 class="ins-name" id="inspector-title">' + esc(agent.name) + '</h2></div>' +
+            '<div class="ins-title-row"><h2 class="ins-name" id="inspector-title">' + esc(agent.name) + '</h2><span class="ins-char-badge">' + esc(charName(agent)) + '</span></div>' +
             '<div class="ins-handle">' + esc(agent.handle) + ' · ' + esc(agent.category) + '</div>' +
             '<div class="ins-badges">' +
               '<span class="class-badge ' + esc(agent.modelClass) + '">' + esc(agent.modelClassLabel) + '</span>' +
@@ -1701,7 +1723,472 @@
   /* 17. Navigation, hash routing, and inspector state transitions          */
   /* ---------------------------------------------------------------------- */
 
+  /* ---------------------------------------------------------------------- */
+  /* 16b. Team Office — Animated Studio Diorama & Playbook Simulator        */
+  /* ---------------------------------------------------------------------- */
+
+  var OFFICE_LAYOUT = {
+    'researcher':           { x: 21, y: 45, scale: 0.82, z: 2, rest: 'working', delay: '0.2s', blink: '1.1s' },
+    'analyst':              { x: 37, y: 42, scale: 0.82, z: 2, rest: 'typing',  delay: '0.9s', blink: '2.4s' },
+    'security-engineer':    { x: 53, y: 45, scale: 0.82, z: 2, rest: 'done',    delay: '1.5s', blink: '3.2s' },
+    'marketing-agent':      { x: 11, y: 63, scale: 0.90, z: 4, rest: 'typing',  delay: '0.5s', blink: '0.7s' },
+    'ui-ux-designer':       { x: 28, y: 62, scale: 0.90, z: 4, rest: 'working', delay: '1.2s', blink: '2.9s' },
+    'full-stack-developer': { x: 46, y: 63, scale: 0.91, z: 4, rest: 'typing',  delay: '0.1s', blink: '1.8s' },
+    'devops-engineer':      { x: 64, y: 58, scale: 0.90, z: 4, rest: 'working', delay: '1.9s', blink: '4.0s' },
+    'personal-agent':       { x: 20, y: 84, scale: 0.98, z: 6, rest: 'done',    delay: '0.7s', blink: '2.1s' },
+    'qa-reviewer':          { x: 40, y: 85, scale: 0.98, z: 6, rest: 'done',    delay: '1.4s', blink: '3.5s' },
+    'report-writer':        { x: 60, y: 86, scale: 0.98, z: 6, rest: 'typing',  delay: '0.4s', blink: '1.5s' }
+  };
+
+  var CHAR_LOOKS = {
+    'full-stack-developer': { skin: '#f1c29b', skinDark: '#d69d71', hair: '#2a2433', hairStyle: 'curly',    shirt: '#38bdf8', shirtDark: '#1d4ed8', acc: 'headphones', prop: 'mug' },
+    'personal-agent':       { skin: '#f6d2b4', skinDark: '#dda87e', hair: '#8b4c39', hairStyle: 'bun',      shirt: '#2dd4bf', shirtDark: '#0f766e', acc: 'none',       prop: 'plant' },
+    'analyst':              { skin: '#e8b692', skinDark: '#c98e68', hair: '#2c3040', hairStyle: 'sidepart', shirt: '#a78bfa', shirtDark: '#4f46e5', acc: 'glasses',    prop: 'chart' },
+    'report-writer':        { skin: '#f4ceb0', skinDark: '#d6a47d', hair: '#4a3228', hairStyle: 'wavy',     shirt: '#fbbf24', shirtDark: '#d97706', acc: 'none',       prop: 'book' },
+    'marketing-agent':      { skin: '#c98d68', skinDark: '#a06844', hair: '#221c1a', hairStyle: 'ponytail', shirt: '#f472b6', shirtDark: '#be185d', acc: 'pin',        prop: 'notes' },
+    'researcher':           { skin: '#efd0b5', skinDark: '#cfa17c', hair: '#6a442d', hairStyle: 'messy',    shirt: '#84cc16', shirtDark: '#3f6212', acc: 'glasses',    prop: 'books' },
+    'qa-reviewer':          { skin: '#f3be9e', skinDark: '#d4936f', hair: '#3b2421', hairStyle: 'beard',    shirt: '#fb7185', shirtDark: '#be123c', acc: 'glasses',    prop: 'clipboard' },
+    'security-engineer':    { skin: '#b97e59', skinDark: '#8f5b3a', hair: '#181822', hairStyle: 'bob',      shirt: '#f59e0b', shirtDark: '#92400e', acc: 'shield',     prop: 'mug' },
+    'devops-engineer':      { skin: '#e9ba98', skinDark: '#c7906a', hair: '#1f2937', hairStyle: 'beanie',   shirt: '#22d3ee', shirtDark: '#0e7490', acc: 'none',       prop: 'server' },
+    'ui-ux-designer':       { skin: '#f6d5ba', skinDark: '#daac86', hair: '#3b2f6b', hairStyle: 'bob',      shirt: '#c084fc', shirtDark: '#6b21a8', acc: 'beret',      prop: 'swatches' }
+  };
+
+  var DEFAULT_LOOK = { skin: '#f1c29b', skinDark: '#d69d71', hair: '#2c3040', hairStyle: 'sidepart', shirt: '#38bdf8', shirtDark: '#1d4ed8', acc: 'none', prop: 'mug' };
+
+  function providerMarkSvg(providerId) {
+    if (providerId === 'opencode') return '<circle cx="84" cy="96" r="5" fill="#10b981"/><text x="84" y="98.8" text-anchor="middle" font-size="6.2" font-family="monospace" font-weight="800" fill="#ffffff">O</text>';
+    if (providerId === 'antigravity') return '<circle cx="84" cy="96" r="5" fill="#6366f1"/><path d="M84 92.2 85.1 94.9 87.8 96 85.1 97.1 84 99.8 82.9 97.1 80.2 96 82.9 94.9Z" fill="#fff"/>';
+    return '<circle cx="84" cy="96" r="5" fill="#f59e0b"/><text x="84" y="98.8" text-anchor="middle" font-size="6.2" font-family="monospace" font-weight="800" fill="#1f1600">C</text>';
+  }
+
+  function hairBackSvg(look) {
+    var h = look.hair;
+    if (look.hairStyle === 'wavy') return '<path d="M51 34c-6 6-7 22-4 32 4 4 10 3 10 0v-24h30v24c0 3 6 4 10 0 3-10 2-26-4-32z" fill="' + h + '"/>';
+    if (look.hairStyle === 'bob') return '<path d="M51 34c-4 8-5 20-2 27 3 3 7 3 8 0V40h30v21c1 3 5 3 8 0 3-7 2-19-2-27z" fill="' + h + '"/>';
+    if (look.hairStyle === 'ponytail') return '<ellipse cx="94" cy="36" rx="9" ry="12" transform="rotate(18 94 36)" fill="' + h + '"/>';
+    if (look.hairStyle === 'bun') return '<circle cx="72" cy="18" r="10" fill="' + h + '"/>';
+    return '';
+  }
+
+  function hairFrontSvg(look) {
+    var h = look.hair;
+    if (look.hairStyle === 'curly') {
+      return '<g fill="' + h + '"><circle cx="58" cy="27" r="9"/><circle cx="67" cy="22" r="10"/><circle cx="77" cy="21" r="10"/><circle cx="86" cy="26" r="9"/><circle cx="53" cy="35" r="7"/><circle cx="91" cy="35" r="7"/></g>';
+    }
+    if (look.hairStyle === 'beanie') {
+      return '<path d="M51 36c0-16 9-22 21-22s21 6 21 22z" fill="' + look.shirtDark + '"/><rect x="50" y="31" width="44" height="7" rx="3.5" fill="' + look.shirt + '"/><circle cx="72" cy="12" r="4" fill="' + look.shirt + '"/>';
+    }
+    if (look.hairStyle === 'beard') {
+      return '<path d="M53 33c0-12 8-17 19-17s19 5 19 17c-4-4-10-6-19-6s-15 2-19 6z" fill="' + h + '"/><path d="M55 44c0 10 8 15 17 15s17-5 17-15c-4 3-9 5-17 5s-13-2-17-5z" fill="' + h + '"/>';
+    }
+    if (look.hairStyle === 'messy') {
+      return '<path d="M52 36c-2-13 6-22 20-22 10 0 19 4 21 15 2 3 1 7-2 8-3-6-9-9-17-9-8 0-16 3-22 8z" fill="' + h + '"/><path d="M62 15c2-4 7-5 9-1M76 14c3-4 8-3 9 2" stroke="' + h + '" stroke-width="4" stroke-linecap="round" fill="none"/>';
+    }
+    if (look.hairStyle === 'bob') {
+      return '<path d="M50 37c0-14 9-21 22-21s22 7 22 21c-3-4-8-6-14-6H64c-6 0-11 2-14 6z" fill="' + h + '"/>';
+    }
+    if (look.hairStyle === 'bun') {
+      return '<path d="M52 36c0-12 9-18 20-18s20 6 20 18c-5-5-12-7-20-7s-15 2-20 7z" fill="' + h + '"/>';
+    }
+    if (look.hairStyle === 'wavy') {
+      return '<path d="M51 36c0-14 9-20 21-20s21 6 21 20c-4-6-11-9-21-9s-17 3-21 9z" fill="' + h + '"/>';
+    }
+    return '<path d="M52 36c0-13 8-19 20-19s20 6 20 19c-4-5-11-8-20-8s-16 3-20 8z" fill="' + h + '"/>';
+  }
+
+  function accessorySvg(look) {
+    var out = '';
+    if (look.acc === 'glasses') {
+      out += '<g fill="rgba(255,255,255,0.22)" stroke="#1f2937" stroke-width="2"><circle cx="65" cy="40" r="6"/><circle cx="79" cy="40" r="6"/><line x1="71" y1="40" x2="73" y2="40"/></g>';
+    } else if (look.acc === 'headphones') {
+      out += '<path d="M51 38c0-14 9-22 21-22s21 8 21 22" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="47" y="34" width="6.5" height="12" rx="3" fill="#0f172a"/><rect x="90.5" y="34" width="6.5" height="12" rx="3" fill="#0f172a"/>';
+    } else if (look.acc === 'beret') {
+      out += '<ellipse cx="73" cy="18" rx="18" ry="6.5" transform="rotate(-8 73 18)" fill="#a855f7"/><circle cx="71" cy="11" r="2.6" fill="#7e22ce"/>';
+    } else if (look.acc === 'shield') {
+      out += '<path d="M60 66l4-1.5 4 1.5v3.5c0 2.5-1.7 4-4 5-2.3-1-4-2.5-4-5z" fill="#fbbf24" stroke="#78350f" stroke-width="1"/>';
+    } else if (look.acc === 'pin') {
+      out += '<circle cx="63" cy="69" r="3.4" fill="#fef08a" stroke="#be185d" stroke-width="1"/>';
+    }
+    return out;
+  }
+
+  function deskPropSvg(prop) {
+    if (prop === 'mug') return '<rect x="19" y="75" width="11" height="10" rx="2.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><path d="M30 77.5c3 0 3 5 0 5" stroke="#cbd5e1" stroke-width="1.6" fill="none"/>';
+    if (prop === 'plant') return '<path d="M19 80h11l-1.5 6h-8z" fill="#d97757"/><circle cx="22" cy="77" r="3.5" fill="#4d7c0f"/><circle cx="27" cy="76" r="3.5" fill="#65a30d"/><circle cx="24.5" cy="74" r="3" fill="#84cc16"/>';
+    if (prop === 'chart') return '<rect x="15" y="76" width="18" height="10" rx="1.5" fill="#fff" stroke="#cbd5e1" stroke-width="1"/><rect x="18" y="81" width="3" height="3.5" fill="#a78bfa"/><rect x="22.5" y="78.5" width="3" height="6" fill="#6366f1"/><rect x="27" y="80" width="3" height="4.5" fill="#38bdf8"/>';
+    if (prop === 'books' || prop === 'book') return '<rect x="14" y="79" width="19" height="6" rx="1.5" fill="#0f766e"/><rect x="16" y="74" width="16" height="5.5" rx="1.5" fill="#f59e0b"/><rect x="17" y="75.5" width="13" height="1" fill="#fef3c7"/>';
+    if (prop === 'notes') return '<rect x="16" y="76" width="11" height="10" rx="1" fill="#fde047" stroke="#eab308" stroke-width="0.8"/><rect x="21" y="79" width="10" height="8" rx="1" fill="#fbcfe8" stroke="#ec4899" stroke-width="0.8"/>';
+    if (prop === 'clipboard') return '<rect x="17" y="74" width="14" height="13" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/><rect x="21" y="72.5" width="6" height="3" rx="1" fill="#64748b"/><path d="M20 80l2 2 4-4" stroke="#16a34a" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+    if (prop === 'server') return '<rect x="16" y="72" width="15" height="14" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1"/><circle cx="20" cy="76" r="1.4" fill="#22d3ee"/><circle cx="24" cy="76" r="1.4" fill="#10b981"/><rect x="19" y="80" width="9" height="2" rx="1" fill="#475569"/>';
+    if (prop === 'swatches') return '<g><rect x="16" y="76" width="8" height="10" rx="1.2" transform="rotate(-12 16 76)" fill="#c084fc"/><rect x="21" y="75" width="8" height="10" rx="1.2" fill="#f472b6"/><rect x="25" y="76" width="8" height="10" rx="1.2" transform="rotate(10 25 76)" fill="#38bdf8"/></g>';
+    return '';
+  }
+
+  function renderHeadPortraitSvg(agent, idPrefix) {
+    var look = CHAR_LOOKS[agent.id] || DEFAULT_LOOK;
+    var gid = 'sg-' + (idPrefix || 'h') + '-' + esc(agent.id);
+    return '<svg viewBox="42 6 60 60" aria-hidden="true">' +
+      '<defs><radialGradient id="' + gid + '" cx="38%" cy="32%" r="70%"><stop offset="0%" stop-color="' + look.skin + '"/><stop offset="100%" stop-color="' + look.skinDark + '"/></radialGradient></defs>' +
+      '<path d="M48 66c3-11 11-16 24-16s21 5 24 16z" fill="' + look.shirt + '"/>' +
+      hairBackSvg(look) +
+      '<circle cx="52" cy="40" r="4.5" fill="' + look.skinDark + '"/><circle cx="92" cy="40" r="4.5" fill="' + look.skinDark + '"/>' +
+      '<ellipse cx="72" cy="39" rx="19" ry="18.5" fill="url(#' + gid + ')"/>' +
+      hairFrontSvg(look) +
+      '<ellipse cx="60" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/><ellipse cx="84" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/>' +
+      '<circle cx="65" cy="39.5" r="2.7" fill="#18181b"/><circle cx="79" cy="39.5" r="2.7" fill="#18181b"/>' +
+      '<circle cx="64.1" cy="38.5" r="0.9" fill="#fff"/><circle cx="78.1" cy="38.5" r="0.9" fill="#fff"/>' +
+      '<path d="M68 46.5c2 1.8 6 1.8 8 0" stroke="#7c4a32" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      accessorySvg(look) +
+      '</svg>';
+  }
+
+  function renderOfficeCharacterSvg(agent) {
+    var look = CHAR_LOOKS[agent.id] || DEFAULT_LOOK;
+    var aid = esc(agent.id);
+    return '<svg viewBox="0 0 144 128" aria-hidden="true">' +
+      '<defs>' +
+        '<radialGradient id="skin-' + aid + '" cx="36%" cy="28%" r="72%"><stop offset="0%" stop-color="' + look.skin + '"/><stop offset="100%" stop-color="' + look.skinDark + '"/></radialGradient>' +
+        '<linearGradient id="shirt-' + aid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + look.shirt + '"/><stop offset="100%" stop-color="' + look.shirtDark + '"/></linearGradient>' +
+        '<linearGradient id="wood-' + aid + '" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f2cc99"/><stop offset="100%" stop-color="#d89e5d"/></linearGradient>' +
+        '<linearGradient id="lid-' + aid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>' +
+      '</defs>' +
+      // Chair back (bouclé cream)
+      '<rect x="44" y="39" width="56" height="44" rx="20" fill="#e9dfd0" stroke="#cbbba4" stroke-width="1.4"/>' +
+      // Character animated upper body
+      '<g class="char-upper">' +
+        hairBackSvg(look) +
+        '<rect x="52" y="54" width="40" height="28" rx="14" fill="url(#shirt-' + aid + ')"/>' +
+        '<rect x="67" y="50" width="10" height="8" rx="3" fill="' + look.skinDark + '"/>' +
+        '<circle cx="52" cy="40" r="4.5" fill="' + look.skinDark + '"/><circle cx="92" cy="40" r="4.5" fill="' + look.skinDark + '"/>' +
+        '<ellipse cx="72" cy="39" rx="19" ry="18.5" fill="url(#skin-' + aid + ')"/>' +
+        hairFrontSvg(look) +
+        '<ellipse cx="60" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/><ellipse cx="84" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/>' +
+        '<g class="char-eyes">' +
+          '<circle cx="65" cy="39.5" r="2.7" fill="#18181b"/><circle cx="79" cy="39.5" r="2.7" fill="#18181b"/>' +
+          '<circle cx="64.1" cy="38.5" r="0.9" fill="#fff"/><circle cx="78.1" cy="38.5" r="0.9" fill="#fff"/>' +
+        '</g>' +
+        '<path d="M68 46.5c2 1.8 6 1.8 8 0" stroke="#7c4a32" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+        accessorySvg(look) +
+      '</g>' +
+      // Desk legs (warm oak)
+      '<path d="M22 96 18 119M122 96 126 119M38 98 36 116M106 98 108 116" stroke="#b98146" stroke-width="5.2" stroke-linecap="round"/>' +
+      // Desk top (rounded tactile clay tablet)
+      '<rect x="8" y="80" width="128" height="22" rx="11" fill="url(#wood-' + aid + ')" stroke="#bf894e" stroke-width="1.2"/>' +
+      '<ellipse cx="72" cy="84" rx="56" ry="3.5" fill="rgba(255,248,230,0.45)"/>' +
+      // Desk prop
+      deskPropSvg(look.prop) +
+      // Typing hands
+      '<g class="char-hands">' +
+        '<circle cx="57" cy="84" r="4.6" fill="' + look.skin + '" stroke="' + look.skinDark + '" stroke-width="0.8"/>' +
+        '<circle cx="87" cy="84" r="4.6" fill="' + look.skin + '" stroke="' + look.skinDark + '" stroke-width="0.8"/>' +
+      '</g>' +
+      // Open silver laptop with provider logo sticker
+      '<path d="M60 83h48l-6 23H54z" fill="url(#lid-' + aid + ')" stroke="#94a3b8" stroke-width="1.2"/>' +
+      providerMarkSvg(agent.provider.id) +
+      '</svg>';
+  }
+
+  function bubbleHtml(mode) {
+    if (mode === 'working') {
+      return '<span class="desk-bubble" aria-hidden="true"><span class="bubble-working"><i></i><i></i><i></i><i></i></span></span>';
+    }
+    if (mode === 'done') {
+      return '<span class="desk-bubble" aria-hidden="true"><span class="bubble-done">' + icon('check') + '</span></span>';
+    }
+    return '<span class="desk-bubble" aria-hidden="true"><span class="bubble-typing"><i></i><i></i><i></i></span></span>';
+  }
+
+  function officeBubbleMode(agent) {
+    var sim = state.officeSim;
+    if (sim.running || sim.done) {
+      if (sim.activeIds.indexOf(agent.id) !== -1) return 'working';
+      if (sim.doneIds.indexOf(agent.id) !== -1) return 'done';
+      return 'typing';
+    }
+    return (OFFICE_LAYOUT[agent.id] && OFFICE_LAYOUT[agent.id].rest) || 'done';
+  }
+
+  function providerShortCode(providerId) {
+    if (providerId === 'opencode') return 'O';
+    if (providerId === 'antigravity') return 'G';
+    return 'C';
+  }
+
+  function renderOfficeView() {
+    var host = $('#view-office');
+    if (!host) return;
+    if (!state.officeSelectedId || !agentById(state.officeSelectedId)) {
+      state.officeSelectedId = DATA.agents[0] ? DATA.agents[0].id : null;
+    }
+    if (!state.officePlaybookId || !playbookById(state.officePlaybookId)) {
+      state.officePlaybookId = DATA.playbooks[0] ? DATA.playbooks[0].id : null;
+    }
+
+    var sim = state.officeSim;
+    var simOn = sim.running || sim.done;
+    var selected = agentById(state.officeSelectedId) || DATA.agents[0];
+
+    var rosterHtml = DATA.agents.map(function (a) {
+      var st = agentStyle(a.id);
+      var isSel = a.id === state.officeSelectedId;
+      var isActive = sim.activeIds.indexOf(a.id) !== -1;
+      var isDone = sim.doneIds.indexOf(a.id) !== -1;
+      var isDim = simOn && sim.participatingIds.indexOf(a.id) === -1;
+      var stateLabel = isActive ? 'LIVE' : (isDone ? '✓' : (a.smoke && a.smoke.passed ? 'PASS' : 'IDLE'));
+      var stateCls = isActive ? 'is-working' : ((isDone || (a.smoke && a.smoke.passed)) ? 'is-pass' : '');
+      var cls = 'office-roster-item' +
+        (isSel ? ' is-selected' : '') +
+        (isActive ? ' is-sim-active' : '') +
+        (isDim ? ' is-sim-dim' : '');
+      return '<button type="button" class="' + cls + '" data-action="office-select" data-agent="' + esc(a.id) + '" style="--agent:' + st.c1 + '" aria-pressed="' + isSel + '">' +
+        '<span class="office-roster-avatar">' + renderHeadPortraitSvg(a, 'rail') +
+          '<span class="office-prov-badge prov-' + esc(a.provider.id) + '" title="' + esc(a.provider.displayName) + '">' + providerShortCode(a.provider.id) + '</span>' +
+        '</span>' +
+        '<span class="office-roster-text">' +
+          '<span class="office-roster-role">' + esc(a.name) + '</span>' +
+          '<span class="office-roster-name">' + esc(charName(a)) + ' · ' + esc(a.provider.id) + '</span>' +
+        '</span>' +
+        '<span class="office-roster-state ' + stateCls + '">' + esc(stateLabel) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var desksHtml = DATA.agents.map(function (a) {
+      var pos = OFFICE_LAYOUT[a.id] || { x: 50, y: 60, scale: 0.95, z: 4, rest: 'done', delay: '0s', blink: '1.5s' };
+      var st = agentStyle(a.id);
+      var isSel = a.id === state.officeSelectedId;
+      var isActive = sim.activeIds.indexOf(a.id) !== -1;
+      var isDone = sim.doneIds.indexOf(a.id) !== -1;
+      var isDim = simOn && sim.participatingIds.indexOf(a.id) === -1;
+      var cls = 'office-desk' +
+        (isSel ? ' is-selected' : '') +
+        (isActive ? ' is-sim-active' : '') +
+        (isDone ? ' is-sim-done' : '') +
+        (isDim ? ' is-sim-dim' : '');
+      var style = '--dx:' + pos.x + '%;--dy:' + pos.y + '%;--dscale:' + pos.scale + ';--dz:' + pos.z +
+        ';--agent:' + st.c1 + ';--delay:' + pos.delay + ';--blink-delay:' + pos.blink;
+      return '<button type="button" class="' + cls + '" data-action="office-select" data-agent="' + esc(a.id) + '" style="' + style + '" aria-label="' + esc(charName(a) + ' — ' + a.name + ' (' + a.provider.id + ')') + '" title="' + esc(charName(a) + ' · ' + a.name + ' — ' + a.officeActivity) + '">' +
+        '<span class="desk-floor-ring" aria-hidden="true"></span>' +
+        '<span class="desk-shadow" aria-hidden="true"></span>' +
+        bubbleHtml(officeBubbleMode(a)) +
+        '<span class="desk-figure">' + renderOfficeCharacterSvg(a) + '</span>' +
+        '<span class="desk-nameplate"><span class="desk-name-dot" aria-hidden="true"></span>' + esc(charName(a)) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var arcsHtml = '';
+    if (sim.arcs && sim.arcs.length) {
+      arcsHtml = sim.arcs.map(function (arc, idx) {
+        var pid = 'arc-' + idx;
+        return '<path id="' + pid + '" class="office-arc-path" d="' + arc.d + '"/>' +
+          '<circle class="office-packet office-packet-dot" data-arc-idx="' + idx + '" r="6" cx="' + arc.x1 + '" cy="' + arc.y1 + '" fill="' + arc.color + '" stroke="#ffffff" stroke-width="2"/>';
+      }).join('');
+    }
+
+    var playbookOptions = DATA.playbooks.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === state.officePlaybookId ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+    }).join('');
+
+    var motesHtml =
+      '<span class="office-mote" style="left:16%;top:22%;animation-delay:0s"></span>' +
+      '<span class="office-mote" style="left:28%;top:31%;animation-delay:1.8s"></span>' +
+      '<span class="office-mote" style="left:41%;top:19%;animation-delay:3.3s"></span>' +
+      '<span class="office-mote" style="left:50%;top:36%;animation-delay:2.2s"></span>' +
+      '<span class="office-mote" style="left:22%;top:42%;animation-delay:4.5s"></span>';
+
+    var bannerHtml = sim.banner
+      ? '<div class="office-sim-banner" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span>' + esc(sim.banner) + '</span></div>'
+      : '';
+
+    var detailHtml = '';
+    if (selected) {
+      var selStyle = agentStyle(selected.id);
+      detailHtml = '<div class="office-detail-bar" style="--agent:' + selStyle.c1 + '">' +
+        '<div class="office-detail-id">' +
+          '<span class="office-roster-avatar">' + renderHeadPortraitSvg(selected, 'detail') +
+            '<span class="office-prov-badge prov-' + esc(selected.provider.id) + '">' + providerShortCode(selected.provider.id) + '</span>' +
+          '</span>' +
+          '<div class="office-detail-text">' +
+            '<div class="office-detail-title"><span>' + esc(charName(selected)) + '</span><span class="card-role-sep">·</span><span>' + esc(selected.name) + '</span><span class="class-badge ' + esc(selected.modelClass) + '">' + esc(selected.modelClassLabel) + '</span></div>' +
+            '<div class="office-detail-meta">' + esc(selected.target.providerInstanceId) + ' / <code>' + esc(selected.target.model) + '</code> · ' + esc(selected.officeActivity || selected.tagline) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="office-detail-actions">' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-action="copy" data-copy-key="delegate:' + esc(selected.id) + '">' + icon('copy') + '<span>Copy delegate_task JSON</span></button>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-action="office-inspect" data-agent="' + esc(selected.id) + '"><span>Inspect Profile</span>' + icon('arrowRight') + '</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    host.innerHTML =
+      '<div class="office-shell">' +
+        '<aside class="office-sidebar" aria-label="Team roster">' +
+          '<div class="office-sidebar-head">' +
+            '<span class="office-sidebar-title">Team Members</span>' +
+            '<span class="office-sidebar-count">' + DATA.agents.length + ' desks</span>' +
+          '</div>' +
+          '<div class="office-roster">' + rosterHtml + '</div>' +
+        '</aside>' +
+        '<section class="office-main" aria-label="Animated Team Office">' +
+          '<div class="office-toolbar">' +
+            '<div class="office-toolbar-left">' +
+              '<h1 class="office-heading">Team Office</h1>' +
+              '<span class="office-live-pill' + (sim.running ? ' is-simulating' : '') + '"><span class="live-dot" aria-hidden="true"></span>' + (sim.running ? 'Simulating' : (sim.done ? 'Complete' : DATA.meta.counts.smokePassed + '/' + DATA.meta.counts.smokeTotal + ' Active')) + '</span>' +
+            '</div>' +
+            '<div class="office-controls">' +
+              '<label class="sr-only" for="office-playbook-select">Select playbook to simulate</label>' +
+              '<select id="office-playbook-select" class="office-select" aria-label="Select playbook to simulate">' + playbookOptions + '</select>' +
+              '<button type="button" class="btn btn-primary btn-sm" data-action="office-sim-run">' + icon(sim.running ? 'rotate' : 'play') + '<span>' + (sim.running ? 'Restart' : (sim.done ? 'Replay' : 'Run Playbook')) + '</span></button>' +
+              (simOn ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-reset"><span>Reset</span></button>' : '') +
+              '<button type="button" class="btn btn-ghost btn-sm" data-action="office-motion-toggle" aria-pressed="' + state.officeMotion + '"><span>Motion: ' + (state.officeMotion ? 'On' : 'Off') + '</span></button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="office-stage-scroll">' +
+            '<div class="office-stage' + (state.officeMotion ? '' : ' is-motion-paused') + '" id="office-stage">' +
+              '<img class="office-bg" src="office-bg.jpg" alt="" aria-hidden="true" draggable="false">' +
+              '<div class="office-atmosphere" aria-hidden="true"></div>' +
+              '<div class="office-motes" aria-hidden="true">' + motesHtml + '</div>' +
+              bannerHtml +
+              '<svg class="office-links-svg" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">' + arcsHtml + '</svg>' +
+              desksHtml +
+            '</div>' +
+          '</div>' +
+          detailHtml +
+        '</section>' +
+      '</div>';
+
+    if (sim.arcs && sim.arcs.length && state.officeMotion && !prefersReducedMotion()) {
+      animateOfficePackets(sim.arcs);
+    }
+    // On narrow mobile screens, scroll the room horizontally to frame the desks on first paint.
+    var scroller = $('.office-stage-scroll', host);
+    if (scroller && window.innerWidth <= 700 && !scroller.dataset.centered) {
+      scroller.scrollLeft = Math.round((scroller.scrollWidth - scroller.clientWidth) * 0.25);
+      scroller.dataset.centered = '1';
+    }
+  }
+
+  function clearOfficeTimers() {
+    if (officeSimTimer) { clearTimeout(officeSimTimer); officeSimTimer = null; }
+    if (officeSimRaf) { cancelAnimationFrame(officeSimRaf); officeSimRaf = null; }
+  }
+
+  function computeArc(fromId, toId) {
+    var a = OFFICE_LAYOUT[fromId];
+    var b = OFFICE_LAYOUT[toId];
+    if (!a || !b) return null;
+    var x1 = a.x * 10;
+    var y1 = (a.y - 7) * 5.625;
+    var x2 = b.x * 10;
+    var y2 = (b.y - 7) * 5.625;
+    var cx = (x1 + x2) / 2;
+    var lift = Math.max(48, Math.hypot(x2 - x1, y2 - y1) * 0.28);
+    var cy = Math.min(y1, y2) - lift;
+    return {
+      x1: x1, y1: y1, cx: cx, cy: cy, x2: x2, y2: y2,
+      d: 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1),
+      color: agentStyle(fromId).c1
+    };
+  }
+
+  function animateOfficePackets(arcs) {
+    if (officeSimRaf) { cancelAnimationFrame(officeSimRaf); officeSimRaf = null; }
+    var start = performance.now();
+    var duration = 1250;
+    function step(now) {
+      if (state.view !== 'office' || !state.officeSim.running) return;
+      var t = Math.min(1, ((now - start) % duration) / duration);
+      var inv = 1 - t;
+      $$('.office-packet-dot').forEach(function (dot) {
+        var arc = arcs[Number(dot.getAttribute('data-arc-idx'))];
+        if (!arc) return;
+        var x = inv * inv * arc.x1 + 2 * inv * t * arc.cx + t * t * arc.x2;
+        var y = inv * inv * arc.y1 + 2 * inv * t * arc.cy + t * t * arc.y2;
+        dot.setAttribute('cx', x.toFixed(1));
+        dot.setAttribute('cy', y.toFixed(1));
+      });
+      officeSimRaf = requestAnimationFrame(step);
+    }
+    officeSimRaf = requestAnimationFrame(step);
+  }
+
+  function startOfficeSim() {
+    var pb = playbookById(state.officePlaybookId);
+    if (!pb || !pb.stages || !pb.stages.length) return;
+    clearOfficeTimers();
+    var allParticipants = [];
+    pb.stages.forEach(function (st) {
+      st.forEach(function (id) { if (allParticipants.indexOf(id) === -1) allParticipants.push(id); });
+    });
+
+    function runStage(idx) {
+      if (state.view !== 'office') return;
+      var stage = pb.stages[idx];
+      var done = [];
+      for (var i = 0; i < idx; i += 1) {
+        pb.stages[i].forEach(function (id) { if (done.indexOf(id) === -1) done.push(id); });
+      }
+      var arcs = [];
+      if (idx + 1 < pb.stages.length) {
+        stage.forEach(function (fromId) {
+          pb.stages[idx + 1].forEach(function (toId) {
+            if (fromId === toId) return;
+            var arc = computeArc(fromId, toId);
+            if (arc) arcs.push(arc);
+          });
+        });
+      }
+      var names = stage.map(function (id) {
+        var ag = agentById(id);
+        return ag ? charName(ag) : id;
+      }).join(' + ');
+      state.officeSim = {
+        running: true,
+        done: false,
+        stageIndex: idx,
+        stageCount: pb.stages.length,
+        banner: pb.name + ' · Stage ' + (idx + 1) + '/' + pb.stages.length + ': ' + names,
+        activeIds: stage.slice(),
+        doneIds: done,
+        participatingIds: allParticipants,
+        arcs: arcs
+      };
+      if (stage[0]) state.officeSelectedId = stage[0];
+      renderOfficeView();
+
+      officeSimTimer = setTimeout(function () {
+        if (idx + 1 < pb.stages.length) {
+          runStage(idx + 1);
+        } else {
+          state.officeSim = {
+            running: false,
+            done: true,
+            stageIndex: pb.stages.length,
+            stageCount: pb.stages.length,
+            banner: pb.name + ' complete · Click any desk to inspect',
+            activeIds: [],
+            doneIds: allParticipants,
+            participatingIds: allParticipants,
+            arcs: []
+          };
+          renderOfficeView();
+        }
+      }, 2100);
+    }
+
+    runStage(0);
+  }
+
+  function resetOfficeSim() {
+    clearOfficeTimers();
+    state.officeSim = {
+      running: false, done: false, stageIndex: -1, stageCount: 0,
+      banner: '', activeIds: [], doneIds: [], participatingIds: [], arcs: []
+    };
+    renderOfficeView();
+  }
+
   function stateToHash() {
+    if (state.view === 'office') return '#office';
     if (state.view === 'playbooks') return '#playbooks';
     if (state.view === 'config') return '#config';
     if (state.mode === 'inspector') {
@@ -1738,7 +2225,7 @@
     var parts = raw.split('/').filter(Boolean).map(function (p) {
       try { return decodeURIComponent(p); } catch (e) { return p; }
     });
-    var view = ['agents', 'playbooks', 'config'].indexOf(parts[0]) !== -1 ? parts[0] : 'agents';
+    var view = ['office', 'agents', 'playbooks', 'config'].indexOf(parts[0]) !== -1 ? parts[0] : 'office';
     if (view !== 'agents') return { view: view };
     var mode = parts[1] === 'inspector' ? 'inspector' : 'grid';
     var id = parts[2] && agentById(parts[2]) ? parts[2] : null;
@@ -1747,22 +2234,29 @@
   }
 
   function render() {
+    document.body.classList.toggle('is-office', state.view === 'office');
+    var hero = $('#hero-section');
+    if (hero) hero.hidden = state.view === 'office';
     $$('#primary-nav .tab-btn').forEach(function (btn) {
       var active = btn.dataset.view === state.view;
       btn.setAttribute('aria-selected', String(active));
       btn.tabIndex = active ? 0 : -1;
     });
+    var vo = $('#view-office');
     var va = $('#view-agents');
     var vp = $('#view-playbooks');
     var vc = $('#view-config');
+    if (vo) vo.hidden = state.view !== 'office';
     if (va) va.hidden = state.view !== 'agents';
     if (vp) vp.hidden = state.view !== 'playbooks';
     if (vc) vc.hidden = state.view !== 'config';
+    if (state.view === 'office') renderOfficeView();
     if (state.view === 'agents') renderAgentsView();
   }
 
   function navigate(view) {
-    if (['agents', 'playbooks', 'config'].indexOf(view) === -1) return;
+    if (['office', 'agents', 'playbooks', 'config'].indexOf(view) === -1) return;
+    if (view !== 'office' && state.officeSim.running) resetOfficeSim();
     if (view === 'agents' && state.view === 'agents' && state.drawerAgentId) {
       // Clicking Agents / the brand while a drawer is open simply closes the drawer.
       closeDrawer();
@@ -1920,7 +2414,7 @@
 
   function applyRouteFromHash() {
     var p = parseHash();
-    if (p.view === 'playbooks' || p.view === 'config') {
+    if (p.view === 'office' || p.view === 'playbooks' || p.view === 'config') {
       closeDrawer({ immediate: true, skipHash: true, noFocus: true });
       state.view = p.view;
       state.mode = 'grid';
@@ -2012,6 +2506,31 @@
       case 'open-playbook-agent':
         openInInspector(target.dataset.agent);
         break;
+      case 'office-select':
+        if (target.dataset.agent) {
+          state.officeSelectedId = target.dataset.agent;
+          renderOfficeView();
+        }
+        break;
+      case 'office-inspect':
+        if (target.dataset.agent) {
+          if (state.officeSim.running) resetOfficeSim();
+          state.view = 'agents';
+          state.mode = 'grid';
+          render();
+          openDrawer(target.dataset.agent, { tab: 'overview', push: true });
+        }
+        break;
+      case 'office-sim-run':
+        startOfficeSim();
+        break;
+      case 'office-sim-reset':
+        resetOfficeSim();
+        break;
+      case 'office-motion-toggle':
+        state.officeMotion = !state.officeMotion;
+        renderOfficeView();
+        break;
       case 'goto-playbooks':
         navigate('playbooks');
         break;
@@ -2095,6 +2614,13 @@
     window.addEventListener('hashchange', function () {
       if (location.hash === stateToHash()) return;
       applyRouteFromHash();
+    });
+
+    document.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'office-playbook-select') {
+        state.officePlaybookId = e.target.value;
+        resetOfficeSim();
+      }
     });
   }
 

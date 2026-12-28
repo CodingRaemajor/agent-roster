@@ -99,6 +99,7 @@
     {
       "id": "full-stack-developer",
       "name": "Full-Stack Developer",
+      "characterName": "Sam",
       "modelClass": "open-source",
       "modelLabel": "DeepSeek V4.1 Flash 1214 Free",
       "promptFile": "agents/full-stack-developer.md",
@@ -148,6 +149,7 @@
     {
       "id": "personal-agent",
       "name": "Personal Agent",
+      "characterName": "Maya",
       "modelClass": "open-source",
       "modelLabel": "Nemotron 3.5 Super VL Free",
       "promptFile": "agents/personal-agent.md",
@@ -200,6 +202,7 @@
     {
       "id": "analyst",
       "name": "Analyst",
+      "characterName": "Kai",
       "modelClass": "gemini",
       "modelLabel": "Gemini Hydrogen",
       "promptFile": "agents/analyst.md",
@@ -248,6 +251,7 @@
     {
       "id": "report-writer",
       "name": "Report Writer",
+      "characterName": "Nora",
       "modelClass": "codex",
       "modelLabel": "GPT-6.1 Terra",
       "promptFile": "agents/report-writer.md",
@@ -294,6 +298,7 @@
     {
       "id": "marketing-agent",
       "name": "Marketing Agent",
+      "characterName": "Zoe",
       "modelClass": "open-source",
       "modelLabel": "Nemotron 3.5 Lightning Free",
       "promptFile": "agents/marketing-agent.md",
@@ -329,6 +334,7 @@
     {
       "id": "researcher",
       "name": "Researcher",
+      "characterName": "Eli",
       "modelClass": "codex",
       "modelLabel": "GPT-6 Luna",
       "promptFile": "agents/researcher.md",
@@ -378,6 +384,7 @@
     {
       "id": "qa-reviewer",
       "name": "QA & Code Reviewer",
+      "characterName": "Milo",
       "modelClass": "codex",
       "modelLabel": "GPT-6.2 Sol",
       "promptFile": "agents/qa-reviewer.md",
@@ -425,6 +432,7 @@
     {
       "id": "security-engineer",
       "name": "Security & Privacy Engineer",
+      "characterName": "Rhea",
       "modelClass": "gemini",
       "modelLabel": "Gemini Helium",
       "promptFile": "agents/security-engineer.md",
@@ -471,6 +479,7 @@
     {
       "id": "devops-engineer",
       "name": "DevOps / SRE Engineer",
+      "characterName": "Dev",
       "modelClass": "open-source",
       "modelLabel": "DeepSeek V4.1 Flash 1214 Free",
       "promptFile": "agents/devops-engineer.md",
@@ -517,6 +526,7 @@
     {
       "id": "ui-ux-designer",
       "name": "UI/UX Designer & Visual QA",
+      "characterName": "Juno",
       "modelClass": "open-source",
       "modelLabel": "Nemotron 3.5 Super VL Free",
       "promptFile": "agents/ui-ux-designer.md",

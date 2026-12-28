@@ -7,6 +7,8 @@
   "agents": {
     "full-stack-developer": {
       "handle": "@team/full-stack-developer",
+      "characterName": "Sam",
+      "officeActivity": "Shipping features & running tests",
       "tagline": "Full-stack implementation and verification",
       "description": "Implements full-stack features, APIs, and tests across the entire application stack.",
       "whenToInvoke": "Invoke when you need full-stack feature implementation, bug fixes, or test verification.",
@@ -14,6 +16,8 @@
     },
     "personal-agent": {
       "handle": "@team/personal-agent",
+      "characterName": "Maya",
+      "officeActivity": "Triaging priorities & drafting briefs",
       "tagline": "Plan, prioritize, and track actions",
       "description": "Transforms goals, notes, and schedules into priorities, plans, and message drafts.",
       "whenToInvoke": "Invoke when you need to organize goals, prioritize tasks, or draft plans and messages.",
@@ -21,6 +25,8 @@
     },
     "analyst": {
       "handle": "@team/analyst",
+      "characterName": "Kai",
+      "officeActivity": "Modeling trade-offs & checking math",
       "tagline": "Quantify trade-offs and identify risks",
       "description": "Turns data, metrics, and research into structured comparisons, trade-off matrices, and risk-aware recommendations.",
       "whenToInvoke": "Invoke when you need data analysis, trade-off assessment, or KPI and risk evaluation.",
@@ -28,6 +34,8 @@
     },
     "report-writer": {
       "handle": "@team/report-writer",
+      "characterName": "Nora",
+      "officeActivity": "Synthesizing BLUF reports & memos",
       "tagline": "Synthesize inputs into publication-ready reports",
       "description": "Synthesizes multi-source inputs into polished executive summaries and reports.",
       "whenToInvoke": "Invoke when you need research and analysis synthesized into a polished memo or report.",
@@ -35,6 +43,8 @@
     },
     "marketing-agent": {
       "handle": "@team/marketing-agent",
+      "characterName": "Zoe",
+      "officeActivity": "Drafting angles & auditing claims",
       "tagline": "Positioning and campaign messaging",
       "description": "Crafts positioning, campaign copy, and launch messaging from research and product capabilities.",
       "whenToInvoke": "Invoke when you need positioning, campaign copy, SEO ideas, or launch messaging.",
@@ -42,6 +52,8 @@
     },
     "researcher": {
       "handle": "@team/researcher",
+      "characterName": "Eli",
+      "officeActivity": "Gathering Tier 1 sources & citations",
       "tagline": "Gather primary source evidence and scans",
       "description": "Gathers primary-source evidence, market scans, and fact-checked citations for team decision-making.",
       "whenToInvoke": "Invoke when you need primary-source research, fact-checking, or market and competitive scans.",
@@ -49,6 +61,8 @@
     },
     "qa-reviewer": {
       "handle": "@team/qa-reviewer",
+      "characterName": "Milo",
+      "officeActivity": "Reviewing diffs & edge-case tests",
       "tagline": "Independent code review and release verdicts",
       "description": "Audits diffs, tests, and acceptance criteria on a separate provider to catch real bugs, regressions, and unverified claims before shipping.",
       "whenToInvoke": "Invoke when code, PRs, or release artifacts need an independent P0–P3 review and PASS/FAIL verdict.",
@@ -56,6 +70,8 @@
     },
     "security-engineer": {
       "handle": "@team/security-engineer",
+      "characterName": "Rhea",
+      "officeActivity": "Auditing headers, auth & exposure",
       "tagline": "Threat modeling, AppSec, and privacy audits",
       "description": "Reviews auth, OWASP/CWE risks, headers, dependencies, public bundles, and secret/path hygiene independently from code authors.",
       "whenToInvoke": "Invoke before launch, during incidents, or for vendor and compliance-readiness security reviews.",
@@ -63,6 +79,8 @@
     },
     "devops-engineer": {
       "handle": "@team/devops-engineer",
+      "characterName": "Dev",
+      "officeActivity": "Checking builds, CI & rollback paths",
       "tagline": "CI/CD, deploy hardening, and SRE triage",
       "description": "Owns build pipelines, deploy configs, security/cache headers, rollback procedures, observability specs, and outage triage.",
       "whenToInvoke": "Invoke for Vercel/Docker/CI work, deployment hardening, runbooks, or production incident response.",
@@ -70,6 +88,8 @@
     },
     "ui-ux-designer": {
       "handle": "@team/ui-ux-designer",
+      "characterName": "Juno",
+      "officeActivity": "Tuning tokens, layout & contrast",
       "tagline": "Design systems, accessibility, and visual QA",
       "description": "Turns product goals into responsive layout/token specs and audits desktop/mobile screenshots for overflow, contrast, and hierarchy.",
       "whenToInvoke": "Invoke before building UI or after rendering screenshots to verify visual polish and accessibility.",
