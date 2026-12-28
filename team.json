@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.2",
-  "teamName": "Six-Agent Team",
+  "schemaVersion": "1.3",
+  "teamName": "Ten-Agent Team",
   "updatedAt": "2026-12-28",
-  "description": "High-rigor T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with QA gates, reasoning profiles, eight templates, and ten professional playbooks.",
+  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with independent QA, security, DevOps/SRE, and UI/UX specialists, eight templates, and ten professional playbooks.",
   "paths": {
     "coordinatorInstructions": "AGENTS.md",
     "handoffTemplate": "templates/handoff.md",
@@ -26,7 +26,10 @@
     "writing": "BLUF structure, zero fabricated quotes or stats, every claim traced to upstream artifacts, caveats preserved verbatim.",
     "marketing": "Concrete audience-specific copy, 2-3 tested-angle variants, measurable experiment plan, and every unverified claim flagged [VERIFY].",
     "personal": "Ordered Now/Next/Later actions with effort/dependencies, review-gated message drafts, and explicit open decisions.",
-    "qaReview": "Cross-provider reviewer assigns PASS / PASS WITH NOTES / FAIL using templates/qa-review.md with P0-P3 severity and cited evidence."
+    "qaReview": "Cross-provider reviewer assigns PASS / PASS WITH NOTES / FAIL using templates/qa-review.md with P0-P3 severity and cited file:line evidence.",
+    "security": "Threat/exposure check across auth, injection, headers, deps, and secrets/paths (redacted) with P0-P3 severities and legal-disclaimer caveat.",
+    "devops": "Reproducible build/deploy boundaries, only public artifacts exposed, rollback path documented, zero orphan processes, and env var names only.",
+    "design": "Coherent hierarchy, tokens, responsive states (desktop/tablet/mobile), accessibility checklist, and screenshot-backed P0-P3 visual QA."
   },
   "reasoningProfiles": {
     "fast": {
@@ -37,7 +40,11 @@
         "analyst": { "thought_level": "medium" },
         "report-writer": { "reasoningEffort": "low" },
         "marketing-agent": {},
-        "researcher": { "reasoningEffort": "low" }
+        "researcher": { "reasoningEffort": "low" },
+        "qa-reviewer": { "reasoningEffort": "low" },
+        "security-engineer": { "thought_level": "low" },
+        "devops-engineer": { "variant": "low" },
+        "ui-ux-designer": { "variant": "low" }
       }
     },
     "balanced": {
@@ -48,18 +55,26 @@
         "analyst": { "thought_level": "high" },
         "report-writer": { "reasoningEffort": "medium" },
         "marketing-agent": {},
-        "researcher": { "reasoningEffort": "medium" }
+        "researcher": { "reasoningEffort": "medium" },
+        "qa-reviewer": { "reasoningEffort": "medium" },
+        "security-engineer": { "thought_level": "medium" },
+        "devops-engineer": { "variant": "high" },
+        "ui-ux-designer": { "variant": "medium" }
       }
     },
     "deep": {
-      "description": "Default high-power profile for complex engineering, research, and decisions.",
+      "description": "Default high-power profile for complex engineering, security, QA, research, and decisions.",
       "overrides": {
         "full-stack-developer": { "variant": "max" },
         "personal-agent": { "variant": "high" },
         "analyst": { "thought_level": "xhigh" },
         "report-writer": { "reasoningEffort": "high" },
         "marketing-agent": {},
-        "researcher": { "reasoningEffort": "high" }
+        "researcher": { "reasoningEffort": "high" },
+        "qa-reviewer": { "reasoningEffort": "high" },
+        "security-engineer": { "thought_level": "high" },
+        "devops-engineer": { "variant": "max" },
+        "ui-ux-designer": { "variant": "high" }
       }
     }
   },
@@ -67,17 +82,17 @@
     "opencode": {
       "displayName": "OpenCode",
       "driverKind": "opencode",
-      "usedFor": "Open-weight / open-source agent roles"
+      "usedFor": "Open-weight / open-source implementation, ops, design, personal, and marketing roles"
     },
     "antigravity": {
       "displayName": "Antigravity",
       "driverKind": "antigravity",
-      "usedFor": "Gemini analyst role"
+      "usedFor": "Gemini analyst and independent security engineer roles"
     },
     "codex": {
       "displayName": "Codex",
       "driverKind": "codex",
-      "usedFor": "Report writer and researcher roles"
+      "usedFor": "Independent QA/code reviewer, report writer, and researcher roles"
     }
   },
   "agents": [
@@ -120,10 +135,13 @@
         "Root-cause debugging, minimal refactoring, and PR-ready handoffs"
       ],
       "handoffsTo": [
+        "qa-reviewer",
+        "security-engineer",
+        "devops-engineer",
+        "ui-ux-designer",
         "analyst",
         "researcher",
-        "report-writer",
-        "marketing-agent"
+        "report-writer"
       ],
       "deliverableFormat": "Working scoped code changes, real verification output, PR checklist, and handoff memo"
     },
@@ -173,7 +191,9 @@
         "analyst",
         "report-writer",
         "full-stack-developer",
-        "marketing-agent"
+        "marketing-agent",
+        "ui-ux-designer",
+        "devops-engineer"
       ],
       "deliverableFormat": "Prioritized Now/Next/Later execution plan, effort/dependency notes, drafts, and routing briefs"
     },
@@ -219,7 +239,9 @@
         "report-writer",
         "full-stack-developer",
         "marketing-agent",
-        "personal-agent"
+        "personal-agent",
+        "qa-reviewer",
+        "security-engineer"
       ],
       "deliverableFormat": "Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict"
     },
@@ -297,6 +319,7 @@
         "SEO clusters, rollout calendars, and testable A/B hypotheses with proof audits"
       ],
       "handoffsTo": [
+        "ui-ux-designer",
         "full-stack-developer",
         "report-writer",
         "personal-agent"
@@ -344,11 +367,201 @@
       ],
       "handoffsTo": [
         "analyst",
+        "security-engineer",
         "report-writer",
         "marketing-agent",
-        "full-stack-developer"
+        "full-stack-developer",
+        "devops-engineer"
       ],
       "deliverableFormat": "Triangulated evidence pack with tiered source log, verbatim excerpts, and contradiction register"
+    },
+    {
+      "id": "qa-reviewer",
+      "name": "QA & Code Reviewer",
+      "modelClass": "codex",
+      "modelLabel": "GPT-6.2 Sol",
+      "promptFile": "agents/qa-reviewer.md",
+      "delegateRole": "review",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "codex",
+        "driverKind": "codex",
+        "model": "gpt-6.2-sol",
+        "options": {
+          "reasoningEffort": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "codex",
+        "model": "gpt-6.2-sol",
+        "options": {
+          "reasoningEffort": "high"
+        }
+      },
+      "allowedOptions": {
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ]
+      },
+      "owns": [
+        "Independent cross-provider code review and regression-risk audits",
+        "Verifying acceptance criteria, edge cases, error paths, and PR checklists",
+        "Test-coverage checks and PASS / PASS WITH NOTES / FAIL release verdicts"
+      ],
+      "handoffsTo": [
+        "full-stack-developer",
+        "devops-engineer",
+        "report-writer"
+      ],
+      "deliverableFormat": "P0-P3 review scorecard with file:line evidence, re-run checks, and ship verdict"
+    },
+    {
+      "id": "security-engineer",
+      "name": "Security & Privacy Engineer",
+      "modelClass": "gemini",
+      "modelLabel": "Gemini Helium",
+      "promptFile": "agents/security-engineer.md",
+      "delegateRole": "review",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "antigravity",
+        "driverKind": "antigravity",
+        "model": "gemini-helium",
+        "options": {
+          "thought_level": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "antigravity",
+        "model": "gemini-helium",
+        "options": {
+          "thought_level": "high"
+        }
+      },
+      "allowedOptions": {
+        "thought_level": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "owns": [
+        "Independent threat modeling, OWASP/CWE reviews, and auth/boundary checks",
+        "Dependency, HTTP header, secrets, PII, and public-bundle exposure audits",
+        "Vendor security posture reviews and P0-P3 remediation plans"
+      ],
+      "handoffsTo": [
+        "full-stack-developer",
+        "devops-engineer",
+        "analyst",
+        "report-writer"
+      ],
+      "deliverableFormat": "Redacted security review / risk register with exploit paths, fixes, and readiness verdict"
+    },
+    {
+      "id": "devops-engineer",
+      "name": "DevOps / SRE Engineer",
+      "modelClass": "open-source",
+      "modelLabel": "DeepSeek V4.1 Flash 1214 Free",
+      "promptFile": "agents/devops-engineer.md",
+      "delegateRole": "implementation",
+      "defaultMode": "async",
+      "defaultIsolation": "worktree",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "options": {
+          "variant": "max"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "options": {
+          "variant": "max"
+        }
+      },
+      "allowedOptions": {
+        "variant": [
+          "t3:default",
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "owns": [
+        "CI/CD pipelines, Vercel/container/IaC configs, and reproducible build tooling",
+        "Deployment hardening, cache/security headers, env contracts, and rollback paths",
+        "Live incident triage, observability/alerting specs, and runbooks"
+      ],
+      "handoffsTo": [
+        "security-engineer",
+        "qa-reviewer",
+        "analyst",
+        "report-writer"
+      ],
+      "deliverableFormat": "Infra/deploy changes or runbook with exact verification results and rollback commands"
+    },
+    {
+      "id": "ui-ux-designer",
+      "name": "UI/UX Designer & Visual QA",
+      "modelClass": "open-source",
+      "modelLabel": "Nemotron 3.5 Super VL Free",
+      "promptFile": "agents/ui-ux-designer.md",
+      "delegateRole": "design",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/nemotron-3.5-super-vl-free",
+        "options": {
+          "variant": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "opencode",
+        "model": "opencode/nemotron-3.5-super-vl-free",
+        "options": {
+          "variant": "high"
+        }
+      },
+      "allowedOptions": {
+        "variant": [
+          "t3:default",
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "owns": [
+        "Information architecture, layout flows, design tokens, and dark/light systems",
+        "Responsive breakpoint specs, component states, and accessibility checklists",
+        "Screenshot-based visual QA catching overflow, contrast, and hierarchy defects"
+      ],
+      "handoffsTo": [
+        "full-stack-developer",
+        "qa-reviewer",
+        "marketing-agent",
+        "report-writer"
+      ],
+      "deliverableFormat": "Token-ready UX/design spec or viewport-cited P0-P3 visual QA review"
     }
   ],
   "playbooks": [
@@ -369,11 +582,12 @@
       "name": "Build and Launch a Feature or Product",
       "category": "Product Engineering",
       "defaultProfile": "deep",
-      "recommendedTemplates": ["researchBrief", "campaignBrief", "prChecklist", "handoff"],
+      "recommendedTemplates": ["researchBrief", "campaignBrief", "prChecklist", "qaReview", "handoff"],
       "stages": [
         ["researcher"],
-        ["analyst", "marketing-agent"],
+        ["analyst", "marketing-agent", "ui-ux-designer"],
         ["full-stack-developer"],
+        ["qa-reviewer", "security-engineer"],
         ["report-writer"]
       ]
     },
@@ -396,7 +610,7 @@
       "defaultProfile": "deep",
       "recommendedTemplates": ["qaReview", "handoff"],
       "stages": [
-        ["researcher", "analyst"],
+        ["qa-reviewer", "security-engineer", "researcher", "analyst"],
         ["report-writer"]
       ]
     },
@@ -407,9 +621,9 @@
       "defaultProfile": "deep",
       "recommendedTemplates": ["engineeringSpec", "prChecklist", "qaReview", "handoff"],
       "stages": [
-        ["analyst"],
+        ["analyst", "ui-ux-designer"],
         ["full-stack-developer"],
-        ["researcher"],
+        ["qa-reviewer", "security-engineer", "devops-engineer"],
         ["report-writer"]
       ]
     },
@@ -420,8 +634,8 @@
       "defaultProfile": "deep",
       "recommendedTemplates": ["incidentPostmortem", "prChecklist", "handoff"],
       "stages": [
-        ["full-stack-developer", "researcher"],
-        ["analyst"],
+        ["devops-engineer", "full-stack-developer", "researcher"],
+        ["analyst", "security-engineer"],
         ["report-writer", "personal-agent"]
       ]
     },
@@ -433,8 +647,8 @@
       "recommendedTemplates": ["researchBrief", "architectureRfc", "engineeringSpec", "handoff"],
       "stages": [
         ["researcher"],
-        ["analyst"],
-        ["full-stack-developer"],
+        ["analyst", "security-engineer"],
+        ["full-stack-developer", "devops-engineer"],
         ["report-writer"]
       ]
     },
@@ -445,7 +659,7 @@
       "defaultProfile": "deep",
       "recommendedTemplates": ["researchBrief", "qaReview", "handoff"],
       "stages": [
-        ["researcher"],
+        ["researcher", "security-engineer"],
         ["analyst"],
         ["personal-agent"],
         ["report-writer"]
@@ -456,12 +670,13 @@
       "name": "Go-To-Market & Conversion Growth Sprint",
       "category": "Growth & Marketing",
       "defaultProfile": "deep",
-      "recommendedTemplates": ["researchBrief", "campaignBrief", "prChecklist", "handoff"],
+      "recommendedTemplates": ["researchBrief", "campaignBrief", "prChecklist", "qaReview", "handoff"],
       "stages": [
         ["researcher"],
         ["analyst"],
-        ["marketing-agent"],
+        ["marketing-agent", "ui-ux-designer"],
         ["full-stack-developer"],
+        ["qa-reviewer"],
         ["report-writer"]
       ]
     },
@@ -472,8 +687,8 @@
       "defaultProfile": "deep",
       "recommendedTemplates": ["qaReview", "prChecklist", "handoff"],
       "stages": [
-        ["full-stack-developer", "researcher"],
-        ["analyst"],
+        ["security-engineer", "researcher"],
+        ["analyst", "devops-engineer"],
         ["report-writer"]
       ]
     }

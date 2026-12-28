@@ -86,6 +86,10 @@ $templateHint = @{
     'report-writer'        = @('templates/handoff.md')
     'marketing-agent'      = @('templates/campaign-brief.md', 'templates/handoff.md')
     'researcher'           = @('templates/research-brief.md', 'templates/qa-review.md', 'templates/handoff.md')
+    'qa-reviewer'          = @('templates/qa-review.md', 'templates/pr-checklist.md', 'templates/handoff.md')
+    'security-engineer'    = @('templates/qa-review.md', 'templates/pr-checklist.md', 'templates/handoff.md')
+    'devops-engineer'      = @('templates/engineering-spec.md', 'templates/pr-checklist.md', 'templates/incident-postmortem.md', 'templates/handoff.md')
+    'ui-ux-designer'       = @('templates/engineering-spec.md', 'templates/qa-review.md', 'templates/handoff.md')
 }
 
 $manifestStages = New-Object System.Collections.Generic.List[object]

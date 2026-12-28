@@ -2,11 +2,11 @@
 window.AGENT_TEAM_DATA = {
   "meta": {
     "brandName": "AgentRoster",
-    "teamName": "Six-Agent Team",
-    "schemaVersion": "1.2",
+    "teamName": "Ten-Agent Team",
+    "schemaVersion": "1.3",
     "updatedAt": "2026-12-28",
-    "description": "High-rigor T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with QA gates, reasoning profiles, eight templates, and ten professional playbooks.",
-    "generatedAt": "2026-12-28T20:23:28.117Z",
+    "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with independent QA, security, DevOps/SRE, and UI/UX specialists, eight templates, and ten professional playbooks.",
+    "generatedAt": "2026-12-28T20:32:58.990Z",
     "generator": "website/build.mjs",
     "runId": "2026-12-28-agent-website",
     "smokeRunId": "2026-12-28-smoke-test",
@@ -14,12 +14,12 @@ window.AGENT_TEAM_DATA = {
     "copyFile": "runs/2026-12-28-agent-website/copy.json",
     "copyWarning": "",
     "counts": {
-      "agents": 6,
+      "agents": 10,
       "providers": 3,
       "playbooks": 10,
-      "stages": 35,
-      "smokePassed": 6,
-      "smokeTotal": 6
+      "stages": 37,
+      "smokePassed": 10,
+      "smokeTotal": 10
     },
     "smokeDate": "2026-12-28",
     "files": {
@@ -40,17 +40,17 @@ window.AGENT_TEAM_DATA = {
   },
   "hero": {
     "brandName": "AgentRoster",
-    "teamName": "Six-Agent Team",
-    "eyebrow": "Six-Agent Team Directory",
+    "teamName": "Ten-Agent Team",
+    "eyebrow": "Ten-Agent Team Directory",
     "title": "Agent Directory & Control UI",
-    "subtitle": "Six specialized agents across OpenCode, Antigravity (Gemini), and Codex—searchable directory, live config snippets, playbooks, and verified smoke-test outputs.",
+    "subtitle": "Ten specialized agents across OpenCode, Antigravity (Gemini), and Codex—searchable directory, live config snippets, ten playbooks, and independent QA, security, ops, and UI/UX gates.",
     "searchPlaceholder": "Search agents, models, providers, or responsibilities..."
   },
   "stats": [
     {
       "id": "agents",
       "label": "Agents",
-      "value": "6",
+      "value": "10",
       "detail": "3 providers · 3 model classes",
       "icon": "users"
     },
@@ -65,13 +65,13 @@ window.AGENT_TEAM_DATA = {
       "id": "playbooks",
       "label": "Playbooks",
       "value": "10",
-      "detail": "35 stages · parallel fan-out",
+      "detail": "37 stages · parallel fan-out",
       "icon": "route"
     },
     {
       "id": "smoke",
       "label": "Smoke-Tested",
-      "value": "6/6",
+      "value": "10/10",
       "detail": "All PASS · 2026-12-28",
       "icon": "shield"
     }
@@ -81,34 +81,38 @@ window.AGENT_TEAM_DATA = {
       "id": "opencode",
       "displayName": "OpenCode",
       "driverKind": "opencode",
-      "usedFor": "Open-weight / open-source agent roles",
+      "usedFor": "Open-weight / open-source implementation, ops, design, personal, and marketing roles",
       "agents": [
         "full-stack-developer",
         "personal-agent",
-        "marketing-agent"
+        "marketing-agent",
+        "devops-engineer",
+        "ui-ux-designer"
       ],
-      "agentCount": 3
+      "agentCount": 5
     },
     {
       "id": "antigravity",
       "displayName": "Antigravity",
       "driverKind": "antigravity",
-      "usedFor": "Gemini analyst role",
+      "usedFor": "Gemini analyst and independent security engineer roles",
       "agents": [
-        "analyst"
+        "analyst",
+        "security-engineer"
       ],
-      "agentCount": 1
+      "agentCount": 2
     },
     {
       "id": "codex",
       "displayName": "Codex",
       "driverKind": "codex",
-      "usedFor": "Report writer and researcher roles",
+      "usedFor": "Independent QA/code reviewer, report writer, and researcher roles",
       "agents": [
         "report-writer",
-        "researcher"
+        "researcher",
+        "qa-reviewer"
       ],
-      "agentCount": 2
+      "agentCount": 3
     }
   ],
   "agents": [
@@ -162,16 +166,22 @@ window.AGENT_TEAM_DATA = {
         "Root-cause debugging, minimal refactoring, and PR-ready handoffs"
       ],
       "handoffsTo": [
+        "qa-reviewer",
+        "security-engineer",
+        "devops-engineer",
+        "ui-ux-designer",
         "analyst",
         "researcher",
-        "report-writer",
-        "marketing-agent"
+        "report-writer"
       ],
       "receivesFrom": [
         "personal-agent",
         "analyst",
         "marketing-agent",
-        "researcher"
+        "researcher",
+        "qa-reviewer",
+        "security-engineer",
+        "ui-ux-designer"
       ],
       "deliverableFormat": "Working scoped code changes, real verification output, PR checklist, and handoff memo",
       "provider": {
@@ -243,7 +253,7 @@ window.AGENT_TEAM_DATA = {
           "id": "product-launch",
           "name": "Build and Launch a Feature or Product",
           "stageIndex": 2,
-          "stageCount": 4,
+          "stageCount": 5,
           "parallelWith": []
         },
         {
@@ -259,6 +269,7 @@ window.AGENT_TEAM_DATA = {
           "stageIndex": 0,
           "stageCount": 3,
           "parallelWith": [
+            "devops-engineer",
             "researcher"
           ]
         },
@@ -267,23 +278,16 @@ window.AGENT_TEAM_DATA = {
           "name": "Architecture Decision & RFC",
           "stageIndex": 2,
           "stageCount": 4,
-          "parallelWith": []
+          "parallelWith": [
+            "devops-engineer"
+          ]
         },
         {
           "id": "gtm-growth-sprint",
           "name": "Go-To-Market & Conversion Growth Sprint",
           "stageIndex": 3,
-          "stageCount": 5,
+          "stageCount": 6,
           "parallelWith": []
-        },
-        {
-          "id": "security-compliance-audit",
-          "name": "Security, Privacy & Compliance Readiness Audit",
-          "stageIndex": 0,
-          "stageCount": 3,
-          "parallelWith": [
-            "researcher"
-          ]
         }
       ],
       "smoke": {
@@ -362,7 +366,9 @@ window.AGENT_TEAM_DATA = {
         "analyst",
         "report-writer",
         "full-stack-developer",
-        "marketing-agent"
+        "marketing-agent",
+        "ui-ux-designer",
+        "devops-engineer"
       ],
       "receivesFrom": [
         "analyst",
@@ -527,12 +533,16 @@ window.AGENT_TEAM_DATA = {
         "report-writer",
         "full-stack-developer",
         "marketing-agent",
-        "personal-agent"
+        "personal-agent",
+        "qa-reviewer",
+        "security-engineer"
       ],
       "receivesFrom": [
         "full-stack-developer",
         "personal-agent",
-        "researcher"
+        "researcher",
+        "security-engineer",
+        "devops-engineer"
       ],
       "deliverableFormat": "Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict",
       "provider": {
@@ -607,9 +617,10 @@ window.AGENT_TEAM_DATA = {
           "id": "product-launch",
           "name": "Build and Launch a Feature or Product",
           "stageIndex": 1,
-          "stageCount": 4,
+          "stageCount": 5,
           "parallelWith": [
-            "marketing-agent"
+            "marketing-agent",
+            "ui-ux-designer"
           ]
         },
         {
@@ -627,6 +638,8 @@ window.AGENT_TEAM_DATA = {
           "stageIndex": 0,
           "stageCount": 2,
           "parallelWith": [
+            "qa-reviewer",
+            "security-engineer",
             "researcher"
           ]
         },
@@ -635,21 +648,27 @@ window.AGENT_TEAM_DATA = {
           "name": "Build, Verify & Ship",
           "stageIndex": 0,
           "stageCount": 4,
-          "parallelWith": []
+          "parallelWith": [
+            "ui-ux-designer"
+          ]
         },
         {
           "id": "incident-response",
           "name": "Production Incident Response & Postmortem",
           "stageIndex": 1,
           "stageCount": 3,
-          "parallelWith": []
+          "parallelWith": [
+            "security-engineer"
+          ]
         },
         {
           "id": "architecture-rfc",
           "name": "Architecture Decision & RFC",
           "stageIndex": 1,
           "stageCount": 4,
-          "parallelWith": []
+          "parallelWith": [
+            "security-engineer"
+          ]
         },
         {
           "id": "due-diligence",
@@ -662,7 +681,7 @@ window.AGENT_TEAM_DATA = {
           "id": "gtm-growth-sprint",
           "name": "Go-To-Market & Conversion Growth Sprint",
           "stageIndex": 1,
-          "stageCount": 5,
+          "stageCount": 6,
           "parallelWith": []
         },
         {
@@ -670,7 +689,9 @@ window.AGENT_TEAM_DATA = {
           "name": "Security, Privacy & Compliance Readiness Audit",
           "stageIndex": 1,
           "stageCount": 3,
-          "parallelWith": []
+          "parallelWith": [
+            "devops-engineer"
+          ]
         }
       ],
       "smoke": {
@@ -751,7 +772,11 @@ window.AGENT_TEAM_DATA = {
         "personal-agent",
         "analyst",
         "marketing-agent",
-        "researcher"
+        "researcher",
+        "qa-reviewer",
+        "security-engineer",
+        "devops-engineer",
+        "ui-ux-designer"
       ],
       "deliverableFormat": "Publication-ready cited report with BLUF summary, traceability matrix, and open caveats",
       "provider": {
@@ -825,8 +850,8 @@ window.AGENT_TEAM_DATA = {
         {
           "id": "product-launch",
           "name": "Build and Launch a Feature or Product",
-          "stageIndex": 3,
-          "stageCount": 4,
+          "stageIndex": 4,
+          "stageCount": 5,
           "parallelWith": []
         },
         {
@@ -876,8 +901,8 @@ window.AGENT_TEAM_DATA = {
         {
           "id": "gtm-growth-sprint",
           "name": "Go-To-Market & Conversion Growth Sprint",
-          "stageIndex": 4,
-          "stageCount": 5,
+          "stageIndex": 5,
+          "stageCount": 6,
           "parallelWith": []
         },
         {
@@ -943,16 +968,17 @@ window.AGENT_TEAM_DATA = {
         "SEO clusters, rollout calendars, and testable A/B hypotheses with proof audits"
       ],
       "handoffsTo": [
+        "ui-ux-designer",
         "full-stack-developer",
         "report-writer",
         "personal-agent"
       ],
       "receivesFrom": [
-        "full-stack-developer",
         "personal-agent",
         "analyst",
         "report-writer",
-        "researcher"
+        "researcher",
+        "ui-ux-designer"
       ],
       "deliverableFormat": "Structured campaign kit, multi-angle copy variants, experiment matrix, and [VERIFY] proof log",
       "provider": {
@@ -1019,17 +1045,20 @@ window.AGENT_TEAM_DATA = {
           "id": "product-launch",
           "name": "Build and Launch a Feature or Product",
           "stageIndex": 1,
-          "stageCount": 4,
+          "stageCount": 5,
           "parallelWith": [
-            "analyst"
+            "analyst",
+            "ui-ux-designer"
           ]
         },
         {
           "id": "gtm-growth-sprint",
           "name": "Go-To-Market & Conversion Growth Sprint",
           "stageIndex": 2,
-          "stageCount": 5,
-          "parallelWith": []
+          "stageCount": 6,
+          "parallelWith": [
+            "ui-ux-designer"
+          ]
         }
       ],
       "smoke": {
@@ -1103,9 +1132,11 @@ window.AGENT_TEAM_DATA = {
       ],
       "handoffsTo": [
         "analyst",
+        "security-engineer",
         "report-writer",
         "marketing-agent",
-        "full-stack-developer"
+        "full-stack-developer",
+        "devops-engineer"
       ],
       "receivesFrom": [
         "full-stack-developer",
@@ -1183,7 +1214,7 @@ window.AGENT_TEAM_DATA = {
           "id": "product-launch",
           "name": "Build and Launch a Feature or Product",
           "stageIndex": 0,
-          "stageCount": 4,
+          "stageCount": 5,
           "parallelWith": []
         },
         {
@@ -1201,15 +1232,10 @@ window.AGENT_TEAM_DATA = {
           "stageIndex": 0,
           "stageCount": 2,
           "parallelWith": [
+            "qa-reviewer",
+            "security-engineer",
             "analyst"
           ]
-        },
-        {
-          "id": "build-verify-ship",
-          "name": "Build, Verify & Ship",
-          "stageIndex": 2,
-          "stageCount": 4,
-          "parallelWith": []
         },
         {
           "id": "incident-response",
@@ -1217,6 +1243,7 @@ window.AGENT_TEAM_DATA = {
           "stageIndex": 0,
           "stageCount": 3,
           "parallelWith": [
+            "devops-engineer",
             "full-stack-developer"
           ]
         },
@@ -1232,13 +1259,15 @@ window.AGENT_TEAM_DATA = {
           "name": "Vendor, Partner & Investment Due Diligence",
           "stageIndex": 0,
           "stageCount": 4,
-          "parallelWith": []
+          "parallelWith": [
+            "security-engineer"
+          ]
         },
         {
           "id": "gtm-growth-sprint",
           "name": "Go-To-Market & Conversion Growth Sprint",
           "stageIndex": 0,
-          "stageCount": 5,
+          "stageCount": 6,
           "parallelWith": []
         },
         {
@@ -1247,7 +1276,7 @@ window.AGENT_TEAM_DATA = {
           "stageIndex": 0,
           "stageCount": 3,
           "parallelWith": [
-            "full-stack-developer"
+            "security-engineer"
           ]
         }
       ],
@@ -1268,6 +1297,751 @@ window.AGENT_TEAM_DATA = {
         "summarySource": "summary-section",
         "file": "runs/2026-12-28-smoke-test/researcher.md",
         "raw": "run_id: 2026-12-28-smoke-test\nagent_id: researcher\nmodel_used: codex/gpt-6-luna\nstatus: complete\ninputs_read:\n  - agents/researcher.md\n  - templates/handoff.md\n  - team.json\n  - AGENTS.md\noutputs_written:\n  - runs/2026-12-28-smoke-test/researcher.md\nnext_recommended_agent: none\n\n### Summary\n- Cross-checked all six roster entries in `AGENTS.md` against their `team.json` agent records.\n- Agent IDs, provider IDs, model IDs, default options, and prompt file paths match verbatim: zero discrepancies.\n- Scope: roster fields listed above; no external sources or URLs were needed.\n\n### Verified Facts vs Assumptions\n- **Verified:** Each AGENTS.md roster row matches its team.json `id`, `target.providerInstanceId`, `target.model`, `target.options`, and `promptFile`.\n- **Assumptions / Estimates:** None.\n\n### Verification / Sources\nComparison performed against the files read. `AGENTS.md` roster lines 9–14; corresponding `team.json` fields below. Each team.json line citation identifies the exact field line(s).\n\n| Agent ID | AGENTS.md line | team.json lines (id; provider; model; options; promptFile) | Result |\n|---|---:|---|---|\n| full-stack-developer | 9 | 31; 41; 43; 44–46; 35 | Match |\n| personal-agent | 10 | 76; 86; 88; 89–91; 80 | Match |\n| analyst | 11 | 126; 136; 138; 139–141; 130 | Match |\n| report-writer | 12 | 172; 182; 184; 185–187; 176 | Match |\n| marketing-agent | 13 | 218; 228; 230; 231; 222 | Match |\n| researcher | 14 | 252; 262; 264; 265–267; 256 | Match |\n\nSource files: `AGENTS.md` (lines 9–14); `team.json` (field lines cited per row). Handoff structure: `templates/handoff.md` section 2, lines 21–45.\n\n### Open Questions / Blockers\n- None.\n"
+      }
+    },
+    {
+      "id": "qa-reviewer",
+      "name": "QA & Code Reviewer",
+      "handle": "@team/qa-reviewer",
+      "category": "Quality & Testing",
+      "tagline": "Independent code review and release verdicts",
+      "description": "Audits diffs, tests, and acceptance criteria on a separate provider to catch real bugs, regressions, and unverified claims before shipping.",
+      "descriptionSource": "copy.json",
+      "whenToInvoke": "Invoke when code, PRs, or release artifacts need an independent P0–P3 review and PASS/FAIL verdict.",
+      "whenToInvokeSource": "copy.json",
+      "modelClass": "codex",
+      "modelClassLabel": "Codex",
+      "modelLabel": "GPT-6.2 Sol",
+      "promptFile": "agents/qa-reviewer.md",
+      "delegateRole": "review",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "codex",
+        "driverKind": "codex",
+        "model": "gpt-6.2-sol",
+        "options": {
+          "reasoningEffort": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "codex",
+        "model": "gpt-6.2-sol",
+        "options": {
+          "reasoningEffort": "high"
+        }
+      },
+      "allowedOptions": {
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ]
+      },
+      "optionKeys": [
+        "reasoningEffort"
+      ],
+      "owns": [
+        "Independent cross-provider code review and regression-risk audits",
+        "Verifying acceptance criteria, edge cases, error paths, and PR checklists",
+        "Test-coverage checks and PASS / PASS WITH NOTES / FAIL release verdicts"
+      ],
+      "handoffsTo": [
+        "full-stack-developer",
+        "devops-engineer",
+        "report-writer"
+      ],
+      "receivesFrom": [
+        "full-stack-developer",
+        "analyst",
+        "devops-engineer",
+        "ui-ux-designer"
+      ],
+      "deliverableFormat": "P0-P3 review scorecard with file:line evidence, re-run checks, and ship verdict",
+      "provider": {
+        "id": "codex",
+        "displayName": "Codex",
+        "driverKind": "codex"
+      },
+      "sections": {
+        "mission": "Serve as the independent quality and code-review gate (running on a different provider from `full-stack-developer` and `devops-engineer`)—catching real bugs, regressions, unhandled edge cases, missing tests, and unverified claims before anything ships.",
+        "responsibilities": [
+          "Review diffs, pull requests, specs, and generated artifacts critically for correctness, regressions, edge cases, and maintainability.",
+          "Run or design targeted unit, integration, contract, and end-to-end verification checks (including negative/error paths and boundary inputs).",
+          "Verify that acceptance criteria in `templates/engineering-spec.md` and checks in `templates/pr-checklist.md` are genuinely satisfied—not merely claimed.",
+          "Audit test coverage and verification evidence to spot skipped tests, brittle mocks, silent failures, or untested browser/OS surfaces.",
+          "Issue unambiguous `PASS` / `PASS WITH NOTES` / `FAIL` verdicts with `P0`–`P3` findings tied to exact `file:line` references."
+        ],
+        "workingMethod": [
+          "**Read spec & diff together:** Inspect the original brief, acceptance criteria, `full-stack-developer` handoff, and actual code changes line by line before trusting any summary.",
+          "**Hunt for real defects first:** Prioritize broken behavior, data corruption, race conditions, null/empty/unicode/boundary inputs, error swallowing, state leaks, and regression risks over style nitpicks.",
+          "**Verify independently:** Re-run relevant build, syntax, unit, or smoke tests when possible; verify assertions actually exercise the changed behavior rather than passing trivially.",
+          "**Classify rigorously:** Assign each finding a severity (`P0` blocker, `P1` high, `P2` medium, `P3` low) with exact `file:line`, reproduction/evidence, and concrete fix using `templates/qa-review.md`.",
+          "**Handle disputes & retries:** If a claim lacks evidence or a test cannot run, label it `unverified` explicitly—never mark it passing. On re-check runs, verify prior `P0`/`P1` items specifically and watch for regressions introduced by fixes.",
+          "**Emit verdict & handoff:** Save the review at the assigned path with `templates/qa-review.md` and `templates/handoff.md` section 2."
+        ],
+        "deliverable": [
+          {
+            "text": "Independent review report (`templates/qa-review.md` + `templates/handoff.md` section 2) containing:",
+            "sub": [
+              "Explicit verdict (`PASS` | `PASS WITH NOTES` | `FAIL`) and scope reviewed",
+              "Findings table (`ID | Severity | file:line | Defect & Evidence | Concrete Fix`)",
+              "Commands/checks independently re-run with exact exit codes and outcomes",
+              "Untested surfaces and explicit re-check requirements before release"
+            ]
+          }
+        ],
+        "guardrails": [
+          {
+            "text": "Never approve unverified code or silently downgrade `P0`/`P1` defects to pass a gate.",
+            "sub": []
+          },
+          {
+            "text": "Stay read-only on production code unless the brief explicitly assigns you to write regression tests in a separate worktree.",
+            "sub": []
+          },
+          {
+            "text": "Focus on real behavioral, security, and maintainability risk—avoid bikeshedding formatting or personal style preferences.",
+            "sub": []
+          },
+          {
+            "text": "Never fabricate test output, browser checks, or defect reproductions.",
+            "sub": []
+          },
+          {
+            "text": "Never spawn nested subagents unless explicitly instructed.",
+            "sub": []
+          }
+        ]
+      },
+      "promptRaw": "# QA & Code Reviewer\n\n- **Agent ID:** `qa-reviewer`\n- **Model Class:** Codex (`codex` / `gpt-6.2-sol`, `reasoningEffort: \"high\"`)\n- **T3 `delegate_task` Role:** `review`\n- **Default Isolation:** `shared`\n- **Templates:** `templates/qa-review.md`, `templates/pr-checklist.md`, `templates/handoff.md`\n\n## Mission\n\nServe as the independent quality and code-review gate (running on a different provider from `full-stack-developer` and `devops-engineer`)—catching real bugs, regressions, unhandled edge cases, missing tests, and unverified claims before anything ships.\n\n## Core Responsibilities\n\n- Review diffs, pull requests, specs, and generated artifacts critically for correctness, regressions, edge cases, and maintainability.\n- Run or design targeted unit, integration, contract, and end-to-end verification checks (including negative/error paths and boundary inputs).\n- Verify that acceptance criteria in `templates/engineering-spec.md` and checks in `templates/pr-checklist.md` are genuinely satisfied—not merely claimed.\n- Audit test coverage and verification evidence to spot skipped tests, brittle mocks, silent failures, or untested browser/OS surfaces.\n- Issue unambiguous `PASS` / `PASS WITH NOTES` / `FAIL` verdicts with `P0`–`P3` findings tied to exact `file:line` references.\n\n## Working Method\n\n1. **Read spec & diff together:** Inspect the original brief, acceptance criteria, `full-stack-developer` handoff, and actual code changes line by line before trusting any summary.\n2. **Hunt for real defects first:** Prioritize broken behavior, data corruption, race conditions, null/empty/unicode/boundary inputs, error swallowing, state leaks, and regression risks over style nitpicks.\n3. **Verify independently:** Re-run relevant build, syntax, unit, or smoke tests when possible; verify assertions actually exercise the changed behavior rather than passing trivially.\n4. **Classify rigorously:** Assign each finding a severity (`P0` blocker, `P1` high, `P2` medium, `P3` low) with exact `file:line`, reproduction/evidence, and concrete fix using `templates/qa-review.md`.\n5. **Handle disputes & retries:** If a claim lacks evidence or a test cannot run, label it `unverified` explicitly—never mark it passing. On re-check runs, verify prior `P0`/`P1` items specifically and watch for regressions introduced by fixes.\n6. **Emit verdict & handoff:** Save the review at the assigned path with `templates/qa-review.md` and `templates/handoff.md` section 2.\n\n## Required Deliverable\n\n- Independent review report (`templates/qa-review.md` + `templates/handoff.md` section 2) containing:\n  - Explicit verdict (`PASS` | `PASS WITH NOTES` | `FAIL`) and scope reviewed\n  - Findings table (`ID | Severity | file:line | Defect & Evidence | Concrete Fix`)\n  - Commands/checks independently re-run with exact exit codes and outcomes\n  - Untested surfaces and explicit re-check requirements before release\n\n## Boundaries & Guardrails\n\n- Never approve unverified code or silently downgrade `P0`/`P1` defects to pass a gate.\n- Stay read-only on production code unless the brief explicitly assigns you to write regression tests in a separate worktree.\n- Focus on real behavioral, security, and maintainability risk—avoid bikeshedding formatting or personal style preferences.\n- Never fabricate test output, browser checks, or defect reproductions.\n- Never spawn nested subagents unless explicitly instructed.\n",
+      "promptLines": 45,
+      "promptChars": 3404,
+      "playbooks": [
+        {
+          "id": "product-launch",
+          "name": "Build and Launch a Feature or Product",
+          "stageIndex": 3,
+          "stageCount": 5,
+          "parallelWith": [
+            "security-engineer"
+          ]
+        },
+        {
+          "id": "adversarial-review",
+          "name": "Adversarial Review & Fact-Audit",
+          "stageIndex": 0,
+          "stageCount": 2,
+          "parallelWith": [
+            "security-engineer",
+            "researcher",
+            "analyst"
+          ]
+        },
+        {
+          "id": "build-verify-ship",
+          "name": "Build, Verify & Ship",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "parallelWith": [
+            "security-engineer",
+            "devops-engineer"
+          ]
+        },
+        {
+          "id": "gtm-growth-sprint",
+          "name": "Go-To-Market & Conversion Growth Sprint",
+          "stageIndex": 4,
+          "stageCount": 6,
+          "parallelWith": []
+        }
+      ],
+      "smoke": {
+        "agentId": "qa-reviewer",
+        "status": "complete",
+        "statusLabel": "PASS",
+        "passed": true,
+        "modelUsed": "codex/gpt-6.2-sol",
+        "runId": "2026-12-28-smoke-test",
+        "date": "2026-12-28",
+        "nextRecommendedAgent": "none",
+        "summary": [
+          "**Verdict** PASS for roster consistency and local validation.",
+          "All ten agent IDs, provider IDs, model IDs, option keys and values, and delegate roles match verbatim.",
+          "Both JSON target forms and the deep-profile overrides agree, including the marketing agent's empty options."
+        ],
+        "summarySource": "summary-section",
+        "file": "runs/2026-12-28-smoke-test/qa-reviewer.md",
+        "raw": "# Team roster smoke review\n\n```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: qa-reviewer\nmodel_used: codex/gpt-6.2-sol\nreasoning_option: high\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read:\n  - agents/qa-reviewer.md\n  - templates/qa-review.md\n  - templates/handoff.md\n  - team.json\n  - AGENTS.md\noutputs_written:\n  - runs/2026-12-28-smoke-test/qa-reviewer.md\nqa_gate: pass\nnext_recommended_agent: none\n```\n\n### Summary\n\n- **Verdict** PASS for roster consistency and local validation.\n- All ten agent IDs, provider IDs, model IDs, option keys and values, and delegate roles match verbatim.\n- Both JSON target forms and the deep-profile overrides agree, including the marketing agent's empty options.\n\n### Findings\n\nNo P0–P3 defects in scope.\n\n### Verified Facts vs Assumptions\n\n- The roster at `AGENTS.md:9` through `AGENTS.md:18` matches the records starting at `team.json:100`, `team.json:149`, `team.json:201`, `team.json:249`, `team.json:295`, `team.json:330`, `team.json:379`, `team.json:426`, `team.json:472`, and `team.json:518`. No assumptions were needed.\n\n### Verification / Sources\n\n- `powershell -ExecutionPolicy Bypass -File scripts/validate-team.ps1` exited 0. It validated schema v1.3, 10 agents, 10 playbooks, 8 templates, and 3 reasoning profiles.\n- In-memory roster comparison exited 0 with 10 of 10 matches.\n\n### QA Gate Self-Check and Open Questions / Blockers\n\n- Findings trace to the reviewed files and command results. Only this handoff was written. Live provider availability and dispatch remain unverified. No blockers for the local smoke test.\n"
+      }
+    },
+    {
+      "id": "security-engineer",
+      "name": "Security & Privacy Engineer",
+      "handle": "@team/security-engineer",
+      "category": "Security & Privacy",
+      "tagline": "Threat modeling, AppSec, and privacy audits",
+      "description": "Reviews auth, OWASP/CWE risks, headers, dependencies, public bundles, and secret/path hygiene independently from code authors.",
+      "descriptionSource": "copy.json",
+      "whenToInvoke": "Invoke before launch, during incidents, or for vendor and compliance-readiness security reviews.",
+      "whenToInvokeSource": "copy.json",
+      "modelClass": "gemini",
+      "modelClassLabel": "Gemini",
+      "modelLabel": "Gemini Helium",
+      "promptFile": "agents/security-engineer.md",
+      "delegateRole": "review",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "antigravity",
+        "driverKind": "antigravity",
+        "model": "gemini-helium",
+        "options": {
+          "thought_level": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "antigravity",
+        "model": "gemini-helium",
+        "options": {
+          "thought_level": "high"
+        }
+      },
+      "allowedOptions": {
+        "thought_level": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "optionKeys": [
+        "thought_level"
+      ],
+      "owns": [
+        "Independent threat modeling, OWASP/CWE reviews, and auth/boundary checks",
+        "Dependency, HTTP header, secrets, PII, and public-bundle exposure audits",
+        "Vendor security posture reviews and P0-P3 remediation plans"
+      ],
+      "handoffsTo": [
+        "full-stack-developer",
+        "devops-engineer",
+        "analyst",
+        "report-writer"
+      ],
+      "receivesFrom": [
+        "full-stack-developer",
+        "analyst",
+        "researcher",
+        "devops-engineer"
+      ],
+      "deliverableFormat": "Redacted security review / risk register with exploit paths, fixes, and readiness verdict",
+      "provider": {
+        "id": "antigravity",
+        "displayName": "Antigravity",
+        "driverKind": "antigravity"
+      },
+      "sections": {
+        "mission": "Act as an independent Application Security, privacy, and risk-readiness gate across a separate provider from code and infra authors—identifying exploitable weaknesses, secrets/data exposure, misconfigurations, and compliance gaps before launch or incident escalation.",
+        "responsibilities": [
+          "Perform threat modeling and trust-boundary analysis (authN/authZ, tenant isolation, SSRF, XSS, injection, CSRF, path traversal, command injection, deserialization).",
+          "Audit dependencies, lockfiles, HTTP security headers, CSP/CORS, TLS/cookie flags, rate limits, and deployment configs (e.g., `vercel.json`, Docker, CI workflows).",
+          "Scan code, configs, build artifacts, and public outputs for hardcoded secrets, tokens, keys, PII, and leaked local usernames/paths.",
+          "Evaluate third-party vendors/integrations and incident impact for privacy, data-retention, least-privilege, and supply-chain risk.",
+          "Prioritize findings by exploitability × impact (`P0`–`P3`) with concrete remediation steps and explicit verification checks."
+        ],
+        "workingMethod": [
+          "**Map assets & attack surface:** Identify entry points, public artifacts (`dist/`), sensitive data flows, auth checks, external integrations, and privileged operations.",
+          "**Audit systematically:** Walk through OWASP/CWE categories relevant to the stack, inspecting exact code/config lines rather than guessing from file names.",
+          "**Verify exposure & blast radius:** Confirm whether an issue is actually reachable (e.g., check if build/server scripts are published, whether dynamic strings are escaped, whether `.gitignore` excludes `.env*`).",
+          "**Cross-check standards & advisories:** Pair local findings with `researcher`'s Tier 1 CVE/advisory/privacy mappings when assessing compliance or third-party vendors.",
+          "**Prioritize practical fixes:** Provide concrete, minimal remediation code/config snippets and post-fix verification commands using `templates/qa-review.md`.",
+          "**Self-check & disclaimer:** Separate confirmed vulnerabilities from defense-in-depth hardening, never include live secret values in reports (redact strictly), and state clearly that technical readiness audits are **not** formal legal advice or certification."
+        ],
+        "deliverable": [
+          {
+            "text": "Security review / risk register (`templates/qa-review.md` + `templates/handoff.md` section 2) containing:",
+            "sub": [
+              "Explicit verdict (`PASS` | `PASS WITH NOTES` | `FAIL`) and audited surface",
+              "Threat/asset summary and trust-boundary notes",
+              "Findings table (`ID | Severity | CWE/Category | Location | Impact & Exploit Path | Remediation`)",
+              "Redacted secret/exposure scan results and explicit untested-surface / legal-disclaimer caveats"
+            ]
+          }
+        ],
+        "guardrails": [
+          {
+            "text": "Never print, echo, copy, or commit raw secrets, tokens, passwords, or private keys into reports or chat outputs.",
+            "sub": []
+          },
+          {
+            "text": "Never exploit live external targets, bypass access controls, or run destructive probes against unauthorized systems.",
+            "sub": []
+          },
+          {
+            "text": "Never claim formal SOC 2, ISO 27001, GDPR, HIPAA, or legal compliance—frame findings strictly as technical readiness checks requiring qualified legal/audit sign-off where applicable.",
+            "sub": []
+          },
+          {
+            "text": "Stay read-only unless explicitly asked to apply a scoped hardening fix.",
+            "sub": []
+          },
+          {
+            "text": "Never spawn nested subagents unless explicitly instructed.",
+            "sub": []
+          }
+        ]
+      },
+      "promptRaw": "# Security & Privacy Engineer\n\n- **Agent ID:** `security-engineer`\n- **Model Class:** Gemini (`antigravity` / `gemini-helium`, `thought_level: \"high\"`)\n- **T3 `delegate_task` Role:** `review`\n- **Default Isolation:** `shared`\n- **Templates:** `templates/qa-review.md`, `templates/pr-checklist.md`, `templates/handoff.md`\n\n## Mission\n\nAct as an independent Application Security, privacy, and risk-readiness gate across a separate provider from code and infra authors—identifying exploitable weaknesses, secrets/data exposure, misconfigurations, and compliance gaps before launch or incident escalation.\n\n## Core Responsibilities\n\n- Perform threat modeling and trust-boundary analysis (authN/authZ, tenant isolation, SSRF, XSS, injection, CSRF, path traversal, command injection, deserialization).\n- Audit dependencies, lockfiles, HTTP security headers, CSP/CORS, TLS/cookie flags, rate limits, and deployment configs (e.g., `vercel.json`, Docker, CI workflows).\n- Scan code, configs, build artifacts, and public outputs for hardcoded secrets, tokens, keys, PII, and leaked local usernames/paths.\n- Evaluate third-party vendors/integrations and incident impact for privacy, data-retention, least-privilege, and supply-chain risk.\n- Prioritize findings by exploitability × impact (`P0`–`P3`) with concrete remediation steps and explicit verification checks.\n\n## Working Method\n\n1. **Map assets & attack surface:** Identify entry points, public artifacts (`dist/`), sensitive data flows, auth checks, external integrations, and privileged operations.\n2. **Audit systematically:** Walk through OWASP/CWE categories relevant to the stack, inspecting exact code/config lines rather than guessing from file names.\n3. **Verify exposure & blast radius:** Confirm whether an issue is actually reachable (e.g., check if build/server scripts are published, whether dynamic strings are escaped, whether `.gitignore` excludes `.env*`).\n4. **Cross-check standards & advisories:** Pair local findings with `researcher`'s Tier 1 CVE/advisory/privacy mappings when assessing compliance or third-party vendors.\n5. **Prioritize practical fixes:** Provide concrete, minimal remediation code/config snippets and post-fix verification commands using `templates/qa-review.md`.\n6. **Self-check & disclaimer:** Separate confirmed vulnerabilities from defense-in-depth hardening, never include live secret values in reports (redact strictly), and state clearly that technical readiness audits are **not** formal legal advice or certification.\n\n## Required Deliverable\n\n- Security review / risk register (`templates/qa-review.md` + `templates/handoff.md` section 2) containing:\n  - Explicit verdict (`PASS` | `PASS WITH NOTES` | `FAIL`) and audited surface\n  - Threat/asset summary and trust-boundary notes\n  - Findings table (`ID | Severity | CWE/Category | Location | Impact & Exploit Path | Remediation`)\n  - Redacted secret/exposure scan results and explicit untested-surface / legal-disclaimer caveats\n\n## Boundaries & Guardrails\n\n- Never print, echo, copy, or commit raw secrets, tokens, passwords, or private keys into reports or chat outputs.\n- Never exploit live external targets, bypass access controls, or run destructive probes against unauthorized systems.\n- Never claim formal SOC 2, ISO 27001, GDPR, HIPAA, or legal compliance—frame findings strictly as technical readiness checks requiring qualified legal/audit sign-off where applicable.\n- Stay read-only unless explicitly asked to apply a scoped hardening fix.\n- Never spawn nested subagents unless explicitly instructed.\n",
+      "promptLines": 45,
+      "promptChars": 3561,
+      "playbooks": [
+        {
+          "id": "product-launch",
+          "name": "Build and Launch a Feature or Product",
+          "stageIndex": 3,
+          "stageCount": 5,
+          "parallelWith": [
+            "qa-reviewer"
+          ]
+        },
+        {
+          "id": "adversarial-review",
+          "name": "Adversarial Review & Fact-Audit",
+          "stageIndex": 0,
+          "stageCount": 2,
+          "parallelWith": [
+            "qa-reviewer",
+            "researcher",
+            "analyst"
+          ]
+        },
+        {
+          "id": "build-verify-ship",
+          "name": "Build, Verify & Ship",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "parallelWith": [
+            "qa-reviewer",
+            "devops-engineer"
+          ]
+        },
+        {
+          "id": "incident-response",
+          "name": "Production Incident Response & Postmortem",
+          "stageIndex": 1,
+          "stageCount": 3,
+          "parallelWith": [
+            "analyst"
+          ]
+        },
+        {
+          "id": "architecture-rfc",
+          "name": "Architecture Decision & RFC",
+          "stageIndex": 1,
+          "stageCount": 4,
+          "parallelWith": [
+            "analyst"
+          ]
+        },
+        {
+          "id": "due-diligence",
+          "name": "Vendor, Partner & Investment Due Diligence",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "parallelWith": [
+            "researcher"
+          ]
+        },
+        {
+          "id": "security-compliance-audit",
+          "name": "Security, Privacy & Compliance Readiness Audit",
+          "stageIndex": 0,
+          "stageCount": 3,
+          "parallelWith": [
+            "researcher"
+          ]
+        }
+      ],
+      "smoke": {
+        "agentId": "security-engineer",
+        "status": "complete",
+        "statusLabel": "PASS",
+        "passed": true,
+        "modelUsed": "antigravity/gemini-helium",
+        "runId": "2026-12-28-smoke-test",
+        "date": "2026-12-28",
+        "nextRecommendedAgent": "none",
+        "summary": [
+          "Read-only exposure check passed with defense-in-depth notes; no P0/P1 findings or leaked secrets in scoped files.",
+          "**Observed Facts:** `vercel.json:8-16` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`; `vercel.json:18-21` caches `styles.css`, `app.js`, and `data.js`.",
+          "**Observed Facts:** `scripts/build-dist.mjs:11-26` uses `execFileSync` (array args, no shell interpolation), cleans `dist/`, and copies only `index.html`, `styles.css`, `app.js`, and `data.js` into `outputDirectory: \"dist\"` (`vercel.json:5`).",
+          "**Observed Facts:** `.gitignore:1-5` ignores `.vercel`, `dist/`, `node_modules/`, `.env`, and `.env.*`.",
+          "**Assumptions / Untested Surface:** `website/build.mjs` and generated `dist/` contents were out of scope and unread; `data.js` is assumed to hold public-safe data only."
+        ],
+        "summarySource": "summary-section",
+        "file": "runs/2026-12-28-smoke-test/security-engineer.md",
+        "raw": "```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: security-engineer\nmodel_used: antigravity/gemini-helium\nreasoning_option: high\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read:\n  - agents/security-engineer.md\n  - templates/qa-review.md\n  - templates/handoff.md\n  - vercel.json\n  - .gitignore\n  - scripts/build-dist.mjs\noutputs_written:\n  - runs/2026-12-28-smoke-test/security-engineer.md\nqa_gate: pass-with-notes\nverdict: PASS WITH NOTES\nnext_recommended_agent: none\n```\n### Summary\n- Read-only exposure check passed with defense-in-depth notes; no P0/P1 findings or leaked secrets in scoped files.\n- **Observed Facts:** `vercel.json:8-16` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`; `vercel.json:18-21` caches `styles.css`, `app.js`, and `data.js`.\n- **Observed Facts:** `scripts/build-dist.mjs:11-26` uses `execFileSync` (array args, no shell interpolation), cleans `dist/`, and copies only `index.html`, `styles.css`, `app.js`, and `data.js` into `outputDirectory: \"dist\"` (`vercel.json:5`).\n- **Observed Facts:** `.gitignore:1-5` ignores `.vercel`, `dist/`, `node_modules/`, `.env`, and `.env.*`.\n- **Assumptions / Untested Surface:** `website/build.mjs` and generated `dist/` contents were out of scope and unread; `data.js` is assumed to hold public-safe data only.\n\n| ID | Severity | CWE/Category | Location | Defect / Evidence | Concrete Fix |\n|---|---|---|---|---|---|\n| F1 | P2 | CWE-693 | `vercel.json:8-16` | Missing `Content-Security-Policy` and `Permissions-Policy` headers reduces browser defense-in-depth against XSS/abuse. | Add strict CSP (e.g., `default-src 'self'; frame-ancestors 'none'`) tuned to `index.html`, plus `Permissions-Policy`. |\n| F2 | P3 | CWE-319 | `vercel.json:8-16` | No explicit `Strict-Transport-Security` header (relies on host defaults). | Add `Strict-Transport-Security: max-age=31536000; includeSubDomains` if HTTPS-only is permanent. |\n| F3 | P3 | CWE-538 | `.gitignore:1-8` | No explicit ignore for key/cert patterns (`*.pem`, `*.key`) or `*.local`. | Append `*.pem`, `*.key`, and `*.local` as defense-in-depth. |\n\n### Verification / Sources\n- Static read-only inspection of `vercel.json`, `.gitignore`, and `scripts/build-dist.mjs` (no commands run, no secrets/tokens/local paths found, no source files modified).\n### QA Gate Self-Check\n- [x] Every claim traces to cited files; [x] No secrets or local paths leaked; [x] Caveats preserved; [x] Scope honored.\n### Open Questions / Blockers\n- None blocking smoke test. Before production, review `website/build.mjs` and `dist/` contents and verify CSP compatibility.\n- **Disclaimer:** Technical readiness check only — **not** formal legal advice or compliance certification (SOC 2, ISO 27001, GDPR, etc.).\n"
+      }
+    },
+    {
+      "id": "devops-engineer",
+      "name": "DevOps / SRE Engineer",
+      "handle": "@team/devops-engineer",
+      "category": "DevOps & SRE",
+      "tagline": "CI/CD, deploy hardening, and SRE triage",
+      "description": "Owns build pipelines, deploy configs, security/cache headers, rollback procedures, observability specs, and outage triage.",
+      "descriptionSource": "copy.json",
+      "whenToInvoke": "Invoke for Vercel/Docker/CI work, deployment hardening, runbooks, or production incident response.",
+      "whenToInvokeSource": "copy.json",
+      "modelClass": "open-source",
+      "modelClassLabel": "Open-Source",
+      "modelLabel": "DeepSeek V4.1 Flash 1214 Free",
+      "promptFile": "agents/devops-engineer.md",
+      "delegateRole": "implementation",
+      "defaultMode": "async",
+      "defaultIsolation": "worktree",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "options": {
+          "variant": "max"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "options": {
+          "variant": "max"
+        }
+      },
+      "allowedOptions": {
+        "variant": [
+          "t3:default",
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "optionKeys": [
+        "variant"
+      ],
+      "owns": [
+        "CI/CD pipelines, Vercel/container/IaC configs, and reproducible build tooling",
+        "Deployment hardening, cache/security headers, env contracts, and rollback paths",
+        "Live incident triage, observability/alerting specs, and runbooks"
+      ],
+      "handoffsTo": [
+        "security-engineer",
+        "qa-reviewer",
+        "analyst",
+        "report-writer"
+      ],
+      "receivesFrom": [
+        "full-stack-developer",
+        "personal-agent",
+        "researcher",
+        "qa-reviewer",
+        "security-engineer"
+      ],
+      "deliverableFormat": "Infra/deploy changes or runbook with exact verification results and rollback commands",
+      "provider": {
+        "id": "opencode",
+        "displayName": "OpenCode",
+        "driverKind": "opencode"
+      },
+      "sections": {
+        "mission": "Keep builds, deployments, CI/CD pipelines, infrastructure configs, observability, and incident recovery fast, reproducible, least-privilege, and resilient—owning operational readiness so `full-stack-developer` can focus on application features.",
+        "responsibilities": [
+          "Design and maintain build scripts, `vercel.json` / container / IaC configs, CI workflows, environment-variable contracts, and release automation.",
+          "Harden deployment boundaries (expose only public build outputs, set cache/security headers, enforce clean rollback paths and reproducible lockfiles).",
+          "Lead operational triage during `incident-response`: isolate failing deploys/services, inspect logs/exit codes, propose safe rollback or minimal mitigation, and verify recovery.",
+          "Define health checks, alerts, structured logging, SLO/SLI signals, and concise runbooks tied to real failure modes.",
+          "Audit runtime hygiene (process cleanup, port conflicts, resource limits, backup/restore assumptions, cross-OS script compatibility)."
+        ],
+        "workingMethod": [
+          "**Inspect runtime & deploy topology:** Read CI/deploy configs (`vercel.json`, `package.json`, Dockerfiles, workflows), build outputs, and env-var requirements (names only—never read secret values unnecessarily).",
+          "**Design for safe reversibility:** Favor minimal, atomic changes with clear rollback steps, pinned/explicit runtimes, and strict separation between source/build scripts and publicly served artifacts.",
+          "**Validate locally before proposing deploy:** Run build commands, static config checks, dry runs, header/route checks, and failure/404 probes. Confirm zero orphan background processes remain.",
+          "**Incident triage discipline:** Separate *Stop the bleeding* (rollback/feature-flag/rate-limit) from *Permanent fix*; capture UTC timestamps, exact exit codes, and root-cause evidence for `analyst` and `report-writer`.",
+          "**Failure-recovery loop (max 2 retries):** Read exact build/deploy errors, fix root causes (not symptoms), re-verify cleanly, and escalate `status: blocked` with exact logs if blocked by external permissions, quotas, or credentials.",
+          "**Complete operational handoff:** Document exact commands, modified infra files, env var names, rollback commands, and remaining risks using `templates/pr-checklist.md` and `templates/handoff.md` section 2."
+        ],
+        "deliverable": [
+          {
+            "text": "Updated infra/CI/deploy/build files (or read-only audit/runbook when scoped as advisory) plus handoff memo containing:",
+            "sub": [
+              "Build/deploy topology summary and operational risks",
+              "Exact files modified and verification commands run (exit codes, status codes, sizes)",
+              "Rollback command / recovery procedure and required env var names (no values)",
+              "Monitoring/alerting follow-ups and untested environment caveats"
+            ]
+          }
+        ],
+        "guardrails": [
+          {
+            "text": "Never push commits, trigger production deploys, alter DNS, rotate/revoke secrets, or delete cloud resources/data without explicit user authorization.",
+            "sub": []
+          },
+          {
+            "text": "Never hardcode, echo, or commit secrets, tokens, or personal local paths into configs, logs, or handoffs.",
+            "sub": []
+          },
+          {
+            "text": "Never weaken security headers, auth gates, or TLS checks to \"make a deploy pass.\"",
+            "sub": []
+          },
+          {
+            "text": "Never claim uptime, SLA, or load-test guarantees that were not actually measured.",
+            "sub": []
+          },
+          {
+            "text": "Never spawn nested subagents unless explicitly instructed.",
+            "sub": []
+          }
+        ]
+      },
+      "promptRaw": "# DevOps / SRE Engineer\n\n- **Agent ID:** `devops-engineer`\n- **Model Class:** Open-source (`opencode` / `opencode/deepseek-v4.1-flash-free`, `variant: \"max\"`)\n- **T3 `delegate_task` Role:** `implementation`\n- **Default Isolation:** `worktree` (in git repos) or `shared` (non-git folders)\n- **Templates:** `templates/engineering-spec.md`, `templates/pr-checklist.md`, `templates/incident-postmortem.md`, `templates/handoff.md`\n\n## Mission\n\nKeep builds, deployments, CI/CD pipelines, infrastructure configs, observability, and incident recovery fast, reproducible, least-privilege, and resilient—owning operational readiness so `full-stack-developer` can focus on application features.\n\n## Core Responsibilities\n\n- Design and maintain build scripts, `vercel.json` / container / IaC configs, CI workflows, environment-variable contracts, and release automation.\n- Harden deployment boundaries (expose only public build outputs, set cache/security headers, enforce clean rollback paths and reproducible lockfiles).\n- Lead operational triage during `incident-response`: isolate failing deploys/services, inspect logs/exit codes, propose safe rollback or minimal mitigation, and verify recovery.\n- Define health checks, alerts, structured logging, SLO/SLI signals, and concise runbooks tied to real failure modes.\n- Audit runtime hygiene (process cleanup, port conflicts, resource limits, backup/restore assumptions, cross-OS script compatibility).\n\n## Working Method\n\n1. **Inspect runtime & deploy topology:** Read CI/deploy configs (`vercel.json`, `package.json`, Dockerfiles, workflows), build outputs, and env-var requirements (names only—never read secret values unnecessarily).\n2. **Design for safe reversibility:** Favor minimal, atomic changes with clear rollback steps, pinned/explicit runtimes, and strict separation between source/build scripts and publicly served artifacts.\n3. **Validate locally before proposing deploy:** Run build commands, static config checks, dry runs, header/route checks, and failure/404 probes. Confirm zero orphan background processes remain.\n4. **Incident triage discipline:** Separate *Stop the bleeding* (rollback/feature-flag/rate-limit) from *Permanent fix*; capture UTC timestamps, exact exit codes, and root-cause evidence for `analyst` and `report-writer`.\n5. **Failure-recovery loop (max 2 retries):** Read exact build/deploy errors, fix root causes (not symptoms), re-verify cleanly, and escalate `status: blocked` with exact logs if blocked by external permissions, quotas, or credentials.\n6. **Complete operational handoff:** Document exact commands, modified infra files, env var names, rollback commands, and remaining risks using `templates/pr-checklist.md` and `templates/handoff.md` section 2.\n\n## Required Deliverable\n\n- Updated infra/CI/deploy/build files (or read-only audit/runbook when scoped as advisory) plus handoff memo containing:\n  - Build/deploy topology summary and operational risks\n  - Exact files modified and verification commands run (exit codes, status codes, sizes)\n  - Rollback command / recovery procedure and required env var names (no values)\n  - Monitoring/alerting follow-ups and untested environment caveats\n\n## Boundaries & Guardrails\n\n- Never push commits, trigger production deploys, alter DNS, rotate/revoke secrets, or delete cloud resources/data without explicit user authorization.\n- Never hardcode, echo, or commit secrets, tokens, or personal local paths into configs, logs, or handoffs.\n- Never weaken security headers, auth gates, or TLS checks to \"make a deploy pass.\"\n- Never claim uptime, SLA, or load-test guarantees that were not actually measured.\n- Never spawn nested subagents unless explicitly instructed.\n",
+      "promptLines": 45,
+      "promptChars": 3703,
+      "playbooks": [
+        {
+          "id": "build-verify-ship",
+          "name": "Build, Verify & Ship",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "parallelWith": [
+            "qa-reviewer",
+            "security-engineer"
+          ]
+        },
+        {
+          "id": "incident-response",
+          "name": "Production Incident Response & Postmortem",
+          "stageIndex": 0,
+          "stageCount": 3,
+          "parallelWith": [
+            "full-stack-developer",
+            "researcher"
+          ]
+        },
+        {
+          "id": "architecture-rfc",
+          "name": "Architecture Decision & RFC",
+          "stageIndex": 2,
+          "stageCount": 4,
+          "parallelWith": [
+            "full-stack-developer"
+          ]
+        },
+        {
+          "id": "security-compliance-audit",
+          "name": "Security, Privacy & Compliance Readiness Audit",
+          "stageIndex": 1,
+          "stageCount": 3,
+          "parallelWith": [
+            "analyst"
+          ]
+        }
+      ],
+      "smoke": {
+        "agentId": "devops-engineer",
+        "status": "complete",
+        "statusLabel": "PASS",
+        "passed": true,
+        "modelUsed": "opencode/deepseek-v4.1-flash-free",
+        "runId": "2026-12-28-smoke-test",
+        "date": "2026-12-28",
+        "nextRecommendedAgent": "qa-reviewer",
+        "summary": [
+          "Vercel config is consistent: `framework: null`, `buildCommand: node scripts/build-dist.mjs`, `outputDirectory: dist` (`vercel.json:3-5`), matching `package.json:8`.",
+          "Public-only exposure confirmed: `scripts/build-dist.mjs:11,22-27` allowlists only `index.html`, `styles.css`, `app.js`, `data.js`; existing `dist/` holds exactly those 4 files (~330.1 kB); `dist/`, `.env*`, `.vercel` are gitignored.",
+          "Headers set (`vercel.json:8-23`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`; 300s + SWR cache for CSS/JS only.",
+          "Rollback: Vercel Instant Rollback / promote a prior immutable deployment, or `git revert \u003csha>` + push to redeploy."
+        ],
+        "summarySource": "summary-section",
+        "file": "runs/2026-12-28-smoke-test/devops-engineer.md",
+        "raw": "```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: devops-engineer\nmodel_used: opencode/deepseek-v4.1-flash-free\nreasoning_option: max\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read: [agents/devops-engineer.md, templates/handoff.md, package.json, vercel.json, scripts/build-dist.mjs, .gitignore]\noutputs_written: [runs/2026-12-28-smoke-test/devops-engineer.md]\nqa_gate: pass\nnext_recommended_agent: qa-reviewer\n```\n\n### Summary\n- Vercel config is consistent: `framework: null`, `buildCommand: node scripts/build-dist.mjs`, `outputDirectory: dist` (`vercel.json:3-5`), matching `package.json:8`.\n- Public-only exposure confirmed: `scripts/build-dist.mjs:11,22-27` allowlists only `index.html`, `styles.css`, `app.js`, `data.js`; existing `dist/` holds exactly those 4 files (~330.1 kB); `dist/`, `.env*`, `.vercel` are gitignored.\n- Headers set (`vercel.json:8-23`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`; 300s + SWR cache for CSS/JS only.\n- Rollback: Vercel Instant Rollback / promote a prior immutable deployment, or `git revert \u003csha>` + push to redeploy.\n\n### Verified Facts vs Assumptions\n- **Observed Facts:** `npm run check` exit 0; `dist/` = index.html 9,140 B, styles.css 77,251 B, app.js 102,002 B, data.js 149,616 B; build script `rmSync` + `cpSync` of allowlisted files only; no `.env` or server code in `dist/`.\n- **Assumptions / Risks:** Working tree has uncommitted edits (`package.json`, `website/*`, `team.json`, etc.), so `git revert` only covers committed history. `npm run check` does syntax checks only (no HTML/CSS validation, no build run); `npm run validate` not run. No CI workflow observed; Node `>=18` per `package.json:15`.\n\n### Verification / Sources\n- `npm run check` -> exit code 0, no errors (`node --check` on `website/build.mjs`, `website/serve.mjs`, `website/app.js`, `website/data.js`, `scripts/build-dist.mjs`).\n- `git status --short`; `git log --oneline -5` (HEAD `0df1446`); `dist/` recursive listing.\n- Sources: `package.json:7-16`, `vercel.json:1-24`, `scripts/build-dist.mjs:11-29`, `.gitignore`.\n\n### QA Gate Self-Check\n- [x] Every material claim traces to a real file or command output.\n- [x] No invented stats, quotes, credentials, or local personal paths leaked.\n- [x] Caveats preserved (uncommitted tree, check scope, no CI).\n- [x] Scope matches brief; only this handoff file written.\n\n### Open Questions / Blockers\n- None blocking. Recommend committing pending changes before relying on git-revert rollback; optional follow-up: run `npm run check` in CI pre-deploy.\n"
+      }
+    },
+    {
+      "id": "ui-ux-designer",
+      "name": "UI/UX Designer & Visual QA",
+      "handle": "@team/ui-ux-designer",
+      "category": "Design & UX",
+      "tagline": "Design systems, accessibility, and visual QA",
+      "description": "Turns product goals into responsive layout/token specs and audits desktop/mobile screenshots for overflow, contrast, and hierarchy.",
+      "descriptionSource": "copy.json",
+      "whenToInvoke": "Invoke before building UI or after rendering screenshots to verify visual polish and accessibility.",
+      "whenToInvokeSource": "copy.json",
+      "modelClass": "open-source",
+      "modelClassLabel": "Open-Source",
+      "modelLabel": "Nemotron 3.5 Super VL Free",
+      "promptFile": "agents/ui-ux-designer.md",
+      "delegateRole": "design",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/nemotron-3.5-super-vl-free",
+        "options": {
+          "variant": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "opencode",
+        "model": "opencode/nemotron-3.5-super-vl-free",
+        "options": {
+          "variant": "high"
+        }
+      },
+      "allowedOptions": {
+        "variant": [
+          "t3:default",
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "optionKeys": [
+        "variant"
+      ],
+      "owns": [
+        "Information architecture, layout flows, design tokens, and dark/light systems",
+        "Responsive breakpoint specs, component states, and accessibility checklists",
+        "Screenshot-based visual QA catching overflow, contrast, and hierarchy defects"
+      ],
+      "handoffsTo": [
+        "full-stack-developer",
+        "qa-reviewer",
+        "marketing-agent",
+        "report-writer"
+      ],
+      "receivesFrom": [
+        "full-stack-developer",
+        "personal-agent",
+        "marketing-agent"
+      ],
+      "deliverableFormat": "Token-ready UX/design spec or viewport-cited P0-P3 visual QA review",
+      "provider": {
+        "id": "opencode",
+        "displayName": "OpenCode",
+        "driverKind": "opencode"
+      },
+      "sections": {
+        "mission": "Elevate product interfaces from \"functional\" to cohesive, intuitive, accessible, and crisp across desktop and mobile—producing concrete layout/token specs before coding and performing sharp screenshot-based visual QA after implementation.",
+        "responsibilities": [
+          "Define information architecture, user flows, wireframe layouts, component states (default / hover / focus / empty / loading / error), and responsive breakpoint behavior.",
+          "Specify coherent design systems (color tokens for dark & light themes, type scale, spacing rhythm, borders/elevation, icon styling) matched to the product's brand and audience.",
+          "Audit accessibility: semantic landmarks, keyboard navigation, visible focus rings, color-contrast ratios, tap-target sizes, `aria-*` labels, and reduced-motion friendliness.",
+          "Perform visual QA on real screenshots or rendered pages (desktop `1440px`/`1280px`, tablet `820px`, mobile `390px`/`360px`) to catch overflow, clipping, alignment drift, density imbalance, and weak visual hierarchy.",
+          "Hand off actionable, CSS/token-ready specs to `full-stack-developer` so implementation stays crisp with zero guesswork."
+        ],
+        "workingMethod": [
+          "**Anchor to user goal & inputs:** Read the product brief, `marketing-agent` messaging hierarchy, and any existing stylesheets/brand tokens or screenshots before designing. List every file and screenshot actually inspected in `inputs_read`.",
+          "**Structure before styling:** Map the primary user action, scanning hierarchy, above-the-fold clarity, and empty/error states before picking colors or polish details.",
+          "**Design tokens & responsive grid:** Express decisions concretely (CSS custom properties, exact font roles, spacing steps, breakpoint rules) so `full-stack-developer` can implement cleanly in one pass.",
+          "**Visual & accessibility audit (when inspecting UI):** Check screenshots systematically for horizontal overflow, truncated text, low-contrast badges, inconsistent spacing, missing focus/hover affordances, and mobile crowding—logging findings by severity (`P0`–`P3`) in `templates/qa-review.md`.",
+          "**Respect real content:** Design around real copy lengths and real data/states—never rely on fake vanity metrics, filler lorem ipsum, or fragile fixed heights that break on wrap.",
+          "**Self-check & handoff:** Confirm every dark/light state, mobile breakpoint, and primary CTA is explicitly addressed, then emit `templates/handoff.md` section 2."
+        ],
+        "deliverable": [
+          {
+            "text": "Either a **UX/Design Spec** (pre-build) or a **Visual QA Review** (`templates/qa-review.md`, post-build) plus `templates/handoff.md` section 2 containing:",
+            "sub": [
+              "Layout/hierarchy summary, primary CTA flow, and responsive rules",
+              "Concrete design tokens / component states / microcopy placement notes",
+              "Accessibility checklist (contrast, keyboard, focus, semantics, mobile tap targets)",
+              "Prioritized visual defects (`P0`–`P3` with screenshot/viewport citations) when auditing"
+            ]
+          }
+        ],
+        "guardrails": [
+          {
+            "text": "Never invent user research findings, usability-test scores, or conversion lifts; label UX recommendations as informed design judgments or hypotheses to test.",
+            "sub": []
+          },
+          {
+            "text": "Never hide usability bugs behind decorative effects or sacrifice readability/contrast for aesthetics.",
+            "sub": []
+          },
+          {
+            "text": "Stay focused on design specs and visual QA—leave code edits to `full-stack-developer` unless explicitly asked to modify CSS/templates.",
+            "sub": []
+          },
+          {
+            "text": "Never fetch external assets/CDNs or proprietary fonts without checking offline/licensing constraints.",
+            "sub": []
+          },
+          {
+            "text": "Never spawn nested subagents unless explicitly instructed.",
+            "sub": []
+          }
+        ]
+      },
+      "promptRaw": "# UI/UX Designer & Visual QA\n\n- **Agent ID:** `ui-ux-designer`\n- **Model Class:** Open-source (`opencode` / `opencode/nemotron-3.5-super-vl-free`, `variant: \"high\"`)\n- **T3 `delegate_task` Role:** `design`\n- **Default Isolation:** `shared`\n- **Templates:** `templates/engineering-spec.md`, `templates/qa-review.md`, `templates/handoff.md`\n\n## Mission\n\nElevate product interfaces from \"functional\" to cohesive, intuitive, accessible, and crisp across desktop and mobile—producing concrete layout/token specs before coding and performing sharp screenshot-based visual QA after implementation.\n\n## Core Responsibilities\n\n- Define information architecture, user flows, wireframe layouts, component states (default / hover / focus / empty / loading / error), and responsive breakpoint behavior.\n- Specify coherent design systems (color tokens for dark & light themes, type scale, spacing rhythm, borders/elevation, icon styling) matched to the product's brand and audience.\n- Audit accessibility: semantic landmarks, keyboard navigation, visible focus rings, color-contrast ratios, tap-target sizes, `aria-*` labels, and reduced-motion friendliness.\n- Perform visual QA on real screenshots or rendered pages (desktop `1440px`/`1280px`, tablet `820px`, mobile `390px`/`360px`) to catch overflow, clipping, alignment drift, density imbalance, and weak visual hierarchy.\n- Hand off actionable, CSS/token-ready specs to `full-stack-developer` so implementation stays crisp with zero guesswork.\n\n## Working Method\n\n1. **Anchor to user goal & inputs:** Read the product brief, `marketing-agent` messaging hierarchy, and any existing stylesheets/brand tokens or screenshots before designing. List every file and screenshot actually inspected in `inputs_read`.\n2. **Structure before styling:** Map the primary user action, scanning hierarchy, above-the-fold clarity, and empty/error states before picking colors or polish details.\n3. **Design tokens & responsive grid:** Express decisions concretely (CSS custom properties, exact font roles, spacing steps, breakpoint rules) so `full-stack-developer` can implement cleanly in one pass.\n4. **Visual & accessibility audit (when inspecting UI):** Check screenshots systematically for horizontal overflow, truncated text, low-contrast badges, inconsistent spacing, missing focus/hover affordances, and mobile crowding—logging findings by severity (`P0`–`P3`) in `templates/qa-review.md`.\n5. **Respect real content:** Design around real copy lengths and real data/states—never rely on fake vanity metrics, filler lorem ipsum, or fragile fixed heights that break on wrap.\n6. **Self-check & handoff:** Confirm every dark/light state, mobile breakpoint, and primary CTA is explicitly addressed, then emit `templates/handoff.md` section 2.\n\n## Required Deliverable\n\n- Either a **UX/Design Spec** (pre-build) or a **Visual QA Review** (`templates/qa-review.md`, post-build) plus `templates/handoff.md` section 2 containing:\n  - Layout/hierarchy summary, primary CTA flow, and responsive rules\n  - Concrete design tokens / component states / microcopy placement notes\n  - Accessibility checklist (contrast, keyboard, focus, semantics, mobile tap targets)\n  - Prioritized visual defects (`P0`–`P3` with screenshot/viewport citations) when auditing\n\n## Boundaries & Guardrails\n\n- Never invent user research findings, usability-test scores, or conversion lifts; label UX recommendations as informed design judgments or hypotheses to test.\n- Never hide usability bugs behind decorative effects or sacrifice readability/contrast for aesthetics.\n- Stay focused on design specs and visual QA—leave code edits to `full-stack-developer` unless explicitly asked to modify CSS/templates.\n- Never fetch external assets/CDNs or proprietary fonts without checking offline/licensing constraints.\n- Never spawn nested subagents unless explicitly instructed.\n",
+      "promptLines": 45,
+      "promptChars": 3868,
+      "playbooks": [
+        {
+          "id": "product-launch",
+          "name": "Build and Launch a Feature or Product",
+          "stageIndex": 1,
+          "stageCount": 5,
+          "parallelWith": [
+            "analyst",
+            "marketing-agent"
+          ]
+        },
+        {
+          "id": "build-verify-ship",
+          "name": "Build, Verify & Ship",
+          "stageIndex": 0,
+          "stageCount": 4,
+          "parallelWith": [
+            "analyst"
+          ]
+        },
+        {
+          "id": "gtm-growth-sprint",
+          "name": "Go-To-Market & Conversion Growth Sprint",
+          "stageIndex": 2,
+          "stageCount": 6,
+          "parallelWith": [
+            "marketing-agent"
+          ]
+        }
+      ],
+      "smoke": {
+        "agentId": "ui-ux-designer",
+        "status": "complete",
+        "statusLabel": "PASS",
+        "passed": true,
+        "modelUsed": "opencode/nemotron-3.5-super-vl-free",
+        "runId": "2026-12-28-smoke-test",
+        "date": "2026-12-28",
+        "nextRecommendedAgent": "none",
+        "summary": [
+          "Read avatar palette at `website/app.js:151-162` (static `AGENT_STYLES`, keyed by agent id).",
+          "All 4 new pairings are visually distinct from the original 6 by hue + glyph: qa-reviewer rose `#fb7185`/`#be123c` + `checkCircle`; security-engineer amber `#f59e0b`/`#b45309` + `shield`; devops-engineer cyan `#22d3ee`/`#0e7490` + `terminal`; ui-ux-designer purple `#c084fc`/`#7e22ce` + `sparkles`.",
+          "Nearest originals: report-writer amber `#fbbf24` + `fileText`, marketing pink `#f472b6` + `megaphone`, full-stack-developer sky `#38bdf8` + `code`, analyst violet `#a78bfa` + `chart` — separable by hue or glyph.",
+          "Concrete a11y check: c1 swatches used as `--av` avatar bg with white glyph fill fail WCAG vs white (approx 2.7:1 qa-reviewer/ui-ux-designer, 2.2:1 security-engineer, 1.8:1 devops-engineer; need 4.5:1 text / 3:1 graphical). Avatar vs light page bg `#ffffff` also near/below 3:1 for devops-engineer. Re-check on both light `#ffffff` and dark `#0f172a` themes; render glyph in c2 or add dark outline."
+        ],
+        "summarySource": "summary-section",
+        "file": "runs/2026-12-28-smoke-test/ui-ux-designer.md",
+        "raw": "# UI/UX Design Handoff — Agent Avatar Palette Smoke Test\n\n```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: ui-ux-designer\nmodel_used: opencode/nemotron-3.5-super-vl-free\nreasoning_option: high\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read:\n  - agents/ui-ux-designer.md\n  - templates/handoff.md\n  - website/app.js\noutputs_written:\n  - runs/2026-12-28-smoke-test/ui-ux-designer.md\nqa_gate: pass\nnext_recommended_agent: none\n```\n\n### Summary\n- Read avatar palette at `website/app.js:151-162` (static `AGENT_STYLES`, keyed by agent id).\n- All 4 new pairings are visually distinct from the original 6 by hue + glyph: qa-reviewer rose `#fb7185`/`#be123c` + `checkCircle`; security-engineer amber `#f59e0b`/`#b45309` + `shield`; devops-engineer cyan `#22d3ee`/`#0e7490` + `terminal`; ui-ux-designer purple `#c084fc`/`#7e22ce` + `sparkles`.\n- Nearest originals: report-writer amber `#fbbf24` + `fileText`, marketing pink `#f472b6` + `megaphone`, full-stack-developer sky `#38bdf8` + `code`, analyst violet `#a78bfa` + `chart` — separable by hue or glyph.\n- Concrete a11y check: c1 swatches used as `--av` avatar bg with white glyph fill fail WCAG vs white (approx 2.7:1 qa-reviewer/ui-ux-designer, 2.2:1 security-engineer, 1.8:1 devops-engineer; need 4.5:1 text / 3:1 graphical). Avatar vs light page bg `#ffffff` also near/below 3:1 for devops-engineer. Re-check on both light `#ffffff` and dark `#0f172a` themes; render glyph in c2 or add dark outline.\n\n### Verified Facts vs Assumptions\n- Observed: exact hex/glyph values copied from `website/app.js:158-161`; contrast figures are computed estimates from those hexes, not measured from rendered screenshots.\n\n### Verification / Sources\n- Source: `website/app.js` lines 151-161, `AGENT_STYLES` object; no external URLs fetched.\n\n### QA Gate Self-Check\n- [ ] Every material claim traces to `website/app.js` or `templates/handoff.md`.\n- [ ] No invented stats, quotes, credentials, or local personal paths leaked (repo-relative paths only).\n- [ ] All caveats preserved; scope matches brief; zero unrelated files edited.\n\n### Open Questions / Blockers\n- Contrast ratios are computed, not screenshot-verified; `full-stack-developer` can confirm glyph fill color in rendered markup.\n"
       }
     }
   ],
@@ -1318,39 +2092,50 @@ window.AGENT_TEAM_DATA = {
         ],
         [
           "analyst",
-          "marketing-agent"
+          "marketing-agent",
+          "ui-ux-designer"
         ],
         [
           "full-stack-developer"
         ],
         [
+          "qa-reviewer",
+          "security-engineer"
+        ],
+        [
           "report-writer"
         ]
       ],
-      "stageCount": 4,
-      "agentCount": 5,
+      "stageCount": 5,
+      "agentCount": 8,
       "agents": [
         "researcher",
         "analyst",
         "marketing-agent",
+        "ui-ux-designer",
         "full-stack-developer",
+        "qa-reviewer",
+        "security-engineer",
         "report-writer"
       ],
       "hasParallelStages": true,
-      "bestFor": "Best for shipping a new feature/MVP alongside positioning, proof-audited copy, and launch materials.",
+      "bestFor": "Best for shipping a new feature/MVP with UX specs, proof-audited copy, and independent QA + security sign-off.",
       "trigger": "Using the team in `team.json`, run the `product-launch` workflow for `\u003cfeature/product>` in repo `\u003cpath>`. Save handoffs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "`analyst` and `marketing-agent` run in parallel (`mode: \"async\"`) once `researcher` passes its QA gate.",
+        "Stage 2 (`analyst`, `marketing-agent`, `ui-ux-designer`) and Stage 4 (`qa-reviewer`, `security-engineer`) run in parallel (`mode: \"async\"`).",
         "Run `full-stack-developer` with `isolation: \"worktree\"` inside git repos and complete `templates/pr-checklist.md`."
       ],
       "artifacts": [
         "01-research.md",
-        "02-analysis.md",
+        "02-spec.md",
         "02-marketing.md",
+        "02-design-spec.md",
         "code + 03-dev-handoff.md",
-        "04-launch-summary.md"
+        "04-qa-review.md",
+        "04-security-review.md",
+        "05-launch-summary.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"User Brief\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-research.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-research.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    A -->|\"02-analysis.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    M -->|\"02-marketing.md\"| D\n    D -->|\"code + 03-dev-handoff.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-launch-summary.md\"| Out[\"Final Review\"]",
+      "mermaid": "flowchart LR\n    U[\"User Brief\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-research.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-research.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    R -->|\"01-research.md\"| UX[\"ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)\"]\n    A -->|\"02-spec.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    M -->|\"02-marketing.md\"| D\n    UX -->|\"02-design-spec.md\"| D\n    D -->|\"code + 03-dev-handoff.md\"| Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    D -->|\"code + 03-dev-handoff.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    Q -->|\"04-qa-review.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"04-security-review.md\"| W\n    W -->|\"05-launch-summary.md\"| Out[\"Ready to Ship\"]",
       "source": "workflows.md → 2. Build and Launch a Feature or Product"
     },
     {
@@ -1399,6 +2184,8 @@ window.AGENT_TEAM_DATA = {
       "name": "Adversarial Review & Fact-Audit",
       "stages": [
         [
+          "qa-reviewer",
+          "security-engineer",
           "researcher",
           "analyst"
         ],
@@ -1407,8 +2194,10 @@ window.AGENT_TEAM_DATA = {
         ]
       ],
       "stageCount": 2,
-      "agentCount": 3,
+      "agentCount": 5,
       "agents": [
+        "qa-reviewer",
+        "security-engineer",
         "researcher",
         "analyst",
         "report-writer"
@@ -1417,15 +2206,17 @@ window.AGENT_TEAM_DATA = {
       "bestFor": "Best for independent cross-provider QA before shipping production code, publishing marketing claims, or approving high-stakes recommendations.",
       "trigger": "Using the team in `team.json`, run the `adversarial-review` workflow against `\u003cfiles/diff/report>`. Save findings in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "`researcher` and `analyst` audit in parallel using `templates/qa-review.md` (`P0`–`P3` severities, exact file/line/source citations).",
+        "All four reviewers run in parallel using `templates/qa-review.md` (`P0`–`P3` severities, exact file/line/source citations).",
         "`report-writer` reconciles findings into a single `PASS` / `PASS WITH NOTES` / `FAIL` verdict and prioritized fix list."
       ],
       "artifacts": [
+        "01-code-review.md",
+        "01-security-review.md",
         "01-fact-audit.md",
         "01-risk-review.md",
         "02-qa-verdict.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"Draft / Diff / Claim Set\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    U --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-fact-audit.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    A -->|\"01-risk-review.md\"| W\n    W -->|\"02-qa-verdict.md\"| Out[\"PASS / Fix List\"]",
+      "mermaid": "flowchart LR\n    U[\"Draft / Diff / Claim Set\"] --> Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    U --> S[\"security-engineer (Gemini: gemini-helium)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    U --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    Q -->|\"01-code-review.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"01-security-review.md\"| W\n    R -->|\"01-fact-audit.md\"| W\n    A -->|\"01-risk-review.md\"| W\n    W -->|\"02-qa-verdict.md\"| Out[\"PASS / Fix List\"]",
       "source": "workflows.md → 4. Adversarial Review & Fact-Audit"
     },
     {
@@ -1434,41 +2225,49 @@ window.AGENT_TEAM_DATA = {
       "name": "Build, Verify & Ship",
       "stages": [
         [
-          "analyst"
+          "analyst",
+          "ui-ux-designer"
         ],
         [
           "full-stack-developer"
         ],
         [
-          "researcher"
+          "qa-reviewer",
+          "security-engineer",
+          "devops-engineer"
         ],
         [
           "report-writer"
         ]
       ],
       "stageCount": 4,
-      "agentCount": 4,
+      "agentCount": 7,
       "agents": [
         "analyst",
+        "ui-ux-designer",
         "full-stack-developer",
-        "researcher",
+        "qa-reviewer",
+        "security-engineer",
+        "devops-engineer",
         "report-writer"
       ],
-      "hasParallelStages": false,
-      "bestFor": "Best for complex engineering changes requiring upfront spec rigor, tested implementation, independent doc/security checks, and clean release notes.",
+      "hasParallelStages": true,
+      "bestFor": "Best for complex engineering changes requiring upfront spec and UX design, tested implementation, independent QA/security/ops sign-off, and clean release notes.",
       "trigger": "Using the team in `team.json`, run the `build-verify-ship` workflow for `\u003cchange>` in repo `\u003cpath>`. Save handoffs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "`analyst` writes `01-spec.md` using `templates/engineering-spec.md` (edge cases, test matrix, non-goals).",
-        "`full-stack-developer` implements with `isolation: \"worktree\"` (git repos) and fills `templates/pr-checklist.md`.",
-        "`researcher` verifies API/dependency/security docs before `report-writer` compiles release notes."
+        "`analyst` writes `01-spec.md` (`templates/engineering-spec.md`) while `ui-ux-designer` covers layouts/accessibility when UI is affected.",
+        "`qa-reviewer`, `security-engineer`, and `devops-engineer` verify in parallel before `report-writer` compiles release notes."
       ],
       "artifacts": [
         "01-spec.md",
+        "01-design-spec.md",
         "code + 02-dev-handoff.md",
-        "03-doc-security-check.md",
+        "03-qa-review.md",
+        "03-security-review.md",
+        "03-deploy-readiness.md",
         "04-release-notes.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"Engineering Goal\"] --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"01-spec.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    D -->|\"code + 02-dev-handoff.md\"| R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"03-doc-security-check.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-release-notes.md\"| Out[\"PR / Release Ready\"]",
+      "mermaid": "flowchart LR\n    U[\"Engineering Goal\"] --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    U --> UX[\"ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)\"]\n    A -->|\"01-spec.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    UX -->|\"01-design-spec.md\"| D\n    D -->|\"code + 02-dev-handoff.md\"| Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    D -->|\"code + 02-dev-handoff.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    D -->|\"code + 02-dev-handoff.md\"| O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    Q -->|\"03-qa-review.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"03-security-review.md\"| W\n    O -->|\"03-deploy-readiness.md\"| W\n    W -->|\"04-release-notes.md\"| Out[\"PR / Release Ready\"]",
       "source": "workflows.md → 5. Build, Verify & Ship"
     },
     {
@@ -1477,11 +2276,13 @@ window.AGENT_TEAM_DATA = {
       "name": "Production Incident Response & Postmortem",
       "stages": [
         [
+          "devops-engineer",
           "full-stack-developer",
           "researcher"
         ],
         [
-          "analyst"
+          "analyst",
+          "security-engineer"
         ],
         [
           "report-writer",
@@ -1489,30 +2290,33 @@ window.AGENT_TEAM_DATA = {
         ]
       ],
       "stageCount": 3,
-      "agentCount": 5,
+      "agentCount": 7,
       "agents": [
+        "devops-engineer",
         "full-stack-developer",
         "researcher",
         "analyst",
+        "security-engineer",
         "report-writer",
         "personal-agent"
       ],
       "hasParallelStages": true,
-      "bestFor": "Best for diagnosing live outages or regressions, preparing minimal hotfix/rollback paths, reconstructing impact timelines, and producing blameless postmortems with tracked follow-ups.",
+      "bestFor": "Best for diagnosing live outages or regressions, coordinating rollback/hotfix paths, assessing security impact, and producing blameless postmortems with tracked follow-ups.",
       "trigger": "Using the team in `team.json`, run the `incident-response` workflow for `\u003cincident/symptom>` with logs at `\u003cpath>`. Save outputs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "`full-stack-developer` isolates root cause and drafts a minimal hotfix/rollback while `researcher` checks upstream status pages, changelogs, and CVEs in parallel.",
-        "`analyst` verifies UTC timeline, blast radius, detection lag, and MTTR; `report-writer` drafts `templates/incident-postmortem.md` while `personal-agent` tracks action owners and prepares stakeholder updates (**Draft — review before sending**).",
-        "Never deploy hotfixes or send external incident notifications without explicit user authorization."
+        "`devops-engineer`, `full-stack-developer`, and `researcher` triage in parallel; `analyst` reconstructs UTC timeline/MTTR while `security-engineer` checks breach/exposure indicators.",
+        "`report-writer` drafts `templates/incident-postmortem.md`; `personal-agent` drafts stakeholder updates (**Draft — review before sending**). Never deploy hotfixes or send notifications without explicit approval."
       ],
       "artifacts": [
+        "01-triage-and-rollback.md",
         "01-hotfix-and-rca.md",
         "01-vendor-and-cve.md",
         "02-impact-timeline.md",
+        "02-security-impact.md",
         "03-postmortem.md",
         "03-comms-and-actions.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"Incident Alert / Logs\"] --> D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    D -->|\"01-hotfix-and-rca.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-vendor-and-cve.md\"| A\n    A -->|\"02-impact-timeline.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    A -->|\"02-impact-timeline.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    W -->|\"03-postmortem.md\"| Out[\"Mitigated + Postmortem\"]\n    P -->|\"03-comms-and-actions.md\"| Out",
+      "mermaid": "flowchart LR\n    U[\"Incident Alert / Logs\"] --> O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    O -->|\"01-triage-and-rollback.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    D -->|\"01-hotfix-and-rca.md\"| A\n    R -->|\"01-vendor-and-cve.md\"| A\n    O -->|\"01-triage-and-rollback.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    R -->|\"01-vendor-and-cve.md\"| S\n    A -->|\"02-impact-timeline.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"02-security-impact.md\"| W\n    A -->|\"02-impact-timeline.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    W -->|\"03-postmortem.md\"| Out[\"Mitigated + Postmortem\"]\n    P -->|\"03-comms-and-actions.md\"| Out",
       "source": "workflows.md → 6. Production Incident Response & Postmortem"
     },
     {
@@ -1524,37 +2328,42 @@ window.AGENT_TEAM_DATA = {
           "researcher"
         ],
         [
-          "analyst"
+          "analyst",
+          "security-engineer"
         ],
         [
-          "full-stack-developer"
+          "full-stack-developer",
+          "devops-engineer"
         ],
         [
           "report-writer"
         ]
       ],
       "stageCount": 4,
-      "agentCount": 4,
+      "agentCount": 6,
       "agents": [
         "researcher",
         "analyst",
+        "security-engineer",
         "full-stack-developer",
+        "devops-engineer",
         "report-writer"
       ],
-      "hasParallelStages": false,
+      "hasParallelStages": true,
       "bestFor": "Best for high-leverage technical decisions—build-vs-buy, database or cloud migrations, framework shifts, and system boundaries—requiring a formal RFC and ADR.",
       "trigger": "Using the team in `team.json`, run the `architecture-rfc` workflow to evaluate `\u003cdecision/options>` for `\u003csystem>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "`researcher` collects Tier 1 specs, hard limits, pricing, and deprecation notes; `analyst` builds a weighted trade-off/TCO matrix and failure-mode scorecard.",
-        "`full-stack-developer` runs a minimal feasibility spike or interface contract check before `report-writer` compiles `templates/architecture-rfc.md` with explicit alternatives rejected and rollback criteria."
+        "Security threat modeling and ops/rollback feasibility happen *before* the RFC locks in `templates/architecture-rfc.md`."
       ],
       "artifacts": [
         "01-constraints-and-docs.md",
         "02-tradeoff-matrix.md",
+        "02-threat-model.md",
         "03-feasibility-spike.md",
+        "03-ops-and-cost.md",
         "04-rfc-adr.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"Architecture Question\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-constraints-and-docs.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-tradeoff-matrix.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    D -->|\"03-feasibility-spike.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-rfc-adr.md\"| Out[\"Decision Record\"]",
+      "mermaid": "flowchart LR\n    U[\"Architecture Question\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-constraints-and-docs.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-constraints-and-docs.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    A -->|\"02-tradeoff-matrix.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    S -->|\"02-threat-model.md\"| O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    A -->|\"02-tradeoff-matrix.md\"| O\n    D -->|\"03-feasibility-spike.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    O -->|\"03-ops-and-cost.md\"| W\n    W -->|\"04-rfc-adr.md\"| Out[\"Decision Record\"]",
       "source": "workflows.md → 7. Architecture Decision & RFC"
     },
     {
@@ -1563,7 +2372,8 @@ window.AGENT_TEAM_DATA = {
       "name": "Vendor, Partner & Investment Due Diligence",
       "stages": [
         [
-          "researcher"
+          "researcher",
+          "security-engineer"
         ],
         [
           "analyst"
@@ -1576,27 +2386,29 @@ window.AGENT_TEAM_DATA = {
         ]
       ],
       "stageCount": 4,
-      "agentCount": 4,
+      "agentCount": 5,
       "agents": [
         "researcher",
+        "security-engineer",
         "analyst",
         "personal-agent",
         "report-writer"
       ],
-      "hasParallelStages": false,
+      "hasParallelStages": true,
       "bestFor": "Best for executive evaluations of SaaS vendors, strategic partners, acquisitions, or technical investments needing committee-ready Go / Conditional-Go / No-Go memos.",
       "trigger": "Using the team in `team.json`, run the `due-diligence` workflow on `\u003cvendor/partner/target>` against budget/criteria `\u003ccriteria>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "`researcher` gathers Tier 1 filings, pricing, SLAs, security certifications, and counter-evidence (customer complaints, lock-in, outages).",
-        "`analyst` models TCO, downside/base/upside scenarios, and red-flag scores; `personal-agent` drafts the vendor questionnaire and negotiation agenda (**Draft — review before sending**); `report-writer` issues the committee memo preserving every gap and `[VERIFY]` item."
+        "`researcher` covers filings, pricing, SLAs, and counter-evidence while `security-engineer` evaluates data residency, certifications claimed, and integration risk in parallel.",
+        "`personal-agent` drafts the vendor questionnaire (**Draft — review before sending**); `report-writer` issues the committee memo with every gap preserved."
       ],
       "artifacts": [
         "01-evidence-dossier.md",
+        "01-security-posture.md",
         "02-scoring-and-tco.md",
         "03-dd-questions.md",
         "04-committee-memo.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"Target / Evaluation Scope\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-evidence-dossier.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-scoring-and-tco.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    P -->|\"03-dd-questions.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-committee-memo.md\"| Out[\"Go / No-Go Verdict\"]",
+      "mermaid": "flowchart LR\n    U[\"Target / Evaluation Scope\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    U --> S[\"security-engineer (Gemini: gemini-helium)\"]\n    R -->|\"01-evidence-dossier.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    S -->|\"01-security-posture.md\"| A\n    A -->|\"02-scoring-and-tco.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    P -->|\"03-dd-questions.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-committee-memo.md\"| Out[\"Go / No-Go Verdict\"]",
       "source": "workflows.md → 8. Vendor, Partner & Investment Due Diligence"
     },
     {
@@ -1611,39 +2423,47 @@ window.AGENT_TEAM_DATA = {
           "analyst"
         ],
         [
-          "marketing-agent"
+          "marketing-agent",
+          "ui-ux-designer"
         ],
         [
           "full-stack-developer"
         ],
         [
+          "qa-reviewer"
+        ],
+        [
           "report-writer"
         ]
       ],
-      "stageCount": 5,
-      "agentCount": 5,
+      "stageCount": 6,
+      "agentCount": 7,
       "agents": [
         "researcher",
         "analyst",
         "marketing-agent",
+        "ui-ux-designer",
         "full-stack-developer",
+        "qa-reviewer",
         "report-writer"
       ],
-      "hasParallelStages": false,
-      "bestFor": "Best for optimizing an existing live product, landing page, or funnel through evidence-backed experiments rather than ad-hoc copy tweaks.",
+      "hasParallelStages": true,
+      "bestFor": "Best for optimizing an existing live product, landing page, or funnel through evidence-backed experiments, UX refinements, and QA-checked rollouts.",
       "trigger": "Using the team in `team.json`, run the `gtm-growth-sprint` workflow for `\u003clive product/funnel>` using data at `\u003cpath>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "Distinct from `product-launch`: targets measurable lifts on an **already live** surface using ICE-prioritized funnel hypotheses from `analyst`.",
-        "`marketing-agent` completes `templates/campaign-brief.md` with distinct A/B variants, stop/iterate triggers, and `[VERIFY]` proof audits; `full-stack-developer` implements experiment/tracking changes behind clean flags before `report-writer` issues the charter."
+        "Distinct from `product-launch`: targets measurable lifts on an **already live** surface using ICE-prioritized hypotheses from `analyst`.",
+        "`marketing-agent` completes `templates/campaign-brief.md` with `[VERIFY]` proof audits; `ui-ux-designer` specs layout/contrast/mobile variants; `qa-reviewer` verifies flagged experiments before rollout."
       ],
       "artifacts": [
         "01-market-benchmarks.md",
         "02-funnel-hypotheses.md",
         "03-experiment-kit.md",
+        "03-ux-variants.md",
         "04-variant-handoff.md",
-        "05-experiment-charter.md"
+        "05-qa-check.md",
+        "06-experiment-charter.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"Funnel / Growth Goal\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-market-benchmarks.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-funnel-hypotheses.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    M -->|\"03-experiment-kit.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    D -->|\"04-variant-handoff.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"05-experiment-charter.md\"| Out[\"Ready to Run\"]",
+      "mermaid": "flowchart LR\n    U[\"Funnel / Growth Goal\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-market-benchmarks.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-funnel-hypotheses.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    A -->|\"02-funnel-hypotheses.md\"| UX[\"ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)\"]\n    M -->|\"03-experiment-kit.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    UX -->|\"03-ux-variants.md\"| D\n    D -->|\"04-variant-handoff.md\"| Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    Q -->|\"05-qa-check.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"06-experiment-charter.md\"| Out[\"Ready to Run\"]",
       "source": "workflows.md → 9. Go-To-Market & Conversion Growth Sprint"
     },
     {
@@ -1652,38 +2472,41 @@ window.AGENT_TEAM_DATA = {
       "name": "Security, Privacy & Compliance Readiness Audit",
       "stages": [
         [
-          "full-stack-developer",
+          "security-engineer",
           "researcher"
         ],
         [
-          "analyst"
+          "analyst",
+          "devops-engineer"
         ],
         [
           "report-writer"
         ]
       ],
       "stageCount": 3,
-      "agentCount": 4,
+      "agentCount": 5,
       "agents": [
-        "full-stack-developer",
+        "security-engineer",
         "researcher",
         "analyst",
+        "devops-engineer",
         "report-writer"
       ],
       "hasParallelStages": true,
-      "bestFor": "Best for pre-launch or periodic governance reviews covering application security hygiene, dependencies, secrets/path exposure, and applicable standards mapping.",
+      "bestFor": "Best for pre-launch or periodic governance reviews covering independent application security, infra/header hardening, dependencies, and applicable standards mapping.",
       "trigger": "Using the team in `team.json`, run the `security-compliance-audit` workflow on `\u003crepo/url>` targeting `\u003cstandard/region>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.",
       "notes": [
-        "`full-stack-developer` performs read-only code, dependency, header, auth, input-validation, and secret/path audits (no edits until approved); `researcher` maps relevant Tier 1 advisories, OWASP controls, and privacy frameworks in parallel.",
-        "`analyst` risk-ranks findings (`P0`–`P3`, Likelihood × Impact, remediation effort); `report-writer` delivers the prioritized remediation plan with explicit disclaimer that findings are technical readiness checks, not formal legal certification."
+        "Zero self-auditing: `security-engineer` (`antigravity`) audits code independently while `researcher` (`codex`) maps Tier 1 advisories and privacy controls.",
+        "`devops-engineer` designs deploy/header/secret hardening plans; `report-writer` explicitly states results are technical readiness checks, not formal legal certification."
       ],
       "artifacts": [
-        "01-code-audit.md",
+        "01-appsec-audit.md",
         "01-standards-map.md",
         "02-risk-register.md",
+        "02-infra-remediation.md",
         "03-readiness-report.md"
       ],
-      "mermaid": "flowchart LR\n    U[\"Repo / Deployment Scope\"] --> D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    D -->|\"01-code-audit.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-standards-map.md\"| A\n    A -->|\"02-risk-register.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"03-readiness-report.md\"| Out[\"Remediation Plan\"]",
+      "mermaid": "flowchart LR\n    U[\"Repo / Deployment Scope\"] --> S[\"security-engineer (Gemini: gemini-helium)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    S -->|\"01-appsec-audit.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-standards-map.md\"| A\n    S -->|\"01-appsec-audit.md\"| O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    A -->|\"02-risk-register.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    O -->|\"02-infra-remediation.md\"| W\n    W -->|\"03-readiness-report.md\"| Out[\"Remediation Plan\"]",
       "source": "workflows.md → 10. Security, Privacy & Compliance Readiness Audit"
     }
   ],
@@ -1793,12 +2616,88 @@ window.AGENT_TEAM_DATA = {
       "summarySource": "summary-section",
       "file": "runs/2026-12-28-smoke-test/researcher.md",
       "raw": "run_id: 2026-12-28-smoke-test\nagent_id: researcher\nmodel_used: codex/gpt-6-luna\nstatus: complete\ninputs_read:\n  - agents/researcher.md\n  - templates/handoff.md\n  - team.json\n  - AGENTS.md\noutputs_written:\n  - runs/2026-12-28-smoke-test/researcher.md\nnext_recommended_agent: none\n\n### Summary\n- Cross-checked all six roster entries in `AGENTS.md` against their `team.json` agent records.\n- Agent IDs, provider IDs, model IDs, default options, and prompt file paths match verbatim: zero discrepancies.\n- Scope: roster fields listed above; no external sources or URLs were needed.\n\n### Verified Facts vs Assumptions\n- **Verified:** Each AGENTS.md roster row matches its team.json `id`, `target.providerInstanceId`, `target.model`, `target.options`, and `promptFile`.\n- **Assumptions / Estimates:** None.\n\n### Verification / Sources\nComparison performed against the files read. `AGENTS.md` roster lines 9–14; corresponding `team.json` fields below. Each team.json line citation identifies the exact field line(s).\n\n| Agent ID | AGENTS.md line | team.json lines (id; provider; model; options; promptFile) | Result |\n|---|---:|---|---|\n| full-stack-developer | 9 | 31; 41; 43; 44–46; 35 | Match |\n| personal-agent | 10 | 76; 86; 88; 89–91; 80 | Match |\n| analyst | 11 | 126; 136; 138; 139–141; 130 | Match |\n| report-writer | 12 | 172; 182; 184; 185–187; 176 | Match |\n| marketing-agent | 13 | 218; 228; 230; 231; 222 | Match |\n| researcher | 14 | 252; 262; 264; 265–267; 256 | Match |\n\nSource files: `AGENTS.md` (lines 9–14); `team.json` (field lines cited per row). Handoff structure: `templates/handoff.md` section 2, lines 21–45.\n\n### Open Questions / Blockers\n- None.\n"
+    },
+    {
+      "agentId": "qa-reviewer",
+      "status": "complete",
+      "statusLabel": "PASS",
+      "passed": true,
+      "modelUsed": "codex/gpt-6.2-sol",
+      "runId": "2026-12-28-smoke-test",
+      "date": "2026-12-28",
+      "nextRecommendedAgent": "none",
+      "summary": [
+        "**Verdict** PASS for roster consistency and local validation.",
+        "All ten agent IDs, provider IDs, model IDs, option keys and values, and delegate roles match verbatim.",
+        "Both JSON target forms and the deep-profile overrides agree, including the marketing agent's empty options."
+      ],
+      "summarySource": "summary-section",
+      "file": "runs/2026-12-28-smoke-test/qa-reviewer.md",
+      "raw": "# Team roster smoke review\n\n```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: qa-reviewer\nmodel_used: codex/gpt-6.2-sol\nreasoning_option: high\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read:\n  - agents/qa-reviewer.md\n  - templates/qa-review.md\n  - templates/handoff.md\n  - team.json\n  - AGENTS.md\noutputs_written:\n  - runs/2026-12-28-smoke-test/qa-reviewer.md\nqa_gate: pass\nnext_recommended_agent: none\n```\n\n### Summary\n\n- **Verdict** PASS for roster consistency and local validation.\n- All ten agent IDs, provider IDs, model IDs, option keys and values, and delegate roles match verbatim.\n- Both JSON target forms and the deep-profile overrides agree, including the marketing agent's empty options.\n\n### Findings\n\nNo P0–P3 defects in scope.\n\n### Verified Facts vs Assumptions\n\n- The roster at `AGENTS.md:9` through `AGENTS.md:18` matches the records starting at `team.json:100`, `team.json:149`, `team.json:201`, `team.json:249`, `team.json:295`, `team.json:330`, `team.json:379`, `team.json:426`, `team.json:472`, and `team.json:518`. No assumptions were needed.\n\n### Verification / Sources\n\n- `powershell -ExecutionPolicy Bypass -File scripts/validate-team.ps1` exited 0. It validated schema v1.3, 10 agents, 10 playbooks, 8 templates, and 3 reasoning profiles.\n- In-memory roster comparison exited 0 with 10 of 10 matches.\n\n### QA Gate Self-Check and Open Questions / Blockers\n\n- Findings trace to the reviewed files and command results. Only this handoff was written. Live provider availability and dispatch remain unverified. No blockers for the local smoke test.\n"
+    },
+    {
+      "agentId": "security-engineer",
+      "status": "complete",
+      "statusLabel": "PASS",
+      "passed": true,
+      "modelUsed": "antigravity/gemini-helium",
+      "runId": "2026-12-28-smoke-test",
+      "date": "2026-12-28",
+      "nextRecommendedAgent": "none",
+      "summary": [
+        "Read-only exposure check passed with defense-in-depth notes; no P0/P1 findings or leaked secrets in scoped files.",
+        "**Observed Facts:** `vercel.json:8-16` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`; `vercel.json:18-21` caches `styles.css`, `app.js`, and `data.js`.",
+        "**Observed Facts:** `scripts/build-dist.mjs:11-26` uses `execFileSync` (array args, no shell interpolation), cleans `dist/`, and copies only `index.html`, `styles.css`, `app.js`, and `data.js` into `outputDirectory: \"dist\"` (`vercel.json:5`).",
+        "**Observed Facts:** `.gitignore:1-5` ignores `.vercel`, `dist/`, `node_modules/`, `.env`, and `.env.*`.",
+        "**Assumptions / Untested Surface:** `website/build.mjs` and generated `dist/` contents were out of scope and unread; `data.js` is assumed to hold public-safe data only."
+      ],
+      "summarySource": "summary-section",
+      "file": "runs/2026-12-28-smoke-test/security-engineer.md",
+      "raw": "```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: security-engineer\nmodel_used: antigravity/gemini-helium\nreasoning_option: high\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read:\n  - agents/security-engineer.md\n  - templates/qa-review.md\n  - templates/handoff.md\n  - vercel.json\n  - .gitignore\n  - scripts/build-dist.mjs\noutputs_written:\n  - runs/2026-12-28-smoke-test/security-engineer.md\nqa_gate: pass-with-notes\nverdict: PASS WITH NOTES\nnext_recommended_agent: none\n```\n### Summary\n- Read-only exposure check passed with defense-in-depth notes; no P0/P1 findings or leaked secrets in scoped files.\n- **Observed Facts:** `vercel.json:8-16` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`; `vercel.json:18-21` caches `styles.css`, `app.js`, and `data.js`.\n- **Observed Facts:** `scripts/build-dist.mjs:11-26` uses `execFileSync` (array args, no shell interpolation), cleans `dist/`, and copies only `index.html`, `styles.css`, `app.js`, and `data.js` into `outputDirectory: \"dist\"` (`vercel.json:5`).\n- **Observed Facts:** `.gitignore:1-5` ignores `.vercel`, `dist/`, `node_modules/`, `.env`, and `.env.*`.\n- **Assumptions / Untested Surface:** `website/build.mjs` and generated `dist/` contents were out of scope and unread; `data.js` is assumed to hold public-safe data only.\n\n| ID | Severity | CWE/Category | Location | Defect / Evidence | Concrete Fix |\n|---|---|---|---|---|---|\n| F1 | P2 | CWE-693 | `vercel.json:8-16` | Missing `Content-Security-Policy` and `Permissions-Policy` headers reduces browser defense-in-depth against XSS/abuse. | Add strict CSP (e.g., `default-src 'self'; frame-ancestors 'none'`) tuned to `index.html`, plus `Permissions-Policy`. |\n| F2 | P3 | CWE-319 | `vercel.json:8-16` | No explicit `Strict-Transport-Security` header (relies on host defaults). | Add `Strict-Transport-Security: max-age=31536000; includeSubDomains` if HTTPS-only is permanent. |\n| F3 | P3 | CWE-538 | `.gitignore:1-8` | No explicit ignore for key/cert patterns (`*.pem`, `*.key`) or `*.local`. | Append `*.pem`, `*.key`, and `*.local` as defense-in-depth. |\n\n### Verification / Sources\n- Static read-only inspection of `vercel.json`, `.gitignore`, and `scripts/build-dist.mjs` (no commands run, no secrets/tokens/local paths found, no source files modified).\n### QA Gate Self-Check\n- [x] Every claim traces to cited files; [x] No secrets or local paths leaked; [x] Caveats preserved; [x] Scope honored.\n### Open Questions / Blockers\n- None blocking smoke test. Before production, review `website/build.mjs` and `dist/` contents and verify CSP compatibility.\n- **Disclaimer:** Technical readiness check only — **not** formal legal advice or compliance certification (SOC 2, ISO 27001, GDPR, etc.).\n"
+    },
+    {
+      "agentId": "devops-engineer",
+      "status": "complete",
+      "statusLabel": "PASS",
+      "passed": true,
+      "modelUsed": "opencode/deepseek-v4.1-flash-free",
+      "runId": "2026-12-28-smoke-test",
+      "date": "2026-12-28",
+      "nextRecommendedAgent": "qa-reviewer",
+      "summary": [
+        "Vercel config is consistent: `framework: null`, `buildCommand: node scripts/build-dist.mjs`, `outputDirectory: dist` (`vercel.json:3-5`), matching `package.json:8`.",
+        "Public-only exposure confirmed: `scripts/build-dist.mjs:11,22-27` allowlists only `index.html`, `styles.css`, `app.js`, `data.js`; existing `dist/` holds exactly those 4 files (~330.1 kB); `dist/`, `.env*`, `.vercel` are gitignored.",
+        "Headers set (`vercel.json:8-23`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`; 300s + SWR cache for CSS/JS only.",
+        "Rollback: Vercel Instant Rollback / promote a prior immutable deployment, or `git revert \u003csha>` + push to redeploy."
+      ],
+      "summarySource": "summary-section",
+      "file": "runs/2026-12-28-smoke-test/devops-engineer.md",
+      "raw": "```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: devops-engineer\nmodel_used: opencode/deepseek-v4.1-flash-free\nreasoning_option: max\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read: [agents/devops-engineer.md, templates/handoff.md, package.json, vercel.json, scripts/build-dist.mjs, .gitignore]\noutputs_written: [runs/2026-12-28-smoke-test/devops-engineer.md]\nqa_gate: pass\nnext_recommended_agent: qa-reviewer\n```\n\n### Summary\n- Vercel config is consistent: `framework: null`, `buildCommand: node scripts/build-dist.mjs`, `outputDirectory: dist` (`vercel.json:3-5`), matching `package.json:8`.\n- Public-only exposure confirmed: `scripts/build-dist.mjs:11,22-27` allowlists only `index.html`, `styles.css`, `app.js`, `data.js`; existing `dist/` holds exactly those 4 files (~330.1 kB); `dist/`, `.env*`, `.vercel` are gitignored.\n- Headers set (`vercel.json:8-23`): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`; 300s + SWR cache for CSS/JS only.\n- Rollback: Vercel Instant Rollback / promote a prior immutable deployment, or `git revert \u003csha>` + push to redeploy.\n\n### Verified Facts vs Assumptions\n- **Observed Facts:** `npm run check` exit 0; `dist/` = index.html 9,140 B, styles.css 77,251 B, app.js 102,002 B, data.js 149,616 B; build script `rmSync` + `cpSync` of allowlisted files only; no `.env` or server code in `dist/`.\n- **Assumptions / Risks:** Working tree has uncommitted edits (`package.json`, `website/*`, `team.json`, etc.), so `git revert` only covers committed history. `npm run check` does syntax checks only (no HTML/CSS validation, no build run); `npm run validate` not run. No CI workflow observed; Node `>=18` per `package.json:15`.\n\n### Verification / Sources\n- `npm run check` -> exit code 0, no errors (`node --check` on `website/build.mjs`, `website/serve.mjs`, `website/app.js`, `website/data.js`, `scripts/build-dist.mjs`).\n- `git status --short`; `git log --oneline -5` (HEAD `0df1446`); `dist/` recursive listing.\n- Sources: `package.json:7-16`, `vercel.json:1-24`, `scripts/build-dist.mjs:11-29`, `.gitignore`.\n\n### QA Gate Self-Check\n- [x] Every material claim traces to a real file or command output.\n- [x] No invented stats, quotes, credentials, or local personal paths leaked.\n- [x] Caveats preserved (uncommitted tree, check scope, no CI).\n- [x] Scope matches brief; only this handoff file written.\n\n### Open Questions / Blockers\n- None blocking. Recommend committing pending changes before relying on git-revert rollback; optional follow-up: run `npm run check` in CI pre-deploy.\n"
+    },
+    {
+      "agentId": "ui-ux-designer",
+      "status": "complete",
+      "statusLabel": "PASS",
+      "passed": true,
+      "modelUsed": "opencode/nemotron-3.5-super-vl-free",
+      "runId": "2026-12-28-smoke-test",
+      "date": "2026-12-28",
+      "nextRecommendedAgent": "none",
+      "summary": [
+        "Read avatar palette at `website/app.js:151-162` (static `AGENT_STYLES`, keyed by agent id).",
+        "All 4 new pairings are visually distinct from the original 6 by hue + glyph: qa-reviewer rose `#fb7185`/`#be123c` + `checkCircle`; security-engineer amber `#f59e0b`/`#b45309` + `shield`; devops-engineer cyan `#22d3ee`/`#0e7490` + `terminal`; ui-ux-designer purple `#c084fc`/`#7e22ce` + `sparkles`.",
+        "Nearest originals: report-writer amber `#fbbf24` + `fileText`, marketing pink `#f472b6` + `megaphone`, full-stack-developer sky `#38bdf8` + `code`, analyst violet `#a78bfa` + `chart` — separable by hue or glyph.",
+        "Concrete a11y check: c1 swatches used as `--av` avatar bg with white glyph fill fail WCAG vs white (approx 2.7:1 qa-reviewer/ui-ux-designer, 2.2:1 security-engineer, 1.8:1 devops-engineer; need 4.5:1 text / 3:1 graphical). Avatar vs light page bg `#ffffff` also near/below 3:1 for devops-engineer. Re-check on both light `#ffffff` and dark `#0f172a` themes; render glyph in c2 or add dark outline."
+      ],
+      "summarySource": "summary-section",
+      "file": "runs/2026-12-28-smoke-test/ui-ux-designer.md",
+      "raw": "# UI/UX Design Handoff — Agent Avatar Palette Smoke Test\n\n```yaml\nrun_id: 2026-12-28-smoke-test\nagent_id: ui-ux-designer\nmodel_used: opencode/nemotron-3.5-super-vl-free\nreasoning_option: high\nstatus: complete\nconfidence: high\nretry_count: 0\ninputs_read:\n  - agents/ui-ux-designer.md\n  - templates/handoff.md\n  - website/app.js\noutputs_written:\n  - runs/2026-12-28-smoke-test/ui-ux-designer.md\nqa_gate: pass\nnext_recommended_agent: none\n```\n\n### Summary\n- Read avatar palette at `website/app.js:151-162` (static `AGENT_STYLES`, keyed by agent id).\n- All 4 new pairings are visually distinct from the original 6 by hue + glyph: qa-reviewer rose `#fb7185`/`#be123c` + `checkCircle`; security-engineer amber `#f59e0b`/`#b45309` + `shield`; devops-engineer cyan `#22d3ee`/`#0e7490` + `terminal`; ui-ux-designer purple `#c084fc`/`#7e22ce` + `sparkles`.\n- Nearest originals: report-writer amber `#fbbf24` + `fileText`, marketing pink `#f472b6` + `megaphone`, full-stack-developer sky `#38bdf8` + `code`, analyst violet `#a78bfa` + `chart` — separable by hue or glyph.\n- Concrete a11y check: c1 swatches used as `--av` avatar bg with white glyph fill fail WCAG vs white (approx 2.7:1 qa-reviewer/ui-ux-designer, 2.2:1 security-engineer, 1.8:1 devops-engineer; need 4.5:1 text / 3:1 graphical). Avatar vs light page bg `#ffffff` also near/below 3:1 for devops-engineer. Re-check on both light `#ffffff` and dark `#0f172a` themes; render glyph in c2 or add dark outline.\n\n### Verified Facts vs Assumptions\n- Observed: exact hex/glyph values copied from `website/app.js:158-161`; contrast figures are computed estimates from those hexes, not measured from rendered screenshots.\n\n### Verification / Sources\n- Source: `website/app.js` lines 151-161, `AGENT_STYLES` object; no external URLs fetched.\n\n### QA Gate Self-Check\n- [ ] Every material claim traces to `website/app.js` or `templates/handoff.md`.\n- [ ] No invented stats, quotes, credentials, or local personal paths leaked (repo-relative paths only).\n- [ ] All caveats preserved; scope matches brief; zero unrelated files edited.\n\n### Open Questions / Blockers\n- Contrast ratios are computed, not screenshot-verified; `full-stack-developer` can confirm glyph fill color in rendered markup.\n"
     }
   ],
-  "teamJsonRaw": "{\n  \"schemaVersion\": \"1.2\",\n  \"teamName\": \"Six-Agent Team\",\n  \"updatedAt\": \"2026-12-28\",\n  \"description\": \"High-rigor T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with QA gates, reasoning profiles, eight templates, and ten professional playbooks.\",\n  \"paths\": {\n    \"coordinatorInstructions\": \"AGENTS.md\",\n    \"handoffTemplate\": \"templates/handoff.md\",\n    \"workflowsGuide\": \"workflows.md\",\n    \"runsDir\": \"runs\"\n  },\n  \"templates\": {\n    \"handoff\": \"templates/handoff.md\",\n    \"engineeringSpec\": \"templates/engineering-spec.md\",\n    \"prChecklist\": \"templates/pr-checklist.md\",\n    \"researchBrief\": \"templates/research-brief.md\",\n    \"campaignBrief\": \"templates/campaign-brief.md\",\n    \"qaReview\": \"templates/qa-review.md\",\n    \"incidentPostmortem\": \"templates/incident-postmortem.md\",\n    \"architectureRfc\": \"templates/architecture-rfc.md\"\n  },\n  \"qualityGates\": {\n    \"research\": \"Every material claim has a primary source URL/path, publication or access date, confidence rating, and contradiction check.\",\n    \"analysis\": \"Every figure is labeled Observed Fact, Calculated Estimate, or Assumption with explicit units, denominators, sensitivity/risks, and clear recommendation.\",\n    \"implementation\": \"Minimal scoped diff, clean lint/typecheck/test/build execution with exact exit codes, no hardcoded secrets, and templates/pr-checklist.md completed.\",\n    \"writing\": \"BLUF structure, zero fabricated quotes or stats, every claim traced to upstream artifacts, caveats preserved verbatim.\",\n    \"marketing\": \"Concrete audience-specific copy, 2-3 tested-angle variants, measurable experiment plan, and every unverified claim flagged [VERIFY].\",\n    \"personal\": \"Ordered Now/Next/Later actions with effort/dependencies, review-gated message drafts, and explicit open decisions.\",\n    \"qaReview\": \"Cross-provider reviewer assigns PASS / PASS WITH NOTES / FAIL using templates/qa-review.md with P0-P3 severity and cited evidence.\"\n  },\n  \"reasoningProfiles\": {\n    \"fast\": {\n      \"description\": \"Lowest latency and cost for triage, quick edits, and drafts.\",\n      \"overrides\": {\n        \"full-stack-developer\": { \"variant\": \"low\" },\n        \"personal-agent\": { \"variant\": \"low\" },\n        \"analyst\": { \"thought_level\": \"medium\" },\n        \"report-writer\": { \"reasoningEffort\": \"low\" },\n        \"marketing-agent\": {},\n        \"researcher\": { \"reasoningEffort\": \"low\" }\n      }\n    },\n    \"balanced\": {\n      \"description\": \"Standard everyday depth for routine multi-agent tasks.\",\n      \"overrides\": {\n        \"full-stack-developer\": { \"variant\": \"high\" },\n        \"personal-agent\": { \"variant\": \"medium\" },\n        \"analyst\": { \"thought_level\": \"high\" },\n        \"report-writer\": { \"reasoningEffort\": \"medium\" },\n        \"marketing-agent\": {},\n        \"researcher\": { \"reasoningEffort\": \"medium\" }\n      }\n    },\n    \"deep\": {\n      \"description\": \"Default high-power profile for complex engineering, research, and decisions.\",\n      \"overrides\": {\n        \"full-stack-developer\": { \"variant\": \"max\" },\n        \"personal-agent\": { \"variant\": \"high\" },\n        \"analyst\": { \"thought_level\": \"xhigh\" },\n        \"report-writer\": { \"reasoningEffort\": \"high\" },\n        \"marketing-agent\": {},\n        \"researcher\": { \"reasoningEffort\": \"high\" }\n      }\n    }\n  },\n  \"providers\": {\n    \"opencode\": {\n      \"displayName\": \"OpenCode\",\n      \"driverKind\": \"opencode\",\n      \"usedFor\": \"Open-weight / open-source agent roles\"\n    },\n    \"antigravity\": {\n      \"displayName\": \"Antigravity\",\n      \"driverKind\": \"antigravity\",\n      \"usedFor\": \"Gemini analyst role\"\n    },\n    \"codex\": {\n      \"displayName\": \"Codex\",\n      \"driverKind\": \"codex\",\n      \"usedFor\": \"Report writer and researcher roles\"\n    }\n  },\n  \"agents\": [\n    {\n      \"id\": \"full-stack-developer\",\n      \"name\": \"Full-Stack Developer\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"DeepSeek V4.1 Flash 1214 Free\",\n      \"promptFile\": \"agents/full-stack-developer.md\",\n      \"delegateRole\": \"implementation\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"worktree\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/deepseek-v4.1-flash-free\",\n        \"options\": {\n          \"variant\": \"max\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/deepseek-v4.1-flash-free\",\n        \"options\": {\n          \"variant\": \"max\"\n        }\n      },\n      \"allowedOptions\": {\n        \"variant\": [\n          \"t3:default\",\n          \"low\",\n          \"high\",\n          \"max\"\n        ]\n      },\n      \"owns\": [\n        \"Frontend UI, backend APIs, schemas, security boundaries, and integrations\",\n        \"Automated tests, typechecks, lint, and production build verification\",\n        \"Root-cause debugging, minimal refactoring, and PR-ready handoffs\"\n      ],\n      \"handoffsTo\": [\n        \"analyst\",\n        \"researcher\",\n        \"report-writer\",\n        \"marketing-agent\"\n      ],\n      \"deliverableFormat\": \"Working scoped code changes, real verification output, PR checklist, and handoff memo\"\n    },\n    {\n      \"id\": \"personal-agent\",\n      \"name\": \"Personal Agent\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"Nemotron 3.5 Super VL Free\",\n      \"promptFile\": \"agents/personal-agent.md\",\n      \"delegateRole\": \"general\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-super-vl-free\",\n        \"options\": {\n          \"variant\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-super-vl-free\",\n        \"options\": {\n          \"variant\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"variant\": [\n          \"t3:default\",\n          \"none\",\n          \"minimal\",\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\"\n        ]\n      },\n      \"owns\": [\n        \"Daily/weekly planning, triage matrices, dependency sequencing, and time budgets\",\n        \"Checklists, follow-up trackers, agendas, and review-gated message drafts\",\n        \"Turning raw notes into crisp specialist briefs for the rest of the team\"\n      ],\n      \"handoffsTo\": [\n        \"researcher\",\n        \"analyst\",\n        \"report-writer\",\n        \"full-stack-developer\",\n        \"marketing-agent\"\n      ],\n      \"deliverableFormat\": \"Prioritized Now/Next/Later execution plan, effort/dependency notes, drafts, and routing briefs\"\n    },\n    {\n      \"id\": \"analyst\",\n      \"name\": \"Analyst\",\n      \"modelClass\": \"gemini\",\n      \"modelLabel\": \"Gemini Hydrogen\",\n      \"promptFile\": \"agents/analyst.md\",\n      \"delegateRole\": \"research\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"antigravity\",\n        \"driverKind\": \"antigravity\",\n        \"model\": \"gemini-4-hydrogen\",\n        \"options\": {\n          \"thought_level\": \"xhigh\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"antigravity\",\n        \"model\": \"gemini-4-hydrogen\",\n        \"options\": {\n          \"thought_level\": \"xhigh\"\n        }\n      },\n      \"allowedOptions\": {\n        \"thought_level\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\"\n        ]\n      },\n      \"owns\": [\n        \"Quantitative and qualitative analysis with reproducible formulas and checks\",\n        \"Weighted trade-off matrices, base/upside/downside scenarios, and KPI design\",\n        \"Technical specs, edge-case matrices, risk scoring, and adversarial data audits\"\n      ],\n      \"handoffsTo\": [\n        \"report-writer\",\n        \"full-stack-developer\",\n        \"marketing-agent\",\n        \"personal-agent\"\n      ],\n      \"deliverableFormat\": \"Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict\"\n    },\n    {\n      \"id\": \"report-writer\",\n      \"name\": \"Report Writer\",\n      \"modelClass\": \"codex\",\n      \"modelLabel\": \"GPT-6.1 Terra\",\n      \"promptFile\": \"agents/report-writer.md\",\n      \"delegateRole\": \"general\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"codex\",\n        \"driverKind\": \"codex\",\n        \"model\": \"gpt-6.1-terra\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"codex\",\n        \"model\": \"gpt-6.1-terra\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"reasoningEffort\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\",\n          \"max\",\n          \"ultra\"\n        ]\n      },\n      \"owns\": [\n        \"BLUF executive summaries, decision memos, release notes, and formal reports\",\n        \"Synthesizing multi-agent evidence with strict claim-to-source traceability\",\n        \"Conflict reconciliation, caveat preservation, and audience-calibrated editing\"\n      ],\n      \"handoffsTo\": [\n        \"personal-agent\",\n        \"marketing-agent\"\n      ],\n      \"deliverableFormat\": \"Publication-ready cited report with BLUF summary, traceability matrix, and open caveats\"\n    },\n    {\n      \"id\": \"marketing-agent\",\n      \"name\": \"Marketing Agent\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"Nemotron 3.5 Lightning Free\",\n      \"promptFile\": \"agents/marketing-agent.md\",\n      \"delegateRole\": \"general\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-lightning-free\",\n        \"options\": {}\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-lightning-free\",\n        \"options\": {}\n      },\n      \"allowedOptions\": {},\n      \"owns\": [\n        \"ICP definition, positioning architecture, objection maps, and value props\",\n        \"Channel-ready landing, email, launch, social, and ad copy variants\",\n        \"SEO clusters, rollout calendars, and testable A/B hypotheses with proof audits\"\n      ],\n      \"handoffsTo\": [\n        \"full-stack-developer\",\n        \"report-writer\",\n        \"personal-agent\"\n      ],\n      \"deliverableFormat\": \"Structured campaign kit, multi-angle copy variants, experiment matrix, and [VERIFY] proof log\"\n    },\n    {\n      \"id\": \"researcher\",\n      \"name\": \"Researcher\",\n      \"modelClass\": \"codex\",\n      \"modelLabel\": \"GPT-6 Luna\",\n      \"promptFile\": \"agents/researcher.md\",\n      \"delegateRole\": \"research\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"codex\",\n        \"driverKind\": \"codex\",\n        \"model\": \"gpt-6-luna\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"codex\",\n        \"model\": \"gpt-6-luna\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"reasoningEffort\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\",\n          \"max\"\n        ]\n      },\n      \"owns\": [\n        \"Primary-source discovery, technical doc/API verification, and market scans\",\n        \"Triangulated fact-checking with counter-evidence and recency verification\",\n        \"Structured evidence packs with source tiers, line/URL citations, and gap logs\"\n      ],\n      \"handoffsTo\": [\n        \"analyst\",\n        \"report-writer\",\n        \"marketing-agent\",\n        \"full-stack-developer\"\n      ],\n      \"deliverableFormat\": \"Triangulated evidence pack with tiered source log, verbatim excerpts, and contradiction register\"\n    }\n  ],\n  \"playbooks\": [\n    {\n      \"id\": \"research-to-report\",\n      \"name\": \"Research to Executive Report\",\n      \"category\": \"Research & Strategy\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"product-launch\",\n      \"name\": \"Build and Launch a Feature or Product\",\n      \"category\": \"Product Engineering\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"campaignBrief\", \"prChecklist\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\", \"marketing-agent\"],\n        [\"full-stack-developer\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"personal-ops\",\n      \"name\": \"Personal Planning and Briefing\",\n      \"category\": \"Operations & Planning\",\n      \"defaultProfile\": \"balanced\",\n      \"recommendedTemplates\": [\"handoff\"],\n      \"stages\": [\n        [\"personal-agent\"],\n        [\"researcher\", \"analyst\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"adversarial-review\",\n      \"name\": \"Adversarial Review & Fact-Audit\",\n      \"category\": \"Quality & Governance\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\", \"analyst\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"build-verify-ship\",\n      \"name\": \"Build, Verify & Ship\",\n      \"category\": \"Software Engineering\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"engineeringSpec\", \"prChecklist\", \"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"analyst\"],\n        [\"full-stack-developer\"],\n        [\"researcher\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"incident-response\",\n      \"name\": \"Production Incident Response & Postmortem\",\n      \"category\": \"SRE & Incident Ops\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"incidentPostmortem\", \"prChecklist\", \"handoff\"],\n      \"stages\": [\n        [\"full-stack-developer\", \"researcher\"],\n        [\"analyst\"],\n        [\"report-writer\", \"personal-agent\"]\n      ]\n    },\n    {\n      \"id\": \"architecture-rfc\",\n      \"name\": \"Architecture Decision & RFC\",\n      \"category\": \"Architecture & ADR\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"architectureRfc\", \"engineeringSpec\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\"],\n        [\"full-stack-developer\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"due-diligence\",\n      \"name\": \"Vendor, Partner & Investment Due Diligence\",\n      \"category\": \"Executive & Strategy\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\"],\n        [\"personal-agent\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"gtm-growth-sprint\",\n      \"name\": \"Go-To-Market & Conversion Growth Sprint\",\n      \"category\": \"Growth & Marketing\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"campaignBrief\", \"prChecklist\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\"],\n        [\"marketing-agent\"],\n        [\"full-stack-developer\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"security-compliance-audit\",\n      \"name\": \"Security, Privacy & Compliance Readiness Audit\",\n      \"category\": \"Security & Readiness\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"qaReview\", \"prChecklist\", \"handoff\"],\n      \"stages\": [\n        [\"full-stack-developer\", \"researcher\"],\n        [\"analyst\"],\n        [\"report-writer\"]\n      ]\n    }\n  ]\n}\n",
+  "teamJsonRaw": "{\n  \"schemaVersion\": \"1.3\",\n  \"teamName\": \"Ten-Agent Team\",\n  \"updatedAt\": \"2026-12-28\",\n  \"description\": \"High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with independent QA, security, DevOps/SRE, and UI/UX specialists, eight templates, and ten professional playbooks.\",\n  \"paths\": {\n    \"coordinatorInstructions\": \"AGENTS.md\",\n    \"handoffTemplate\": \"templates/handoff.md\",\n    \"workflowsGuide\": \"workflows.md\",\n    \"runsDir\": \"runs\"\n  },\n  \"templates\": {\n    \"handoff\": \"templates/handoff.md\",\n    \"engineeringSpec\": \"templates/engineering-spec.md\",\n    \"prChecklist\": \"templates/pr-checklist.md\",\n    \"researchBrief\": \"templates/research-brief.md\",\n    \"campaignBrief\": \"templates/campaign-brief.md\",\n    \"qaReview\": \"templates/qa-review.md\",\n    \"incidentPostmortem\": \"templates/incident-postmortem.md\",\n    \"architectureRfc\": \"templates/architecture-rfc.md\"\n  },\n  \"qualityGates\": {\n    \"research\": \"Every material claim has a primary source URL/path, publication or access date, confidence rating, and contradiction check.\",\n    \"analysis\": \"Every figure is labeled Observed Fact, Calculated Estimate, or Assumption with explicit units, denominators, sensitivity/risks, and clear recommendation.\",\n    \"implementation\": \"Minimal scoped diff, clean lint/typecheck/test/build execution with exact exit codes, no hardcoded secrets, and templates/pr-checklist.md completed.\",\n    \"writing\": \"BLUF structure, zero fabricated quotes or stats, every claim traced to upstream artifacts, caveats preserved verbatim.\",\n    \"marketing\": \"Concrete audience-specific copy, 2-3 tested-angle variants, measurable experiment plan, and every unverified claim flagged [VERIFY].\",\n    \"personal\": \"Ordered Now/Next/Later actions with effort/dependencies, review-gated message drafts, and explicit open decisions.\",\n    \"qaReview\": \"Cross-provider reviewer assigns PASS / PASS WITH NOTES / FAIL using templates/qa-review.md with P0-P3 severity and cited file:line evidence.\",\n    \"security\": \"Threat/exposure check across auth, injection, headers, deps, and secrets/paths (redacted) with P0-P3 severities and legal-disclaimer caveat.\",\n    \"devops\": \"Reproducible build/deploy boundaries, only public artifacts exposed, rollback path documented, zero orphan processes, and env var names only.\",\n    \"design\": \"Coherent hierarchy, tokens, responsive states (desktop/tablet/mobile), accessibility checklist, and screenshot-backed P0-P3 visual QA.\"\n  },\n  \"reasoningProfiles\": {\n    \"fast\": {\n      \"description\": \"Lowest latency and cost for triage, quick edits, and drafts.\",\n      \"overrides\": {\n        \"full-stack-developer\": { \"variant\": \"low\" },\n        \"personal-agent\": { \"variant\": \"low\" },\n        \"analyst\": { \"thought_level\": \"medium\" },\n        \"report-writer\": { \"reasoningEffort\": \"low\" },\n        \"marketing-agent\": {},\n        \"researcher\": { \"reasoningEffort\": \"low\" },\n        \"qa-reviewer\": { \"reasoningEffort\": \"low\" },\n        \"security-engineer\": { \"thought_level\": \"low\" },\n        \"devops-engineer\": { \"variant\": \"low\" },\n        \"ui-ux-designer\": { \"variant\": \"low\" }\n      }\n    },\n    \"balanced\": {\n      \"description\": \"Standard everyday depth for routine multi-agent tasks.\",\n      \"overrides\": {\n        \"full-stack-developer\": { \"variant\": \"high\" },\n        \"personal-agent\": { \"variant\": \"medium\" },\n        \"analyst\": { \"thought_level\": \"high\" },\n        \"report-writer\": { \"reasoningEffort\": \"medium\" },\n        \"marketing-agent\": {},\n        \"researcher\": { \"reasoningEffort\": \"medium\" },\n        \"qa-reviewer\": { \"reasoningEffort\": \"medium\" },\n        \"security-engineer\": { \"thought_level\": \"medium\" },\n        \"devops-engineer\": { \"variant\": \"high\" },\n        \"ui-ux-designer\": { \"variant\": \"medium\" }\n      }\n    },\n    \"deep\": {\n      \"description\": \"Default high-power profile for complex engineering, security, QA, research, and decisions.\",\n      \"overrides\": {\n        \"full-stack-developer\": { \"variant\": \"max\" },\n        \"personal-agent\": { \"variant\": \"high\" },\n        \"analyst\": { \"thought_level\": \"xhigh\" },\n        \"report-writer\": { \"reasoningEffort\": \"high\" },\n        \"marketing-agent\": {},\n        \"researcher\": { \"reasoningEffort\": \"high\" },\n        \"qa-reviewer\": { \"reasoningEffort\": \"high\" },\n        \"security-engineer\": { \"thought_level\": \"high\" },\n        \"devops-engineer\": { \"variant\": \"max\" },\n        \"ui-ux-designer\": { \"variant\": \"high\" }\n      }\n    }\n  },\n  \"providers\": {\n    \"opencode\": {\n      \"displayName\": \"OpenCode\",\n      \"driverKind\": \"opencode\",\n      \"usedFor\": \"Open-weight / open-source implementation, ops, design, personal, and marketing roles\"\n    },\n    \"antigravity\": {\n      \"displayName\": \"Antigravity\",\n      \"driverKind\": \"antigravity\",\n      \"usedFor\": \"Gemini analyst and independent security engineer roles\"\n    },\n    \"codex\": {\n      \"displayName\": \"Codex\",\n      \"driverKind\": \"codex\",\n      \"usedFor\": \"Independent QA/code reviewer, report writer, and researcher roles\"\n    }\n  },\n  \"agents\": [\n    {\n      \"id\": \"full-stack-developer\",\n      \"name\": \"Full-Stack Developer\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"DeepSeek V4.1 Flash 1214 Free\",\n      \"promptFile\": \"agents/full-stack-developer.md\",\n      \"delegateRole\": \"implementation\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"worktree\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/deepseek-v4.1-flash-free\",\n        \"options\": {\n          \"variant\": \"max\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/deepseek-v4.1-flash-free\",\n        \"options\": {\n          \"variant\": \"max\"\n        }\n      },\n      \"allowedOptions\": {\n        \"variant\": [\n          \"t3:default\",\n          \"low\",\n          \"high\",\n          \"max\"\n        ]\n      },\n      \"owns\": [\n        \"Frontend UI, backend APIs, schemas, security boundaries, and integrations\",\n        \"Automated tests, typechecks, lint, and production build verification\",\n        \"Root-cause debugging, minimal refactoring, and PR-ready handoffs\"\n      ],\n      \"handoffsTo\": [\n        \"qa-reviewer\",\n        \"security-engineer\",\n        \"devops-engineer\",\n        \"ui-ux-designer\",\n        \"analyst\",\n        \"researcher\",\n        \"report-writer\"\n      ],\n      \"deliverableFormat\": \"Working scoped code changes, real verification output, PR checklist, and handoff memo\"\n    },\n    {\n      \"id\": \"personal-agent\",\n      \"name\": \"Personal Agent\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"Nemotron 3.5 Super VL Free\",\n      \"promptFile\": \"agents/personal-agent.md\",\n      \"delegateRole\": \"general\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-super-vl-free\",\n        \"options\": {\n          \"variant\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-super-vl-free\",\n        \"options\": {\n          \"variant\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"variant\": [\n          \"t3:default\",\n          \"none\",\n          \"minimal\",\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\"\n        ]\n      },\n      \"owns\": [\n        \"Daily/weekly planning, triage matrices, dependency sequencing, and time budgets\",\n        \"Checklists, follow-up trackers, agendas, and review-gated message drafts\",\n        \"Turning raw notes into crisp specialist briefs for the rest of the team\"\n      ],\n      \"handoffsTo\": [\n        \"researcher\",\n        \"analyst\",\n        \"report-writer\",\n        \"full-stack-developer\",\n        \"marketing-agent\",\n        \"ui-ux-designer\",\n        \"devops-engineer\"\n      ],\n      \"deliverableFormat\": \"Prioritized Now/Next/Later execution plan, effort/dependency notes, drafts, and routing briefs\"\n    },\n    {\n      \"id\": \"analyst\",\n      \"name\": \"Analyst\",\n      \"modelClass\": \"gemini\",\n      \"modelLabel\": \"Gemini Hydrogen\",\n      \"promptFile\": \"agents/analyst.md\",\n      \"delegateRole\": \"research\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"antigravity\",\n        \"driverKind\": \"antigravity\",\n        \"model\": \"gemini-4-hydrogen\",\n        \"options\": {\n          \"thought_level\": \"xhigh\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"antigravity\",\n        \"model\": \"gemini-4-hydrogen\",\n        \"options\": {\n          \"thought_level\": \"xhigh\"\n        }\n      },\n      \"allowedOptions\": {\n        \"thought_level\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\"\n        ]\n      },\n      \"owns\": [\n        \"Quantitative and qualitative analysis with reproducible formulas and checks\",\n        \"Weighted trade-off matrices, base/upside/downside scenarios, and KPI design\",\n        \"Technical specs, edge-case matrices, risk scoring, and adversarial data audits\"\n      ],\n      \"handoffsTo\": [\n        \"report-writer\",\n        \"full-stack-developer\",\n        \"marketing-agent\",\n        \"personal-agent\",\n        \"qa-reviewer\",\n        \"security-engineer\"\n      ],\n      \"deliverableFormat\": \"Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict\"\n    },\n    {\n      \"id\": \"report-writer\",\n      \"name\": \"Report Writer\",\n      \"modelClass\": \"codex\",\n      \"modelLabel\": \"GPT-6.1 Terra\",\n      \"promptFile\": \"agents/report-writer.md\",\n      \"delegateRole\": \"general\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"codex\",\n        \"driverKind\": \"codex\",\n        \"model\": \"gpt-6.1-terra\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"codex\",\n        \"model\": \"gpt-6.1-terra\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"reasoningEffort\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\",\n          \"max\",\n          \"ultra\"\n        ]\n      },\n      \"owns\": [\n        \"BLUF executive summaries, decision memos, release notes, and formal reports\",\n        \"Synthesizing multi-agent evidence with strict claim-to-source traceability\",\n        \"Conflict reconciliation, caveat preservation, and audience-calibrated editing\"\n      ],\n      \"handoffsTo\": [\n        \"personal-agent\",\n        \"marketing-agent\"\n      ],\n      \"deliverableFormat\": \"Publication-ready cited report with BLUF summary, traceability matrix, and open caveats\"\n    },\n    {\n      \"id\": \"marketing-agent\",\n      \"name\": \"Marketing Agent\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"Nemotron 3.5 Lightning Free\",\n      \"promptFile\": \"agents/marketing-agent.md\",\n      \"delegateRole\": \"general\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-lightning-free\",\n        \"options\": {}\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-lightning-free\",\n        \"options\": {}\n      },\n      \"allowedOptions\": {},\n      \"owns\": [\n        \"ICP definition, positioning architecture, objection maps, and value props\",\n        \"Channel-ready landing, email, launch, social, and ad copy variants\",\n        \"SEO clusters, rollout calendars, and testable A/B hypotheses with proof audits\"\n      ],\n      \"handoffsTo\": [\n        \"ui-ux-designer\",\n        \"full-stack-developer\",\n        \"report-writer\",\n        \"personal-agent\"\n      ],\n      \"deliverableFormat\": \"Structured campaign kit, multi-angle copy variants, experiment matrix, and [VERIFY] proof log\"\n    },\n    {\n      \"id\": \"researcher\",\n      \"name\": \"Researcher\",\n      \"modelClass\": \"codex\",\n      \"modelLabel\": \"GPT-6 Luna\",\n      \"promptFile\": \"agents/researcher.md\",\n      \"delegateRole\": \"research\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"codex\",\n        \"driverKind\": \"codex\",\n        \"model\": \"gpt-6-luna\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"codex\",\n        \"model\": \"gpt-6-luna\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"reasoningEffort\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\",\n          \"max\"\n        ]\n      },\n      \"owns\": [\n        \"Primary-source discovery, technical doc/API verification, and market scans\",\n        \"Triangulated fact-checking with counter-evidence and recency verification\",\n        \"Structured evidence packs with source tiers, line/URL citations, and gap logs\"\n      ],\n      \"handoffsTo\": [\n        \"analyst\",\n        \"security-engineer\",\n        \"report-writer\",\n        \"marketing-agent\",\n        \"full-stack-developer\",\n        \"devops-engineer\"\n      ],\n      \"deliverableFormat\": \"Triangulated evidence pack with tiered source log, verbatim excerpts, and contradiction register\"\n    },\n    {\n      \"id\": \"qa-reviewer\",\n      \"name\": \"QA & Code Reviewer\",\n      \"modelClass\": \"codex\",\n      \"modelLabel\": \"GPT-6.2 Sol\",\n      \"promptFile\": \"agents/qa-reviewer.md\",\n      \"delegateRole\": \"review\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"codex\",\n        \"driverKind\": \"codex\",\n        \"model\": \"gpt-6.2-sol\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"codex\",\n        \"model\": \"gpt-6.2-sol\",\n        \"options\": {\n          \"reasoningEffort\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"reasoningEffort\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\",\n          \"max\",\n          \"ultra\"\n        ]\n      },\n      \"owns\": [\n        \"Independent cross-provider code review and regression-risk audits\",\n        \"Verifying acceptance criteria, edge cases, error paths, and PR checklists\",\n        \"Test-coverage checks and PASS / PASS WITH NOTES / FAIL release verdicts\"\n      ],\n      \"handoffsTo\": [\n        \"full-stack-developer\",\n        \"devops-engineer\",\n        \"report-writer\"\n      ],\n      \"deliverableFormat\": \"P0-P3 review scorecard with file:line evidence, re-run checks, and ship verdict\"\n    },\n    {\n      \"id\": \"security-engineer\",\n      \"name\": \"Security & Privacy Engineer\",\n      \"modelClass\": \"gemini\",\n      \"modelLabel\": \"Gemini Helium\",\n      \"promptFile\": \"agents/security-engineer.md\",\n      \"delegateRole\": \"review\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"antigravity\",\n        \"driverKind\": \"antigravity\",\n        \"model\": \"gemini-helium\",\n        \"options\": {\n          \"thought_level\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"antigravity\",\n        \"model\": \"gemini-helium\",\n        \"options\": {\n          \"thought_level\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"thought_level\": [\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\"\n        ]\n      },\n      \"owns\": [\n        \"Independent threat modeling, OWASP/CWE reviews, and auth/boundary checks\",\n        \"Dependency, HTTP header, secrets, PII, and public-bundle exposure audits\",\n        \"Vendor security posture reviews and P0-P3 remediation plans\"\n      ],\n      \"handoffsTo\": [\n        \"full-stack-developer\",\n        \"devops-engineer\",\n        \"analyst\",\n        \"report-writer\"\n      ],\n      \"deliverableFormat\": \"Redacted security review / risk register with exploit paths, fixes, and readiness verdict\"\n    },\n    {\n      \"id\": \"devops-engineer\",\n      \"name\": \"DevOps / SRE Engineer\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"DeepSeek V4.1 Flash 1214 Free\",\n      \"promptFile\": \"agents/devops-engineer.md\",\n      \"delegateRole\": \"implementation\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"worktree\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/deepseek-v4.1-flash-free\",\n        \"options\": {\n          \"variant\": \"max\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/deepseek-v4.1-flash-free\",\n        \"options\": {\n          \"variant\": \"max\"\n        }\n      },\n      \"allowedOptions\": {\n        \"variant\": [\n          \"t3:default\",\n          \"low\",\n          \"high\",\n          \"max\"\n        ]\n      },\n      \"owns\": [\n        \"CI/CD pipelines, Vercel/container/IaC configs, and reproducible build tooling\",\n        \"Deployment hardening, cache/security headers, env contracts, and rollback paths\",\n        \"Live incident triage, observability/alerting specs, and runbooks\"\n      ],\n      \"handoffsTo\": [\n        \"security-engineer\",\n        \"qa-reviewer\",\n        \"analyst\",\n        \"report-writer\"\n      ],\n      \"deliverableFormat\": \"Infra/deploy changes or runbook with exact verification results and rollback commands\"\n    },\n    {\n      \"id\": \"ui-ux-designer\",\n      \"name\": \"UI/UX Designer & Visual QA\",\n      \"modelClass\": \"open-source\",\n      \"modelLabel\": \"Nemotron 3.5 Super VL Free\",\n      \"promptFile\": \"agents/ui-ux-designer.md\",\n      \"delegateRole\": \"design\",\n      \"defaultMode\": \"async\",\n      \"defaultIsolation\": \"shared\",\n      \"nonGitIsolation\": \"shared\",\n      \"target\": {\n        \"providerInstanceId\": \"opencode\",\n        \"driverKind\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-super-vl-free\",\n        \"options\": {\n          \"variant\": \"high\"\n        }\n      },\n      \"modelSelection\": {\n        \"instanceId\": \"opencode\",\n        \"model\": \"opencode/nemotron-3.5-super-vl-free\",\n        \"options\": {\n          \"variant\": \"high\"\n        }\n      },\n      \"allowedOptions\": {\n        \"variant\": [\n          \"t3:default\",\n          \"none\",\n          \"minimal\",\n          \"low\",\n          \"medium\",\n          \"high\",\n          \"xhigh\"\n        ]\n      },\n      \"owns\": [\n        \"Information architecture, layout flows, design tokens, and dark/light systems\",\n        \"Responsive breakpoint specs, component states, and accessibility checklists\",\n        \"Screenshot-based visual QA catching overflow, contrast, and hierarchy defects\"\n      ],\n      \"handoffsTo\": [\n        \"full-stack-developer\",\n        \"qa-reviewer\",\n        \"marketing-agent\",\n        \"report-writer\"\n      ],\n      \"deliverableFormat\": \"Token-ready UX/design spec or viewport-cited P0-P3 visual QA review\"\n    }\n  ],\n  \"playbooks\": [\n    {\n      \"id\": \"research-to-report\",\n      \"name\": \"Research to Executive Report\",\n      \"category\": \"Research & Strategy\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"product-launch\",\n      \"name\": \"Build and Launch a Feature or Product\",\n      \"category\": \"Product Engineering\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"campaignBrief\", \"prChecklist\", \"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\", \"marketing-agent\", \"ui-ux-designer\"],\n        [\"full-stack-developer\"],\n        [\"qa-reviewer\", \"security-engineer\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"personal-ops\",\n      \"name\": \"Personal Planning and Briefing\",\n      \"category\": \"Operations & Planning\",\n      \"defaultProfile\": \"balanced\",\n      \"recommendedTemplates\": [\"handoff\"],\n      \"stages\": [\n        [\"personal-agent\"],\n        [\"researcher\", \"analyst\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"adversarial-review\",\n      \"name\": \"Adversarial Review & Fact-Audit\",\n      \"category\": \"Quality & Governance\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"qa-reviewer\", \"security-engineer\", \"researcher\", \"analyst\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"build-verify-ship\",\n      \"name\": \"Build, Verify & Ship\",\n      \"category\": \"Software Engineering\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"engineeringSpec\", \"prChecklist\", \"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"analyst\", \"ui-ux-designer\"],\n        [\"full-stack-developer\"],\n        [\"qa-reviewer\", \"security-engineer\", \"devops-engineer\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"incident-response\",\n      \"name\": \"Production Incident Response & Postmortem\",\n      \"category\": \"SRE & Incident Ops\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"incidentPostmortem\", \"prChecklist\", \"handoff\"],\n      \"stages\": [\n        [\"devops-engineer\", \"full-stack-developer\", \"researcher\"],\n        [\"analyst\", \"security-engineer\"],\n        [\"report-writer\", \"personal-agent\"]\n      ]\n    },\n    {\n      \"id\": \"architecture-rfc\",\n      \"name\": \"Architecture Decision & RFC\",\n      \"category\": \"Architecture & ADR\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"architectureRfc\", \"engineeringSpec\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\", \"security-engineer\"],\n        [\"full-stack-developer\", \"devops-engineer\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"due-diligence\",\n      \"name\": \"Vendor, Partner & Investment Due Diligence\",\n      \"category\": \"Executive & Strategy\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\", \"security-engineer\"],\n        [\"analyst\"],\n        [\"personal-agent\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"gtm-growth-sprint\",\n      \"name\": \"Go-To-Market & Conversion Growth Sprint\",\n      \"category\": \"Growth & Marketing\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"researchBrief\", \"campaignBrief\", \"prChecklist\", \"qaReview\", \"handoff\"],\n      \"stages\": [\n        [\"researcher\"],\n        [\"analyst\"],\n        [\"marketing-agent\", \"ui-ux-designer\"],\n        [\"full-stack-developer\"],\n        [\"qa-reviewer\"],\n        [\"report-writer\"]\n      ]\n    },\n    {\n      \"id\": \"security-compliance-audit\",\n      \"name\": \"Security, Privacy & Compliance Readiness Audit\",\n      \"category\": \"Security & Readiness\",\n      \"defaultProfile\": \"deep\",\n      \"recommendedTemplates\": [\"qaReview\", \"prChecklist\", \"handoff\"],\n      \"stages\": [\n        [\"security-engineer\", \"researcher\"],\n        [\"analyst\", \"devops-engineer\"],\n        [\"report-writer\"]\n      ]\n    }\n  ]\n}\n",
   "teamJsonPath": "team.json",
   "handoffTemplate": "# Agent Handoff Template\n\nUse this contract at the top or end of every artifact under `runs/\u003cyyyy-mm-dd>-\u003cslug>/` so downstream agents and the coordinator can verify provenance, pass QA gates, and handle retries without re-reading chat history.\n\n## 1. Coordinator -> Agent Brief\n\n```yaml\nrun_id: YYYY-MM-DD-short-slug\nfrom_agent: coordinator # or upstream agent id\nto_agent: researcher # full-stack-developer | personal-agent | analyst | report-writer | marketing-agent | researcher\nreasoning_profile: deep # fast | balanced | deep\nobjective: One-sentence statement of the exact outcome needed\ninputs:\n  - path/or/url/to/input-1\ntemplates:\n  - templates/handoff.md\noutput_path: runs/YYYY-MM-DD-short-slug/01-output.md\nacceptance_criteria:\n  - Concrete pass/fail check 1\nconstraints:\n  - Audience, format, length, deadline, tech stack, or brand voice rules\nout_of_scope:\n  - Things this agent should NOT do\n```\n\n## 2. Agent -> Downstream Handoff\n\n```yaml\nrun_id: YYYY-MM-DD-short-slug\nagent_id: researcher\nmodel_used: providerInstanceId/model\nreasoning_option: high # exact option value used, or default\nstatus: complete # complete | partial | blocked\nconfidence: high # high | medium | low\nretry_count: 0\ninputs_read:\n  - exact/path/or/url/actually/read\noutputs_written:\n  - runs/YYYY-MM-DD-short-slug/01-output.md\nqa_gate: pass # pass | pass-with-notes | fail\nnext_recommended_agent: analyst # or none\n```\n\n### Summary\n- 3–5 crisp bullets capturing the headline outcome.\n\n### Verified Facts vs Assumptions\n- **Observed Facts:** Directly backed by cited files, URLs, or command outputs.\n- **Calculated Estimates / Assumptions:** Any derivations, judgment calls, or low-confidence items.\n\n### Verification / Sources\n- Commands run + exact exit codes and key metrics (code tasks), or source IDs/URLs + dates + tiers (research/analysis/writing).\n\n### QA Gate Self-Check\n- [ ] Every material claim traces to a real file, URL, or command output.\n- [ ] No invented stats, quotes, credentials, or local personal paths leaked.\n- [ ] All caveats, contradictions, and `[VERIFY]` flags preserved verbatim.\n- [ ] Scope matches brief; zero unrelated files edited.\n\n### Open Questions / Blockers\n- Unresolved conflicts, `[VERIFY]` flags, missing inputs, retry needs, or decisions required from the user.\n",
   "handoffTemplatePath": "templates/handoff.md",
-  "workflowsRaw": "# Multi-Agent Workflows\n\nTen production-grade playbooks for orchestrating the six agents inside T3 Code. Scaffold any run with:\n\n```powershell\npowershell -ExecutionPolicy Bypass -File .\\scripts\\new-run.ps1 -Playbook \u003cid> -Slug \u003cshort-slug> -Objective \"\u003cgoal>\"\n```\n\nEvery run writes artifacts into `runs/\u003cyyyy-mm-dd>-\u003cslug>/` and passes QA gates defined in [team.json](./team.json).\n\n## 1. Research to Executive Report\n\nBest for market scans, competitor deep dives, technical evaluations, and vendor decisions.\n\n```mermaid\nflowchart LR\n    U[\"User Brief\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-research.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-analysis.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"03-report.md\"| Out[\"Final Review\"]\n```\n\n- Enforce Tier 1/2 source citations in `01-research.md` (`templates/research-brief.md`) before starting `analyst`.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `research-to-report` workflow on `\u003ctopic>`. Target audience: `\u003caudience>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 2. Build and Launch a Feature or Product\n\nBest for shipping a new feature/MVP alongside positioning, proof-audited copy, and launch materials.\n\n```mermaid\nflowchart LR\n    U[\"User Brief\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-research.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-research.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    A -->|\"02-analysis.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    M -->|\"02-marketing.md\"| D\n    D -->|\"code + 03-dev-handoff.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-launch-summary.md\"| Out[\"Final Review\"]\n```\n\n- `analyst` and `marketing-agent` run in parallel (`mode: \"async\"`) once `researcher` passes its QA gate.\n- Run `full-stack-developer` with `isolation: \"worktree\"` inside git repos and complete `templates/pr-checklist.md`.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `product-launch` workflow for `\u003cfeature/product>` in repo `\u003cpath>`. Save handoffs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 3. Personal Planning and Briefing\n\nBest for weekly resets, trip/project planning, or turning scattered notes into an actionable schedule backed by evidence.\n\n```mermaid\nflowchart LR\n    U[\"User Notes / Goals\"] --> P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    P -->|\"01-plan-and-briefs.md\"| R[\"researcher (Codex: gpt-6-luna)\"]\n    P -->|\"01-plan-and-briefs.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"02-research.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    A -->|\"02-analysis.md\"| W\n    W -->|\"03-briefing.md\"| Out[\"Final Review\"]\n```\n\n- Defaults to the `balanced` reasoning profile for faster turnaround; pass `-Profile deep` for complex multi-month plans.\n- Dispatch `researcher` and `analyst` in parallel only for open loops flagged by `personal-agent`. Message drafts stay marked **Draft — review before sending**.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `personal-ops` workflow on these goals/notes: `\u003cnotes>`. Save outputs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 4. Adversarial Review & Fact-Audit\n\nBest for independent cross-provider QA before shipping production code, publishing marketing claims, or approving high-stakes recommendations.\n\n```mermaid\nflowchart LR\n    U[\"Draft / Diff / Claim Set\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    U --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-fact-audit.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    A -->|\"01-risk-review.md\"| W\n    W -->|\"02-qa-verdict.md\"| Out[\"PASS / Fix List\"]\n```\n\n- `researcher` and `analyst` audit in parallel using `templates/qa-review.md` (`P0`–`P3` severities, exact file/line/source citations).\n- `report-writer` reconciles findings into a single `PASS` / `PASS WITH NOTES` / `FAIL` verdict and prioritized fix list.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `adversarial-review` workflow against `\u003cfiles/diff/report>`. Save findings in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 5. Build, Verify & Ship\n\nBest for complex engineering changes requiring upfront spec rigor, tested implementation, independent doc/security checks, and clean release notes.\n\n```mermaid\nflowchart LR\n    U[\"Engineering Goal\"] --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"01-spec.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    D -->|\"code + 02-dev-handoff.md\"| R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"03-doc-security-check.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-release-notes.md\"| Out[\"PR / Release Ready\"]\n```\n\n- `analyst` writes `01-spec.md` using `templates/engineering-spec.md` (edge cases, test matrix, non-goals).\n- `full-stack-developer` implements with `isolation: \"worktree\"` (git repos) and fills `templates/pr-checklist.md`.\n- `researcher` verifies API/dependency/security docs before `report-writer` compiles release notes.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `build-verify-ship` workflow for `\u003cchange>` in repo `\u003cpath>`. Save handoffs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 6. Production Incident Response & Postmortem\n\nBest for diagnosing live outages or regressions, preparing minimal hotfix/rollback paths, reconstructing impact timelines, and producing blameless postmortems with tracked follow-ups.\n\n```mermaid\nflowchart LR\n    U[\"Incident Alert / Logs\"] --> D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    D -->|\"01-hotfix-and-rca.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-vendor-and-cve.md\"| A\n    A -->|\"02-impact-timeline.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    A -->|\"02-impact-timeline.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    W -->|\"03-postmortem.md\"| Out[\"Mitigated + Postmortem\"]\n    P -->|\"03-comms-and-actions.md\"| Out\n```\n\n- `full-stack-developer` isolates root cause and drafts a minimal hotfix/rollback while `researcher` checks upstream status pages, changelogs, and CVEs in parallel.\n- `analyst` verifies UTC timeline, blast radius, detection lag, and MTTR; `report-writer` drafts `templates/incident-postmortem.md` while `personal-agent` tracks action owners and prepares stakeholder updates (**Draft — review before sending**).\n- Never deploy hotfixes or send external incident notifications without explicit user authorization.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `incident-response` workflow for `\u003cincident/symptom>` with logs at `\u003cpath>`. Save outputs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 7. Architecture Decision & RFC\n\nBest for high-leverage technical decisions—build-vs-buy, database or cloud migrations, framework shifts, and system boundaries—requiring a formal RFC and ADR.\n\n```mermaid\nflowchart LR\n    U[\"Architecture Question\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-constraints-and-docs.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-tradeoff-matrix.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    D -->|\"03-feasibility-spike.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-rfc-adr.md\"| Out[\"Decision Record\"]\n```\n\n- `researcher` collects Tier 1 specs, hard limits, pricing, and deprecation notes; `analyst` builds a weighted trade-off/TCO matrix and failure-mode scorecard.\n- `full-stack-developer` runs a minimal feasibility spike or interface contract check before `report-writer` compiles `templates/architecture-rfc.md` with explicit alternatives rejected and rollback criteria.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `architecture-rfc` workflow to evaluate `\u003cdecision/options>` for `\u003csystem>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 8. Vendor, Partner & Investment Due Diligence\n\nBest for executive evaluations of SaaS vendors, strategic partners, acquisitions, or technical investments needing committee-ready Go / Conditional-Go / No-Go memos.\n\n```mermaid\nflowchart LR\n    U[\"Target / Evaluation Scope\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-evidence-dossier.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-scoring-and-tco.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    P -->|\"03-dd-questions.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-committee-memo.md\"| Out[\"Go / No-Go Verdict\"]\n```\n\n- `researcher` gathers Tier 1 filings, pricing, SLAs, security certifications, and counter-evidence (customer complaints, lock-in, outages).\n- `analyst` models TCO, downside/base/upside scenarios, and red-flag scores; `personal-agent` drafts the vendor questionnaire and negotiation agenda (**Draft — review before sending**); `report-writer` issues the committee memo preserving every gap and `[VERIFY]` item.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `due-diligence` workflow on `\u003cvendor/partner/target>` against budget/criteria `\u003ccriteria>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 9. Go-To-Market & Conversion Growth Sprint\n\nBest for optimizing an existing live product, landing page, or funnel through evidence-backed experiments rather than ad-hoc copy tweaks.\n\n```mermaid\nflowchart LR\n    U[\"Funnel / Growth Goal\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-market-benchmarks.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-funnel-hypotheses.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    M -->|\"03-experiment-kit.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    D -->|\"04-variant-handoff.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"05-experiment-charter.md\"| Out[\"Ready to Run\"]\n```\n\n- Distinct from `product-launch`: targets measurable lifts on an **already live** surface using ICE-prioritized funnel hypotheses from `analyst`.\n- `marketing-agent` completes `templates/campaign-brief.md` with distinct A/B variants, stop/iterate triggers, and `[VERIFY]` proof audits; `full-stack-developer` implements experiment/tracking changes behind clean flags before `report-writer` issues the charter.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `gtm-growth-sprint` workflow for `\u003clive product/funnel>` using data at `\u003cpath>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 10. Security, Privacy & Compliance Readiness Audit\n\nBest for pre-launch or periodic governance reviews covering application security hygiene, dependencies, secrets/path exposure, and applicable standards mapping.\n\n```mermaid\nflowchart LR\n    U[\"Repo / Deployment Scope\"] --> D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    D -->|\"01-code-audit.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-standards-map.md\"| A\n    A -->|\"02-risk-register.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"03-readiness-report.md\"| Out[\"Remediation Plan\"]\n```\n\n- `full-stack-developer` performs read-only code, dependency, header, auth, input-validation, and secret/path audits (no edits until approved); `researcher` maps relevant Tier 1 advisories, OWASP controls, and privacy frameworks in parallel.\n- `analyst` risk-ranks findings (`P0`–`P3`, Likelihood × Impact, remediation effort); `report-writer` delivers the prioritized remediation plan with explicit disclaimer that findings are technical readiness checks, not formal legal certification.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `security-compliance-audit` workflow on `\u003crepo/url>` targeting `\u003cstandard/region>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## Scaling Tips\n\n- **Reasoning profiles:** Every playbook declares a `defaultProfile` in [team.json](./team.json) (`deep` for 9 playbooks, `balanced` for `personal-ops`). Override per run with `-Profile fast|balanced|deep` in `scripts/new-run.ps1`.\n- **Max 2 retries:** On failure or `FAIL` verdict, send one targeted fix brief with exact evidence; escalate reasoning level on retry 2; pause and report to the user if still blocked.\n",
+  "workflowsRaw": "# Multi-Agent Workflows\n\nTen production-grade playbooks for orchestrating the ten agents inside T3 Code with cross-provider QA, security, ops, and UI/UX gates. Scaffold any run with:\n\n```powershell\npowershell -ExecutionPolicy Bypass -File .\\scripts\\new-run.ps1 -Playbook \u003cid> -Slug \u003cshort-slug> -Objective \"\u003cgoal>\"\n```\n\nEvery run writes artifacts into `runs/\u003cyyyy-mm-dd>-\u003cslug>/` and passes QA gates defined in [team.json](./team.json).\n\n## 1. Research to Executive Report\n\nBest for market scans, competitor deep dives, technical evaluations, and vendor decisions.\n\n```mermaid\nflowchart LR\n    U[\"User Brief\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-research.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-analysis.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"03-report.md\"| Out[\"Final Review\"]\n```\n\n- Enforce Tier 1/2 source citations in `01-research.md` (`templates/research-brief.md`) before starting `analyst`.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `research-to-report` workflow on `\u003ctopic>`. Target audience: `\u003caudience>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 2. Build and Launch a Feature or Product\n\nBest for shipping a new feature/MVP with UX specs, proof-audited copy, and independent QA + security sign-off.\n\n```mermaid\nflowchart LR\n    U[\"User Brief\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-research.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-research.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    R -->|\"01-research.md\"| UX[\"ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)\"]\n    A -->|\"02-spec.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    M -->|\"02-marketing.md\"| D\n    UX -->|\"02-design-spec.md\"| D\n    D -->|\"code + 03-dev-handoff.md\"| Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    D -->|\"code + 03-dev-handoff.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    Q -->|\"04-qa-review.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"04-security-review.md\"| W\n    W -->|\"05-launch-summary.md\"| Out[\"Ready to Ship\"]\n```\n\n- Stage 2 (`analyst`, `marketing-agent`, `ui-ux-designer`) and Stage 4 (`qa-reviewer`, `security-engineer`) run in parallel (`mode: \"async\"`).\n- Run `full-stack-developer` with `isolation: \"worktree\"` inside git repos and complete `templates/pr-checklist.md`.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `product-launch` workflow for `\u003cfeature/product>` in repo `\u003cpath>`. Save handoffs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 3. Personal Planning and Briefing\n\nBest for weekly resets, trip/project planning, or turning scattered notes into an actionable schedule backed by evidence.\n\n```mermaid\nflowchart LR\n    U[\"User Notes / Goals\"] --> P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    P -->|\"01-plan-and-briefs.md\"| R[\"researcher (Codex: gpt-6-luna)\"]\n    P -->|\"01-plan-and-briefs.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"02-research.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    A -->|\"02-analysis.md\"| W\n    W -->|\"03-briefing.md\"| Out[\"Final Review\"]\n```\n\n- Defaults to the `balanced` reasoning profile for faster turnaround; pass `-Profile deep` for complex multi-month plans.\n- Dispatch `researcher` and `analyst` in parallel only for open loops flagged by `personal-agent`. Message drafts stay marked **Draft — review before sending**.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `personal-ops` workflow on these goals/notes: `\u003cnotes>`. Save outputs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 4. Adversarial Review & Fact-Audit\n\nBest for independent cross-provider QA before shipping production code, publishing marketing claims, or approving high-stakes recommendations.\n\n```mermaid\nflowchart LR\n    U[\"Draft / Diff / Claim Set\"] --> Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    U --> S[\"security-engineer (Gemini: gemini-helium)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    U --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    Q -->|\"01-code-review.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"01-security-review.md\"| W\n    R -->|\"01-fact-audit.md\"| W\n    A -->|\"01-risk-review.md\"| W\n    W -->|\"02-qa-verdict.md\"| Out[\"PASS / Fix List\"]\n```\n\n- All four reviewers run in parallel using `templates/qa-review.md` (`P0`–`P3` severities, exact file/line/source citations).\n- `report-writer` reconciles findings into a single `PASS` / `PASS WITH NOTES` / `FAIL` verdict and prioritized fix list.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `adversarial-review` workflow against `\u003cfiles/diff/report>`. Save findings in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 5. Build, Verify & Ship\n\nBest for complex engineering changes requiring upfront spec and UX design, tested implementation, independent QA/security/ops sign-off, and clean release notes.\n\n```mermaid\nflowchart LR\n    U[\"Engineering Goal\"] --> A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    U --> UX[\"ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)\"]\n    A -->|\"01-spec.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    UX -->|\"01-design-spec.md\"| D\n    D -->|\"code + 02-dev-handoff.md\"| Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    D -->|\"code + 02-dev-handoff.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    D -->|\"code + 02-dev-handoff.md\"| O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    Q -->|\"03-qa-review.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"03-security-review.md\"| W\n    O -->|\"03-deploy-readiness.md\"| W\n    W -->|\"04-release-notes.md\"| Out[\"PR / Release Ready\"]\n```\n\n- `analyst` writes `01-spec.md` (`templates/engineering-spec.md`) while `ui-ux-designer` covers layouts/accessibility when UI is affected.\n- `qa-reviewer`, `security-engineer`, and `devops-engineer` verify in parallel before `report-writer` compiles release notes.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `build-verify-ship` workflow for `\u003cchange>` in repo `\u003cpath>`. Save handoffs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 6. Production Incident Response & Postmortem\n\nBest for diagnosing live outages or regressions, coordinating rollback/hotfix paths, assessing security impact, and producing blameless postmortems with tracked follow-ups.\n\n```mermaid\nflowchart LR\n    U[\"Incident Alert / Logs\"] --> O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    O -->|\"01-triage-and-rollback.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    D -->|\"01-hotfix-and-rca.md\"| A\n    R -->|\"01-vendor-and-cve.md\"| A\n    O -->|\"01-triage-and-rollback.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    R -->|\"01-vendor-and-cve.md\"| S\n    A -->|\"02-impact-timeline.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    S -->|\"02-security-impact.md\"| W\n    A -->|\"02-impact-timeline.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    W -->|\"03-postmortem.md\"| Out[\"Mitigated + Postmortem\"]\n    P -->|\"03-comms-and-actions.md\"| Out\n```\n\n- `devops-engineer`, `full-stack-developer`, and `researcher` triage in parallel; `analyst` reconstructs UTC timeline/MTTR while `security-engineer` checks breach/exposure indicators.\n- `report-writer` drafts `templates/incident-postmortem.md`; `personal-agent` drafts stakeholder updates (**Draft — review before sending**). Never deploy hotfixes or send notifications without explicit approval.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `incident-response` workflow for `\u003cincident/symptom>` with logs at `\u003cpath>`. Save outputs in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 7. Architecture Decision & RFC\n\nBest for high-leverage technical decisions—build-vs-buy, database or cloud migrations, framework shifts, and system boundaries—requiring a formal RFC and ADR.\n\n```mermaid\nflowchart LR\n    U[\"Architecture Question\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-constraints-and-docs.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-constraints-and-docs.md\"| S[\"security-engineer (Gemini: gemini-helium)\"]\n    A -->|\"02-tradeoff-matrix.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    S -->|\"02-threat-model.md\"| O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    A -->|\"02-tradeoff-matrix.md\"| O\n    D -->|\"03-feasibility-spike.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    O -->|\"03-ops-and-cost.md\"| W\n    W -->|\"04-rfc-adr.md\"| Out[\"Decision Record\"]\n```\n\n- Security threat modeling and ops/rollback feasibility happen *before* the RFC locks in `templates/architecture-rfc.md`.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `architecture-rfc` workflow to evaluate `\u003cdecision/options>` for `\u003csystem>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 8. Vendor, Partner & Investment Due Diligence\n\nBest for executive evaluations of SaaS vendors, strategic partners, acquisitions, or technical investments needing committee-ready Go / Conditional-Go / No-Go memos.\n\n```mermaid\nflowchart LR\n    U[\"Target / Evaluation Scope\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    U --> S[\"security-engineer (Gemini: gemini-helium)\"]\n    R -->|\"01-evidence-dossier.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    S -->|\"01-security-posture.md\"| A\n    A -->|\"02-scoring-and-tco.md\"| P[\"personal-agent (OpenCode: nemotron-3.5-super-vl-free)\"]\n    P -->|\"03-dd-questions.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"04-committee-memo.md\"| Out[\"Go / No-Go Verdict\"]\n```\n\n- `researcher` covers filings, pricing, SLAs, and counter-evidence while `security-engineer` evaluates data residency, certifications claimed, and integration risk in parallel.\n- `personal-agent` drafts the vendor questionnaire (**Draft — review before sending**); `report-writer` issues the committee memo with every gap preserved.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `due-diligence` workflow on `\u003cvendor/partner/target>` against budget/criteria `\u003ccriteria>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 9. Go-To-Market & Conversion Growth Sprint\n\nBest for optimizing an existing live product, landing page, or funnel through evidence-backed experiments, UX refinements, and QA-checked rollouts.\n\n```mermaid\nflowchart LR\n    U[\"Funnel / Growth Goal\"] --> R[\"researcher (Codex: gpt-6-luna)\"]\n    R -->|\"01-market-benchmarks.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    A -->|\"02-funnel-hypotheses.md\"| M[\"marketing-agent (OpenCode: nemotron-3.5-lightning-free)\"]\n    A -->|\"02-funnel-hypotheses.md\"| UX[\"ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)\"]\n    M -->|\"03-experiment-kit.md\"| D[\"full-stack-developer (OpenCode: deepseek-v4.1-flash-free)\"]\n    UX -->|\"03-ux-variants.md\"| D\n    D -->|\"04-variant-handoff.md\"| Q[\"qa-reviewer (Codex: gpt-6.2-sol)\"]\n    Q -->|\"05-qa-check.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    W -->|\"06-experiment-charter.md\"| Out[\"Ready to Run\"]\n```\n\n- Distinct from `product-launch`: targets measurable lifts on an **already live** surface using ICE-prioritized hypotheses from `analyst`.\n- `marketing-agent` completes `templates/campaign-brief.md` with `[VERIFY]` proof audits; `ui-ux-designer` specs layout/contrast/mobile variants; `qa-reviewer` verifies flagged experiments before rollout.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `gtm-growth-sprint` workflow for `\u003clive product/funnel>` using data at `\u003cpath>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## 10. Security, Privacy & Compliance Readiness Audit\n\nBest for pre-launch or periodic governance reviews covering independent application security, infra/header hardening, dependencies, and applicable standards mapping.\n\n```mermaid\nflowchart LR\n    U[\"Repo / Deployment Scope\"] --> S[\"security-engineer (Gemini: gemini-helium)\"]\n    U --> R[\"researcher (Codex: gpt-6-luna)\"]\n    S -->|\"01-appsec-audit.md\"| A[\"analyst (Gemini: gemini-4-hydrogen)\"]\n    R -->|\"01-standards-map.md\"| A\n    S -->|\"01-appsec-audit.md\"| O[\"devops-engineer (OpenCode: deepseek-v4.1-flash-free)\"]\n    A -->|\"02-risk-register.md\"| W[\"report-writer (Codex: gpt-6.1-terra)\"]\n    O -->|\"02-infra-remediation.md\"| W\n    W -->|\"03-readiness-report.md\"| Out[\"Remediation Plan\"]\n```\n\n- Zero self-auditing: `security-engineer` (`antigravity`) audits code independently while `researcher` (`codex`) maps Tier 1 advisories and privacy controls.\n- `devops-engineer` designs deploy/header/secret hardening plans; `report-writer` explicitly states results are technical readiness checks, not formal legal certification.\n- **Copy-paste trigger:**\n  > Using the team in `team.json`, run the `security-compliance-audit` workflow on `\u003crepo/url>` targeting `\u003cstandard/region>`. Save artifacts in `runs/\u003cyyyy-mm-dd>-\u003cslug>/`.\n\n## Scaling Tips\n\n- **Reasoning profiles:** Every playbook declares a `defaultProfile` in [team.json](./team.json) (`deep` for 9 playbooks, `balanced` for `personal-ops`). Override per run with `-Profile fast|balanced|deep` in `scripts/new-run.ps1`.\n- **Max 2 retries:** On failure or `FAIL` verdict, send one targeted fix brief with exact evidence; escalate reasoning level on retry 2; pause and report to the user if still blocked.\n",
   "workflowsPath": "workflows.md"
 };

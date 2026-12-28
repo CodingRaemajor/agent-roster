@@ -1,6 +1,6 @@
 # Multi-Agent Workflows
 
-Ten production-grade playbooks for orchestrating the six agents inside T3 Code. Scaffold any run with:
+Ten production-grade playbooks for orchestrating the ten agents inside T3 Code with cross-provider QA, security, ops, and UI/UX gates. Scaffold any run with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\new-run.ps1 -Playbook <id> -Slug <short-slug> -Objective "<goal>"
@@ -26,20 +26,25 @@ flowchart LR
 
 ## 2. Build and Launch a Feature or Product
 
-Best for shipping a new feature/MVP alongside positioning, proof-audited copy, and launch materials.
+Best for shipping a new feature/MVP with UX specs, proof-audited copy, and independent QA + security sign-off.
 
 ```mermaid
 flowchart LR
     U["User Brief"] --> R["researcher (Codex: gpt-6-luna)"]
     R -->|"01-research.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
     R -->|"01-research.md"| M["marketing-agent (OpenCode: nemotron-3.5-lightning-free)"]
-    A -->|"02-analysis.md"| D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
+    R -->|"01-research.md"| UX["ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)"]
+    A -->|"02-spec.md"| D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
     M -->|"02-marketing.md"| D
-    D -->|"code + 03-dev-handoff.md"| W["report-writer (Codex: gpt-6.1-terra)"]
-    W -->|"04-launch-summary.md"| Out["Final Review"]
+    UX -->|"02-design-spec.md"| D
+    D -->|"code + 03-dev-handoff.md"| Q["qa-reviewer (Codex: gpt-6.2-sol)"]
+    D -->|"code + 03-dev-handoff.md"| S["security-engineer (Gemini: gemini-helium)"]
+    Q -->|"04-qa-review.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    S -->|"04-security-review.md"| W
+    W -->|"05-launch-summary.md"| Out["Ready to Ship"]
 ```
 
-- `analyst` and `marketing-agent` run in parallel (`mode: "async"`) once `researcher` passes its QA gate.
+- Stage 2 (`analyst`, `marketing-agent`, `ui-ux-designer`) and Stage 4 (`qa-reviewer`, `security-engineer`) run in parallel (`mode: "async"`).
 - Run `full-stack-developer` with `isolation: "worktree"` inside git repos and complete `templates/pr-checklist.md`.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `product-launch` workflow for `<feature/product>` in repo `<path>`. Save handoffs in `runs/<yyyy-mm-dd>-<slug>/`.
@@ -69,56 +74,69 @@ Best for independent cross-provider QA before shipping production code, publishi
 
 ```mermaid
 flowchart LR
-    U["Draft / Diff / Claim Set"] --> R["researcher (Codex: gpt-6-luna)"]
+    U["Draft / Diff / Claim Set"] --> Q["qa-reviewer (Codex: gpt-6.2-sol)"]
+    U --> S["security-engineer (Gemini: gemini-helium)"]
+    U --> R["researcher (Codex: gpt-6-luna)"]
     U --> A["analyst (Gemini: gemini-4-hydrogen)"]
-    R -->|"01-fact-audit.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    Q -->|"01-code-review.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    S -->|"01-security-review.md"| W
+    R -->|"01-fact-audit.md"| W
     A -->|"01-risk-review.md"| W
     W -->|"02-qa-verdict.md"| Out["PASS / Fix List"]
 ```
 
-- `researcher` and `analyst` audit in parallel using `templates/qa-review.md` (`P0`–`P3` severities, exact file/line/source citations).
+- All four reviewers run in parallel using `templates/qa-review.md` (`P0`–`P3` severities, exact file/line/source citations).
 - `report-writer` reconciles findings into a single `PASS` / `PASS WITH NOTES` / `FAIL` verdict and prioritized fix list.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `adversarial-review` workflow against `<files/diff/report>`. Save findings in `runs/<yyyy-mm-dd>-<slug>/`.
 
 ## 5. Build, Verify & Ship
 
-Best for complex engineering changes requiring upfront spec rigor, tested implementation, independent doc/security checks, and clean release notes.
+Best for complex engineering changes requiring upfront spec and UX design, tested implementation, independent QA/security/ops sign-off, and clean release notes.
 
 ```mermaid
 flowchart LR
     U["Engineering Goal"] --> A["analyst (Gemini: gemini-4-hydrogen)"]
+    U --> UX["ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)"]
     A -->|"01-spec.md"| D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
-    D -->|"code + 02-dev-handoff.md"| R["researcher (Codex: gpt-6-luna)"]
-    R -->|"03-doc-security-check.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    UX -->|"01-design-spec.md"| D
+    D -->|"code + 02-dev-handoff.md"| Q["qa-reviewer (Codex: gpt-6.2-sol)"]
+    D -->|"code + 02-dev-handoff.md"| S["security-engineer (Gemini: gemini-helium)"]
+    D -->|"code + 02-dev-handoff.md"| O["devops-engineer (OpenCode: deepseek-v4.1-flash-free)"]
+    Q -->|"03-qa-review.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    S -->|"03-security-review.md"| W
+    O -->|"03-deploy-readiness.md"| W
     W -->|"04-release-notes.md"| Out["PR / Release Ready"]
 ```
 
-- `analyst` writes `01-spec.md` using `templates/engineering-spec.md` (edge cases, test matrix, non-goals).
-- `full-stack-developer` implements with `isolation: "worktree"` (git repos) and fills `templates/pr-checklist.md`.
-- `researcher` verifies API/dependency/security docs before `report-writer` compiles release notes.
+- `analyst` writes `01-spec.md` (`templates/engineering-spec.md`) while `ui-ux-designer` covers layouts/accessibility when UI is affected.
+- `qa-reviewer`, `security-engineer`, and `devops-engineer` verify in parallel before `report-writer` compiles release notes.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `build-verify-ship` workflow for `<change>` in repo `<path>`. Save handoffs in `runs/<yyyy-mm-dd>-<slug>/`.
 
 ## 6. Production Incident Response & Postmortem
 
-Best for diagnosing live outages or regressions, preparing minimal hotfix/rollback paths, reconstructing impact timelines, and producing blameless postmortems with tracked follow-ups.
+Best for diagnosing live outages or regressions, coordinating rollback/hotfix paths, assessing security impact, and producing blameless postmortems with tracked follow-ups.
 
 ```mermaid
 flowchart LR
-    U["Incident Alert / Logs"] --> D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
+    U["Incident Alert / Logs"] --> O["devops-engineer (OpenCode: deepseek-v4.1-flash-free)"]
+    U --> D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
     U --> R["researcher (Codex: gpt-6-luna)"]
-    D -->|"01-hotfix-and-rca.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
+    O -->|"01-triage-and-rollback.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
+    D -->|"01-hotfix-and-rca.md"| A
     R -->|"01-vendor-and-cve.md"| A
+    O -->|"01-triage-and-rollback.md"| S["security-engineer (Gemini: gemini-helium)"]
+    R -->|"01-vendor-and-cve.md"| S
     A -->|"02-impact-timeline.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    S -->|"02-security-impact.md"| W
     A -->|"02-impact-timeline.md"| P["personal-agent (OpenCode: nemotron-3.5-super-vl-free)"]
     W -->|"03-postmortem.md"| Out["Mitigated + Postmortem"]
     P -->|"03-comms-and-actions.md"| Out
 ```
 
-- `full-stack-developer` isolates root cause and drafts a minimal hotfix/rollback while `researcher` checks upstream status pages, changelogs, and CVEs in parallel.
-- `analyst` verifies UTC timeline, blast radius, detection lag, and MTTR; `report-writer` drafts `templates/incident-postmortem.md` while `personal-agent` tracks action owners and prepares stakeholder updates (**Draft — review before sending**).
-- Never deploy hotfixes or send external incident notifications without explicit user authorization.
+- `devops-engineer`, `full-stack-developer`, and `researcher` triage in parallel; `analyst` reconstructs UTC timeline/MTTR while `security-engineer` checks breach/exposure indicators.
+- `report-writer` drafts `templates/incident-postmortem.md`; `personal-agent` drafts stakeholder updates (**Draft — review before sending**). Never deploy hotfixes or send notifications without explicit approval.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `incident-response` workflow for `<incident/symptom>` with logs at `<path>`. Save outputs in `runs/<yyyy-mm-dd>-<slug>/`.
 
@@ -130,13 +148,16 @@ Best for high-leverage technical decisions—build-vs-buy, database or cloud mig
 flowchart LR
     U["Architecture Question"] --> R["researcher (Codex: gpt-6-luna)"]
     R -->|"01-constraints-and-docs.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
+    R -->|"01-constraints-and-docs.md"| S["security-engineer (Gemini: gemini-helium)"]
     A -->|"02-tradeoff-matrix.md"| D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
+    S -->|"02-threat-model.md"| O["devops-engineer (OpenCode: deepseek-v4.1-flash-free)"]
+    A -->|"02-tradeoff-matrix.md"| O
     D -->|"03-feasibility-spike.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    O -->|"03-ops-and-cost.md"| W
     W -->|"04-rfc-adr.md"| Out["Decision Record"]
 ```
 
-- `researcher` collects Tier 1 specs, hard limits, pricing, and deprecation notes; `analyst` builds a weighted trade-off/TCO matrix and failure-mode scorecard.
-- `full-stack-developer` runs a minimal feasibility spike or interface contract check before `report-writer` compiles `templates/architecture-rfc.md` with explicit alternatives rejected and rollback criteria.
+- Security threat modeling and ops/rollback feasibility happen *before* the RFC locks in `templates/architecture-rfc.md`.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `architecture-rfc` workflow to evaluate `<decision/options>` for `<system>`. Save artifacts in `runs/<yyyy-mm-dd>-<slug>/`.
 
@@ -147,52 +168,59 @@ Best for executive evaluations of SaaS vendors, strategic partners, acquisitions
 ```mermaid
 flowchart LR
     U["Target / Evaluation Scope"] --> R["researcher (Codex: gpt-6-luna)"]
+    U --> S["security-engineer (Gemini: gemini-helium)"]
     R -->|"01-evidence-dossier.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
+    S -->|"01-security-posture.md"| A
     A -->|"02-scoring-and-tco.md"| P["personal-agent (OpenCode: nemotron-3.5-super-vl-free)"]
     P -->|"03-dd-questions.md"| W["report-writer (Codex: gpt-6.1-terra)"]
     W -->|"04-committee-memo.md"| Out["Go / No-Go Verdict"]
 ```
 
-- `researcher` gathers Tier 1 filings, pricing, SLAs, security certifications, and counter-evidence (customer complaints, lock-in, outages).
-- `analyst` models TCO, downside/base/upside scenarios, and red-flag scores; `personal-agent` drafts the vendor questionnaire and negotiation agenda (**Draft — review before sending**); `report-writer` issues the committee memo preserving every gap and `[VERIFY]` item.
+- `researcher` covers filings, pricing, SLAs, and counter-evidence while `security-engineer` evaluates data residency, certifications claimed, and integration risk in parallel.
+- `personal-agent` drafts the vendor questionnaire (**Draft — review before sending**); `report-writer` issues the committee memo with every gap preserved.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `due-diligence` workflow on `<vendor/partner/target>` against budget/criteria `<criteria>`. Save artifacts in `runs/<yyyy-mm-dd>-<slug>/`.
 
 ## 9. Go-To-Market & Conversion Growth Sprint
 
-Best for optimizing an existing live product, landing page, or funnel through evidence-backed experiments rather than ad-hoc copy tweaks.
+Best for optimizing an existing live product, landing page, or funnel through evidence-backed experiments, UX refinements, and QA-checked rollouts.
 
 ```mermaid
 flowchart LR
     U["Funnel / Growth Goal"] --> R["researcher (Codex: gpt-6-luna)"]
     R -->|"01-market-benchmarks.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
     A -->|"02-funnel-hypotheses.md"| M["marketing-agent (OpenCode: nemotron-3.5-lightning-free)"]
+    A -->|"02-funnel-hypotheses.md"| UX["ui-ux-designer (OpenCode: nemotron-3.5-super-vl-free)"]
     M -->|"03-experiment-kit.md"| D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
-    D -->|"04-variant-handoff.md"| W["report-writer (Codex: gpt-6.1-terra)"]
-    W -->|"05-experiment-charter.md"| Out["Ready to Run"]
+    UX -->|"03-ux-variants.md"| D
+    D -->|"04-variant-handoff.md"| Q["qa-reviewer (Codex: gpt-6.2-sol)"]
+    Q -->|"05-qa-check.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    W -->|"06-experiment-charter.md"| Out["Ready to Run"]
 ```
 
-- Distinct from `product-launch`: targets measurable lifts on an **already live** surface using ICE-prioritized funnel hypotheses from `analyst`.
-- `marketing-agent` completes `templates/campaign-brief.md` with distinct A/B variants, stop/iterate triggers, and `[VERIFY]` proof audits; `full-stack-developer` implements experiment/tracking changes behind clean flags before `report-writer` issues the charter.
+- Distinct from `product-launch`: targets measurable lifts on an **already live** surface using ICE-prioritized hypotheses from `analyst`.
+- `marketing-agent` completes `templates/campaign-brief.md` with `[VERIFY]` proof audits; `ui-ux-designer` specs layout/contrast/mobile variants; `qa-reviewer` verifies flagged experiments before rollout.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `gtm-growth-sprint` workflow for `<live product/funnel>` using data at `<path>`. Save artifacts in `runs/<yyyy-mm-dd>-<slug>/`.
 
 ## 10. Security, Privacy & Compliance Readiness Audit
 
-Best for pre-launch or periodic governance reviews covering application security hygiene, dependencies, secrets/path exposure, and applicable standards mapping.
+Best for pre-launch or periodic governance reviews covering independent application security, infra/header hardening, dependencies, and applicable standards mapping.
 
 ```mermaid
 flowchart LR
-    U["Repo / Deployment Scope"] --> D["full-stack-developer (OpenCode: deepseek-v4.1-flash-free)"]
+    U["Repo / Deployment Scope"] --> S["security-engineer (Gemini: gemini-helium)"]
     U --> R["researcher (Codex: gpt-6-luna)"]
-    D -->|"01-code-audit.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
+    S -->|"01-appsec-audit.md"| A["analyst (Gemini: gemini-4-hydrogen)"]
     R -->|"01-standards-map.md"| A
+    S -->|"01-appsec-audit.md"| O["devops-engineer (OpenCode: deepseek-v4.1-flash-free)"]
     A -->|"02-risk-register.md"| W["report-writer (Codex: gpt-6.1-terra)"]
+    O -->|"02-infra-remediation.md"| W
     W -->|"03-readiness-report.md"| Out["Remediation Plan"]
 ```
 
-- `full-stack-developer` performs read-only code, dependency, header, auth, input-validation, and secret/path audits (no edits until approved); `researcher` maps relevant Tier 1 advisories, OWASP controls, and privacy frameworks in parallel.
-- `analyst` risk-ranks findings (`P0`–`P3`, Likelihood × Impact, remediation effort); `report-writer` delivers the prioritized remediation plan with explicit disclaimer that findings are technical readiness checks, not formal legal certification.
+- Zero self-auditing: `security-engineer` (`antigravity`) audits code independently while `researcher` (`codex`) maps Tier 1 advisories and privacy controls.
+- `devops-engineer` designs deploy/header/secret hardening plans; `report-writer` explicitly states results are technical readiness checks, not formal legal certification.
 - **Copy-paste trigger:**
   > Using the team in `team.json`, run the `security-compliance-audit` workflow on `<repo/url>` targeting `<standard/region>`. Save artifacts in `runs/<yyyy-mm-dd>-<slug>/`.
 

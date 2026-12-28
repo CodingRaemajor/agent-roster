@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "OpenClaw-inspired directory and control UI for a six-agent T3 Code team.",
+  "description": "OpenClaw-inspired directory and control UI for a ten-agent T3 Code team.",
   "scripts": {
     "build": "node scripts/build-dist.mjs",
     "build:data": "node website/build.mjs",

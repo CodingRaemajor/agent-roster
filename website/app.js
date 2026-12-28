@@ -154,7 +154,11 @@
     'analyst': { c1: '#a78bfa', c2: '#6366f1', glyph: 'chart' },
     'report-writer': { c1: '#fbbf24', c2: '#f97316', glyph: 'fileText' },
     'marketing-agent': { c1: '#f472b6', c2: '#e11d48', glyph: 'megaphone' },
-    'researcher': { c1: '#a3e635', c2: '#16a34a', glyph: 'search' }
+    'researcher': { c1: '#a3e635', c2: '#16a34a', glyph: 'search' },
+    'qa-reviewer': { c1: '#fb7185', c2: '#be123c', glyph: 'checkCircle' },
+    'security-engineer': { c1: '#f59e0b', c2: '#b45309', glyph: 'shield' },
+    'devops-engineer': { c1: '#22d3ee', c2: '#0e7490', glyph: 'terminal' },
+    'ui-ux-designer': { c1: '#c084fc', c2: '#7e22ce', glyph: 'sparkles' }
   };
   var FALLBACK_STYLE = { c1: '#94a3b8', c2: '#475569', glyph: 'bot' };
 

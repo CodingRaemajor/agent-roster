@@ -1,8 +1,8 @@
 {
   "brandName": "AgentRoster",
-  "heroEyebrow": "Six-Agent Team Directory",
+  "heroEyebrow": "Ten-Agent Team Directory",
   "heroTitle": "Agent Directory & Control UI",
-  "heroSubtitle": "Six specialized agents across OpenCode, Antigravity (Gemini), and Codex—searchable directory, live config snippets, playbooks, and verified smoke-test outputs.",
+  "heroSubtitle": "Ten specialized agents across OpenCode, Antigravity (Gemini), and Codex—searchable directory, live config snippets, ten playbooks, and independent QA, security, ops, and UI/UX gates.",
   "searchPlaceholder": "Search agents, models, providers, or responsibilities...",
   "agents": {
     "full-stack-developer": {
@@ -46,6 +46,34 @@
       "description": "Gathers primary-source evidence, market scans, and fact-checked citations for team decision-making.",
       "whenToInvoke": "Invoke when you need primary-source research, fact-checking, or market and competitive scans.",
       "category": "Research & Knowledge"
+    },
+    "qa-reviewer": {
+      "handle": "@team/qa-reviewer",
+      "tagline": "Independent code review and release verdicts",
+      "description": "Audits diffs, tests, and acceptance criteria on a separate provider to catch real bugs, regressions, and unverified claims before shipping.",
+      "whenToInvoke": "Invoke when code, PRs, or release artifacts need an independent P0–P3 review and PASS/FAIL verdict.",
+      "category": "Quality & Testing"
+    },
+    "security-engineer": {
+      "handle": "@team/security-engineer",
+      "tagline": "Threat modeling, AppSec, and privacy audits",
+      "description": "Reviews auth, OWASP/CWE risks, headers, dependencies, public bundles, and secret/path hygiene independently from code authors.",
+      "whenToInvoke": "Invoke before launch, during incidents, or for vendor and compliance-readiness security reviews.",
+      "category": "Security & Privacy"
+    },
+    "devops-engineer": {
+      "handle": "@team/devops-engineer",
+      "tagline": "CI/CD, deploy hardening, and SRE triage",
+      "description": "Owns build pipelines, deploy configs, security/cache headers, rollback procedures, observability specs, and outage triage.",
+      "whenToInvoke": "Invoke for Vercel/Docker/CI work, deployment hardening, runbooks, or production incident response.",
+      "category": "DevOps & SRE"
+    },
+    "ui-ux-designer": {
+      "handle": "@team/ui-ux-designer",
+      "tagline": "Design systems, accessibility, and visual QA",
+      "description": "Turns product goals into responsive layout/token specs and audits desktop/mobile screenshots for overflow, contrast, and hierarchy.",
+      "whenToInvoke": "Invoke before building UI or after rendering screenshots to verify visual polish and accessibility.",
+      "category": "Design & UX"
     }
   }
 }
