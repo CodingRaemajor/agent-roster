@@ -206,6 +206,7 @@
     tab: 'overview',
     payloadMode: 'delegate_task', // delegate_task | t3_thread_launch
     smokeView: 'rendered',     // rendered | raw
+    configGuide: 't3code',     // t3code | vscode | opencode | codex | gemini | other
     optionOverrides: {},       // { agentId: { optionKey: value } } — preview only
     officeSelectedId: 'full-stack-developer',
     officeRoomFilter: 'all',
@@ -700,6 +701,8 @@
         return { text: DATA.workflowsRaw, label: DATA.workflowsPath };
       case 'cmd':
         return DATA.meta.cli && DATA.meta.cli[id] ? { text: DATA.meta.cli[id], label: 'command: ' + DATA.meta.cli[id] } : null;
+      case 'guide':
+        return GUIDE_COPY[id] ? { text: GUIDE_COPY[id].text, label: GUIDE_COPY[id].label } : null;
       default:
         return null;
     }
@@ -1125,6 +1128,194 @@
       '</div>';
   }
 
+  var GUIDE_COPY = {
+    'clone': {
+      label: 'git clone command',
+      text: 'git clone https://github.com/CodingRaemajor/agent-roster.git\ncd agent-roster'
+    },
+    'vscode-open': {
+      label: 'VS Code open command',
+      text: 'git clone https://github.com/CodingRaemajor/agent-roster.git\ncd agent-roster\ncode .'
+    },
+    'new-run-list': {
+      label: 'new-run.ps1 -List command',
+      text: 'powershell -ExecutionPolicy Bypass -File .\\scripts\\new-run.ps1 -List'
+    },
+    'new-run': {
+      label: 'new-run.ps1 command',
+      text: 'powershell -ExecutionPolicy Bypass -File .\\scripts\\new-run.ps1 -Playbook build-verify-ship -Slug my-feature -Objective "Build, review, and ship <feature>"'
+    },
+    't3-verify': {
+      label: 'T3 Code verification prompt',
+      text: 'Call orchestrator_capabilities and confirm all 10 models in team.json are available.'
+    },
+    't3-playbook': {
+      label: 'T3 Code playbook prompt',
+      text: 'Using the team in team.json, run the research-to-report playbook from workflows.md on <topic>. Save artifacts in runs/<yyyy-mm-dd>-<slug>/.'
+    },
+    't3-threads': {
+      label: 'T3 Code 10-thread prompt',
+      text: 'Launch 10 idle top-level threads from team.json using each agent\'s modelSelection.'
+    },
+    'reuse-copy': {
+      label: 'reuse-in-repo PowerShell copy',
+      text: 'Copy-Item AGENTS.md, team.json, workflows.md -Destination <target-repo>\nCopy-Item agents, templates, scripts -Destination <target-repo> -Recurse'
+    },
+    'vscode-prompt': {
+      label: 'VS Code role prompt',
+      text: 'Follow agents/analyst.md and templates/handoff.md. Analyze <file-or-data> and write the result to runs/<yyyy-mm-dd>-<slug>/02-analysis.md.'
+    },
+    'cli-opencode': {
+      label: 'OpenCode starter command',
+      text: 'cd agent-roster\nopencode'
+    },
+    'cli-opencode-prompt': {
+      label: 'OpenCode role prompt',
+      text: 'Read AGENTS.md, agents/full-stack-developer.md, and templates/pr-checklist.md. Implement <task>, verify with real tests/exit codes, and write your handoff using templates/handoff.md.'
+    },
+    'cli-codex': {
+      label: 'Codex starter command',
+      text: 'cd agent-roster\ncodex'
+    },
+    'cli-codex-prompt': {
+      label: 'Codex QA review prompt',
+      text: 'Read AGENTS.md, agents/qa-reviewer.md, and templates/qa-review.md. Independently review <diff-or-files> and emit P0-P3 findings with file:line citations plus PASS/FAIL verdict.'
+    },
+    'cli-gemini-prompt': {
+      label: 'Gemini / Antigravity prompt',
+      text: 'Read AGENTS.md, agents/security-engineer.md, and templates/qa-review.md. Audit <files-or-config> for headers, auth, injection, and secret/path exposure (redacted).'
+    },
+    'cli-claude': {
+      label: 'Claude Code starter command',
+      text: 'cd agent-roster\nclaude'
+    },
+    'cli-universal': {
+      label: 'universal agent prompt',
+      text: 'Read AGENTS.md, agents/<agent-id>.md, and templates/handoff.md. Task: <goal>. Inputs: <paths>. Write output to runs/<yyyy-mm-dd>-<slug>/<stage>-<agent-id>.md. Do not spawn nested subagents.'
+    },
+    'npm-all': {
+      label: 'npm build, check & validate',
+      text: 'npm run build\nnpm run check\nnpm run validate'
+    }
+  };
+
+  var SETUP_GUIDES = [
+    {
+      id: 't3code',
+      label: 'T3 Code',
+      badge: 'Recommended',
+      title: 'Add to T3 Code (live cross-provider orchestration)',
+      intro: 'Runs all 10 agents across OpenCode, Antigravity (Gemini), and Codex with automated handoffs, parallel async fan-out, and git worktree isolation.',
+      steps: [
+        { title: 'Clone the repository', body: 'Clone the repo locally, then open T3 Code and register the folder as a project (or ask your T3 agent to clone and register it).', copyKey: 'clone' },
+        { title: 'Enable the three providers', body: 'In T3 Code settings, verify opencode, antigravity, and codex are enabled and signed in. Note: if a free-tier OpenCode model hits its usage limit, update that role in team.json rather than letting it fail silently.' },
+        { title: 'Verify live models before the first run', body: 'Start a thread in the project and confirm every model ID and option in team.json matches your live T3 provider catalog.', copyKey: 't3-verify' },
+        { title: 'Run a single specialist or full playbook', body: 'AGENTS.md loads automatically in T3 Code, so you can immediately trigger any of the 10 playbooks or a single role.', copyKey: 't3-playbook' },
+        { title: 'Reuse in any existing repository (optional)', body: 'Copy the config, role prompts, templates, workflows, and validator into another project repo, then run npm run validate (or validate-team.ps1).', copyKey: 'reuse-copy' },
+        { title: 'Launch 10 dedicated threads (optional)', body: 'Prefer one persistent chat thread per resident? Ask explicitly so T3 uses each agent\'s modelSelection with t3_thread_launch.', copyKey: 't3-threads' }
+      ]
+    },
+    {
+      id: 'vscode',
+      label: 'VS Code',
+      badge: 'Editor + Extensions',
+      title: 'Use in VS Code (Copilot Chat, extensions & Simple Browser)',
+      intro: 'Browse prompts, attach specialists as chat context, chain multi-agent stages through runs/, and preview Agent HQ directly inside VS Code.',
+      steps: [
+        { title: 'Clone and open the workspace', body: 'Open the repo in VS Code so AGENTS.md is available at the root for compatible coding assistants.', copyKey: 'vscode-open' },
+        { title: 'Attach a specialist prompt in chat', body: 'Reference agents/<id>.md and templates/handoff.md inside Copilot Chat, Codex, OpenCode, or another VS Code agent extension.', copyKey: 'vscode-prompt' },
+        { title: 'Chain multi-agent runs through runs/', body: 'Scaffold a shared folder with scripts/new-run.ps1 so each extension/chat reads the previous stage\'s Markdown file directly.', copyKey: 'new-run' },
+        { title: 'Preview Agent HQ in Simple Browser', body: 'Run npm start in the integrated terminal (Ctrl+`), then press Ctrl+Shift+P -> Simple Browser: Show and open http://127.0.0.1:4173 to inspect roles and copy JSON payloads.' },
+        { title: 'Rebuild and validate after edits', body: 'Whenever you change team.json, agents/*.md, workflows.md, or copy.json, rebuild dist/ and verify before pushing.', copyKey: 'npm-all' }
+      ]
+    },
+    {
+      id: 'opencode',
+      label: 'OpenCode CLI',
+      badge: 'Sam · Dev · Maya · Juno · Zoe',
+      title: 'Run with OpenCode CLI (open-source models)',
+      intro: 'Best for the five open-weight roles (Full-Stack Developer, DevOps / SRE, Personal Agent, UI/UX Designer, and Marketing Agent).',
+      steps: [
+        { title: 'Launch inside the repo root', body: 'Make sure OpenCode CLI is installed and configured, then launch it in the cloned folder so it picks up AGENTS.md.', copyKey: 'cli-opencode' },
+        { title: 'Assign a role prompt + template', body: 'Direct OpenCode to read the exact role file and complete the matching checklist + handoff contract.', copyKey: 'cli-opencode-prompt' },
+        { title: 'Watch free-tier limits', body: 'If a free model (e.g., opencode/deepseek-v4.1-flash-free) hits a quota limit, switch the active model inside OpenCode or update target.model in team.json and re-run npm run validate.' }
+      ]
+    },
+    {
+      id: 'codex',
+      label: 'Codex CLI',
+      badge: 'Milo · Nora · Eli',
+      title: 'Run with Codex CLI (QA, Reports & Research)',
+      intro: 'Best for independent cross-provider code review (Milo), BLUF synthesis memos (Nora), and primary-source research (Eli).',
+      steps: [
+        { title: 'Launch inside the repo root', body: 'Ensure Codex CLI is installed and authenticated, then start it inside agent-roster.', copyKey: 'cli-codex' },
+        { title: 'Use it as your independent reviewer', body: 'Pair Codex with code written in OpenCode/VS Code so a different model family audits diffs, tests, and claims with P0-P3 findings.', copyKey: 'cli-codex-prompt' },
+        { title: 'Pass shared files via runs/', body: 'Point Codex at the exact artifact paths in runs/<yyyy-mm-dd>-<slug>/ produced by earlier stages so numbers and citations stay intact.' }
+      ]
+    },
+    {
+      id: 'gemini',
+      label: 'Gemini / Antigravity',
+      badge: 'Kai · Rhea',
+      title: 'Use with Gemini CLI & Antigravity (Analysis & Security)',
+      intro: 'Best for high-depth analysis/trade-off matrices (Kai) and independent threat/header/privacy audits (Rhea).',
+      steps: [
+        { title: 'Open the repo in Antigravity or Gemini CLI', body: 'Open the agent-roster directory directly so AGENTS.md, team.json, agents/, and templates/ are immediately readable.' },
+        { title: 'Run security or analysis gates', body: 'Have Rhea audit vercel.json, headers, dependencies, and dist/ exposure—or have Kai build weighted specs and scenario models.', copyKey: 'cli-gemini-prompt' },
+        { title: 'Note on live T3 model IDs', body: 'In T3 Code, Kai runs gemini-4-hydrogen (xhigh) and Rhea runs gemini-helium (high). Confirm available names with your CLI/provider if running standalone.' }
+      ]
+    },
+    {
+      id: 'other',
+      label: 'Claude & Other CLIs',
+      badge: 'Provider-Agnostic',
+      title: 'Use with Claude Code CLI or any Markdown-friendly CLI',
+      intro: 'Every role prompt, template, and playbook is plain Markdown + JSON — zero vendor lock-in. Works with Claude Code, Aider, Cursor, Pi, Kiro, or local Ollama wrappers.',
+      steps: [
+        { title: 'Launch Claude Code CLI in the repo', body: 'Note: claudeAgent is currently disabled in this T3 Code setup, but standalone Claude Code CLI can read AGENTS.md and all role files directly.', copyKey: 'cli-claude' },
+        { title: 'Scaffold a shared playbook run first', body: 'Use scripts/new-run.ps1 to generate 00-brief.md and run.json so any mix of CLIs shares the exact stage plan.', copyKey: 'new-run' },
+        { title: 'Paste the universal role wrapper into any CLI', body: 'Replace <agent-id>, <goal>, <paths>, and <stage> — every CLI writes into the same runs/ folder and completes templates/handoff.md section 2.', copyKey: 'cli-universal' }
+      ]
+    }
+  ];
+
+  function renderSetupGuidesHtml() {
+    var activeId = state.configGuide || 't3code';
+    var active = SETUP_GUIDES.find(function (g) { return g.id === activeId; }) || SETUP_GUIDES[0];
+    var tabs = SETUP_GUIDES.map(function (g) {
+      var sel = g.id === active.id;
+      return '<button type="button" class="guide-tab' + (sel ? ' is-active' : '') + '" role="tab" aria-selected="' + sel + '" data-action="config-guide" data-guide="' + esc(g.id) + '">' +
+        '<span>' + esc(g.label) + '</span>' +
+      '</button>';
+    }).join('');
+    var stepsHtml = active.steps.map(function (s, idx) {
+      var snippet = s.copyKey && GUIDE_COPY[s.copyKey]
+        ? '<div class="guide-snippet"><code>' + esc(GUIDE_COPY[s.copyKey].text) + '</code>' + copyButton('guide:' + s.copyKey, 'Copy', 'copy') + '</div>'
+        : '';
+      return '<li class="guide-step">' +
+        '<span class="guide-step-num" aria-hidden="true">' + (idx + 1) + '</span>' +
+        '<div class="guide-step-body">' +
+          '<div class="guide-step-title">' + esc(s.title) + '</div>' +
+          '<p class="guide-step-text">' + esc(s.body) + '</p>' +
+          snippet +
+        '</div>' +
+      '</li>';
+    }).join('');
+    return '<section class="guide-panel" aria-label="Setup guides for T3 Code, VS Code, and CLIs">' +
+      '<div class="guide-tabs" role="tablist" aria-label="Select platform or CLI">' + tabs + '</div>' +
+      '<div class="guide-content" role="tabpanel">' +
+        '<div class="guide-head">' +
+          '<div>' +
+            '<h3 class="guide-title">' + esc(active.title) + '</h3>' +
+            '<p class="guide-intro">' + esc(active.intro) + '</p>' +
+          '</div>' +
+          '<span class="guide-badge">' + esc(active.badge) + '</span>' +
+        '</div>' +
+        '<ol class="guide-steps">' + stepsHtml + '</ol>' +
+      '</div>' +
+    '</section>';
+  }
+
   function renderConfigView() {
     var root = $('#view-config');
     if (!root) return;
@@ -1147,6 +1338,11 @@
         key: 'cmd:serve', icon: 'terminal', title: 'Serve locally',
         desc: 'Starts the zero-dependency static server for website/ on http://127.0.0.1:4173. Override the port with the PORT environment variable.',
         cmd: cli.serve || 'node website/serve.mjs', hint: 'Or open website/index.html directly via file://'
+      },
+      {
+        key: 'guide:new-run-list', icon: 'play', title: 'Scaffold a playbook run',
+        desc: 'Creates runs/<yyyy-mm-dd>-<slug>/ with 00-brief.md and run.json using the playbook\'s defaultProfile.',
+        cmd: 'powershell -ExecutionPolicy Bypass -File .\\scripts\\new-run.ps1 -List', hint: 'Use -Playbook <id> -Slug <name> -Objective "<goal>"'
       }
     ];
     var cmdCards = cmds.map(function (c) {
@@ -1163,9 +1359,14 @@
     root.innerHTML =
       '<div class="section-head"><div>' +
         '<h2>Config &amp; CLI</h2>' +
-        '<p>Everything on this site is generated from files in the workspace — nothing is fetched or hand-typed. Validate the roster, rebuild <code>website/data.js</code>, or serve the folder locally with the commands below. This page also works offline by opening <code>website/index.html</code> directly.</p>' +
+        '<p>Everything on this site is generated from files in the workspace — nothing is fetched or hand-typed. Set up the team in T3 Code, VS Code, or any agent CLI below, validate the roster, rebuild <code>dist/</code>, or serve locally.</p>' +
       '</div></div>' +
       '<div class="cmd-grid">' + cmdCards + '</div>' +
+      '<div class="section-head" style="padding-top:30px"><div>' +
+        '<h2 style="font-size:1.35rem">Setup Guides — T3 Code, VS Code &amp; CLIs</h2>' +
+        '<p>Step-by-step instructions and copy-ready prompts to run this ' + DATA.agents.length + '-agent team across T3 Code, VS Code, OpenCode CLI, Codex CLI, Gemini / Antigravity, Claude Code CLI, and other terminal agents.</p>' +
+      '</div></div>' +
+      renderSetupGuidesHtml() +
       '<div class="section-head" style="padding-top:30px"><div>' +
         '<h2 style="font-size:1.35rem">Providers</h2>' +
         '<p>Provider registry from <code>team.json</code> — each provider card lists the agents whose <code>target.providerInstanceId</code> points to it.</p>' +
@@ -3533,6 +3734,14 @@
         break;
       case 'copy':
         handleCopy(target);
+        break;
+      case 'config-guide':
+        if (target.dataset.guide) {
+          state.configGuide = target.dataset.guide;
+          renderConfigView();
+          var gbtn = $('#view-config .guide-tab[data-guide="' + target.dataset.guide + '"]');
+          if (gbtn) gbtn.focus({ preventScroll: true });
+        }
         break;
       default:
         break;

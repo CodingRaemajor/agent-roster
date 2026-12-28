@@ -1930,7 +1930,7 @@ button.mini-node:hover { background: var(--surface-2); color: var(--text); borde
   color: var(--text-2); font-size: 14px; line-height: 1.65; max-width: 780px; margin-top: 6px;
 }
 
-.cmd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
+.cmd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 22px; }
 .cmd-card {
   display: flex;
   flex-direction: column;
@@ -2084,7 +2084,7 @@ button.mini-node:hover { background: var(--surface-2); color: var(--text); borde
 
 @media (max-width: 1180px) {
   .split-layout { grid-template-columns: 262px minmax(0, 1fr); }
-  .cmd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cmd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1020px) {
@@ -3375,4 +3375,191 @@ body.is-office main {
   .office-detail-actions .btn {
     flex: 1 1 auto;
   }
+}
+
+/* ==========================================================================
+   Config & CLI — Platform & CLI Setup Guides
+   ========================================================================== */
+
+.guide-panel {
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.guide-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, var(--surface-2));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.guide-tabs::-webkit-scrollbar { display: none; }
+
+.guide-tab {
+  flex: 0 0 auto;
+  appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.guide-tab:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.guide-tab.is-active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.guide-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.guide-content {
+  padding: 18px 20px 22px;
+}
+
+.guide-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.guide-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.guide-intro {
+  margin: 4px 0 0;
+  max-width: 72ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.guide-badge {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  white-space: nowrap;
+}
+
+.guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.guide-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+}
+
+.guide-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.guide-step-body {
+  min-width: 0;
+}
+
+.guide-step-title {
+  font-size: 13.5px;
+  font-weight: 680;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+
+.guide-step-text {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.guide-snippet {
+  margin-top: 9px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--code-bg, rgba(7, 11, 17, 0.72));
+}
+
+:root[data-theme="light"] .guide-snippet {
+  background: #f1f5f9;
+}
+
+.guide-snippet code {
+  min-width: 0;
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11.8px;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.guide-snippet .copy-btn,
+.guide-snippet .btn {
+  flex: none;
+}
+
+@media (max-width: 600px) {
+  .guide-content { padding: 14px 12px 16px; }
+  .guide-step { grid-template-columns: 24px minmax(0, 1fr); gap: 9px; padding: 11px; }
+  .guide-step-num { width: 24px; height: 24px; font-size: 11px; }
+  .guide-snippet { flex-direction: column; align-items: stretch; }
 }
