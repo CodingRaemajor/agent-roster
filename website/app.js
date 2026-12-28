@@ -238,6 +238,13 @@
     return (agent && agent.characterName) ? agent.characterName : (agent ? agent.name : '');
   }
 
+  function hasDistinctCharName(agent) {
+    if (!agent) return false;
+    var cn = String(agent.characterName || '').trim();
+    var role = String(agent.name || '').trim();
+    return Boolean(cn && cn !== role);
+  }
+
   function agentHaystack(agent) {
     var parts = [
       agent.name, agent.characterName, agent.officeActivity, agent.id, agent.handle, agent.category, agent.tagline,
@@ -809,11 +816,16 @@
     var smoke = agent.smoke || {};
     var tone = smokeTone(smoke);
     var optChips = optionChipsHtml(agent);
-    return '<article class="agent-card" data-action="inspect-card" data-agent="' + esc(agent.id) + '" style="--agent:' + st.c1 + ';--i:' + index + '" aria-label="' + esc(charName(agent) + ' — ' + agent.name) + ' — open inspector">' +
+    var distinctName = hasDistinctCharName(agent);
+    var cardLabel = distinctName ? charName(agent) + ' — ' + agent.name : agent.name;
+    var cardHeading = distinctName
+      ? markText(charName(agent), tokens) + '<span class="card-role-sep">·</span>' + markText(agent.name, tokens)
+      : markText(agent.name, tokens);
+    return '<article class="agent-card" data-action="inspect-card" data-agent="' + esc(agent.id) + '" style="--agent:' + st.c1 + ';--i:' + index + '" aria-label="' + esc(cardLabel) + ' — open inspector">' +
       '<div class="card-top">' + avatarHtml(agent, 'avatar-lg') +
         '<div class="card-id">' +
           '<div class="card-category">' + esc(agent.category) + '</div>' +
-          '<h3 class="card-name">' + markText(charName(agent), tokens) + '<span class="card-role-sep">·</span>' + markText(agent.name, tokens) + '</h3>' +
+          '<h3 class="card-name">' + cardHeading + '</h3>' +
           '<div class="card-handle">' + esc(agent.handle) + '</div>' +
         '</div>' +
         '<span class="status-pill ' + tone + ' card-status" title="Smoke test: ' + esc(smoke.status || 'not run') + (smoke.date ? ' · ' + esc(smoke.date) : '') + '">' +
@@ -849,9 +861,12 @@
       var st = agentStyle(a.id);
       var tone = smokeTone(a.smoke);
       var selected = a.id === state.selectedAgentId;
+      var railLabel = hasDistinctCharName(a)
+        ? '<span class="rail-char-name">' + esc(charName(a)) + '</span> · ' + esc(a.name)
+        : esc(a.name);
       return '<button type="button" class="rail-item" role="option" aria-selected="' + selected + '" data-action="rail-select" data-agent="' + esc(a.id) + '" style="--agent:' + st.c1 + '">' +
         avatarHtml(a, 'avatar-sm') +
-        '<span class="rail-info"><span class="rail-name"><span class="rail-char-name">' + esc(charName(a)) + '</span> · ' + esc(a.name) + '</span><span class="rail-meta">' + esc(a.provider.id) + ' · ' + esc(a.modelClassLabel) + '</span></span>' +
+        '<span class="rail-info"><span class="rail-name">' + railLabel + '</span><span class="rail-meta">' + esc(a.provider.id) + ' · ' + esc(a.modelClassLabel) + '</span></span>' +
         '<span class="status-dot ' + tone + '" title="Smoke test: ' + esc(a.smoke.statusLabel || 'UNKNOWN') + '"></span>' +
         '</button>';
     }).join('');
@@ -979,10 +994,13 @@
     if (!agent) return '';
     var st = agentStyle(agent.id);
     var tone = smokeTone(agent.smoke);
+    var nodeLabel = hasDistinctCharName(agent)
+      ? '<span class="node-char-name">' + esc(charName(agent)) + '</span> · ' + esc(agent.name)
+      : esc(agent.name);
     return '<button type="button" class="stage-node" data-action="open-playbook-agent" data-agent="' + esc(agent.id) + '" style="--agent:' + st.c1 + '" title="Open ' + esc(agent.name) + ' in Inspector">' +
       avatarHtml(agent) +
       '<span class="node-info">' +
-        '<span class="node-name"><span class="node-char-name">' + esc(charName(agent)) + '</span> · ' + esc(agent.name) + '</span>' +
+        '<span class="node-name">' + nodeLabel + '</span>' +
         '<span class="node-handle">' + esc(agent.handle) + '</span>' +
         '<span class="node-model">' + esc(agent.modelClassLabel) + ' · ' + esc(agent.target.model) + '</span>' +
       '</span>' +
@@ -1551,7 +1569,7 @@
         '<div class="ins-head-main">' +
           avatarHtml(agent, 'avatar-xl') +
           '<div class="ins-title-wrap">' +
-            '<div class="ins-title-row"><h2 class="ins-name" id="inspector-title">' + esc(agent.name) + '</h2><span class="ins-char-badge">' + esc(charName(agent)) + '</span></div>' +
+            '<div class="ins-title-row"><h2 class="ins-name" id="inspector-title">' + esc(agent.name) + '</h2>' + (hasDistinctCharName(agent) ? '<span class="ins-char-badge">' + esc(charName(agent)) + '</span>' : '') + '</div>' +
             '<div class="ins-handle">' + esc(agent.handle) + ' · ' + esc(agent.category) + '</div>' +
             '<div class="ins-badges">' +
               '<span class="class-badge ' + esc(agent.modelClass) + '">' + esc(agent.modelClassLabel) + '</span>' +
@@ -1946,7 +1964,7 @@
         '</span>' +
         '<span class="office-roster-text">' +
           '<span class="office-roster-role">' + esc(a.name) + '</span>' +
-          '<span class="office-roster-name">' + esc(charName(a)) + ' · ' + esc(a.provider.id) + '</span>' +
+          '<span class="office-roster-name">' + esc(hasDistinctCharName(a) ? charName(a) + ' · ' + a.provider.id : a.provider.id) + '</span>' +
         '</span>' +
         '<span class="office-roster-state ' + stateCls + '">' + esc(stateLabel) + '</span>' +
       '</button>';
@@ -1966,7 +1984,10 @@
         (isDim ? ' is-sim-dim' : '');
       var style = '--dx:' + pos.x + '%;--dy:' + pos.y + '%;--dscale:' + pos.scale + ';--dz:' + pos.z +
         ';--agent:' + st.c1 + ';--delay:' + pos.delay + ';--blink-delay:' + pos.blink;
-      return '<button type="button" class="' + cls + '" data-action="office-select" data-agent="' + esc(a.id) + '" style="' + style + '" aria-label="' + esc(charName(a) + ' — ' + a.name + ' (' + a.provider.id + ')') + '" title="' + esc(charName(a) + ' · ' + a.name + ' — ' + a.officeActivity) + '">' +
+      var distinctDeskName = hasDistinctCharName(a);
+      var deskAria = (distinctDeskName ? charName(a) + ' — ' + a.name : a.name) + ' (' + a.provider.id + ')';
+      var deskTitle = (distinctDeskName ? charName(a) + ' · ' + a.name : a.name) + (a.officeActivity ? ' — ' + a.officeActivity : '');
+      return '<button type="button" class="' + cls + '" data-action="office-select" data-agent="' + esc(a.id) + '" style="' + style + '" aria-label="' + esc(deskAria) + '" title="' + esc(deskTitle) + '">' +
         '<span class="desk-floor-ring" aria-hidden="true"></span>' +
         '<span class="desk-shadow" aria-hidden="true"></span>' +
         bubbleHtml(officeBubbleMode(a)) +
@@ -2008,7 +2029,7 @@
             '<span class="office-prov-badge prov-' + esc(selected.provider.id) + '">' + providerShortCode(selected.provider.id) + '</span>' +
           '</span>' +
           '<div class="office-detail-text">' +
-            '<div class="office-detail-title"><span>' + esc(charName(selected)) + '</span><span class="card-role-sep">·</span><span>' + esc(selected.name) + '</span><span class="class-badge ' + esc(selected.modelClass) + '">' + esc(selected.modelClassLabel) + '</span></div>' +
+            '<div class="office-detail-title">' + (hasDistinctCharName(selected) ? '<span>' + esc(charName(selected)) + '</span><span class="card-role-sep">·</span>' : '') + '<span>' + esc(selected.name) + '</span><span class="class-badge ' + esc(selected.modelClass) + '">' + esc(selected.modelClassLabel) + '</span></div>' +
             '<div class="office-detail-meta">' + esc(selected.target.providerInstanceId) + ' / <code>' + esc(selected.target.model) + '</code> · ' + esc(selected.officeActivity || selected.tagline) + '</div>' +
           '</div>' +
         '</div>' +
