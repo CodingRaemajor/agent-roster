@@ -2326,7 +2326,7 @@
         '<rect x="880" y="61" width="4" height="13" rx="1" fill="#10b981"/><rect x="887" y="64" width="4" height="10" rx="1" fill="#fbbf24"/>' +
         '<rect x="894" y="61" width="4" height="13" rx="1" fill="#10b981"/><rect x="901" y="61" width="4" height="13" rx="1" fill="#10b981"/>' +
         '<rect x="908" y="61" width="4" height="13" rx="1" fill="#10b981"/><rect x="915" y="61" width="4" height="13" rx="1" fill="#10b981"/>' +
-        '<text x="1038" y="71" text-anchor="end" font-family="monospace" font-size="9" font-weight="700" fill="#22d3ee">99.98% OK</text>' +
+        '<text x="1038" y="71" text-anchor="end" font-family="monospace" font-size="9" font-weight="700" fill="#22d3ee">CSP ACTIVE</text>' +
         // Cable tray lines from rack to desks
         '<path d="M1092 195 H1068" stroke="rgba(34,211,238,0.28)" stroke-width="4"/>' +
         '<path d="M1092 140 H1068 V186" stroke="rgba(245,158,11,0.24)" stroke-width="3" fill="none"/>' +
