@@ -27,7 +27,7 @@
       ]
     },
     {
-      "source": "/(styles\\.css|theme-init\\.js|app\\.js|data\\.js|office-bg\\.jpg)",
+      "source": "/(styles\\.css|theme-init\\.js|app\\.js|data\\.js)",
       "missing": [
         { "type": "query", "key": "v" }
       ],
@@ -36,7 +36,7 @@
       ]
     },
     {
-      "source": "/(styles\\.css|theme-init\\.js|app\\.js|data\\.js|office-bg\\.jpg)",
+      "source": "/(styles\\.css|theme-init\\.js|app\\.js|data\\.js)",
       "has": [
         { "type": "query", "key": "v" }
       ],

@@ -208,6 +208,7 @@
     smokeView: 'rendered',     // rendered | raw
     optionOverrides: {},       // { agentId: { optionKey: value } } — preview only
     officeSelectedId: 'full-stack-developer',
+    officeRoomFilter: 'all',
     officePlaybookId: 'product-launch',
     officeMotion: true,
     officeSim: {
@@ -643,6 +644,16 @@
     if (persist) {
       try { localStorage.setItem('agentroster-theme', t); } catch (e) { /* storage unavailable */ }
     }
+    syncOfficeThemeBadge(t);
+  }
+
+  function syncOfficeThemeBadge(theme) {
+    var chip = $('#hq-mode-chip');
+    if (!chip) return;
+    var isLight = theme === 'light';
+    chip.innerHTML = icon(isLight ? 'sun' : 'moon') + '<span>' + (isLight ? 'Daylight' : 'Night Shift') + '</span>';
+    chip.title = isLight ? 'Daylight studio — click to switch to Night Shift' : 'Night Shift studio — click to switch to Daylight';
+    chip.setAttribute('aria-label', isLight ? 'Daylight mode active. Switch to Night Shift.' : 'Night Shift mode active. Switch to Daylight.');
   }
 
   function toggleTheme() {
@@ -1742,188 +1753,1050 @@
   /* ---------------------------------------------------------------------- */
 
   /* ---------------------------------------------------------------------- */
-  /* 16b. Team Office — Animated Studio Diorama & Playbook Simulator        */
+  /* 16b. Agent HQ · Floor 01 — Architectural Studio & Playbook Simulator   */
   /* ---------------------------------------------------------------------- */
 
-  var OFFICE_LAYOUT = {
-    'researcher':           { x: 21, y: 45, scale: 0.82, z: 2, rest: 'working', delay: '0.2s', blink: '1.1s' },
-    'analyst':              { x: 37, y: 42, scale: 0.82, z: 2, rest: 'typing',  delay: '0.9s', blink: '2.4s' },
-    'security-engineer':    { x: 53, y: 45, scale: 0.82, z: 2, rest: 'done',    delay: '1.5s', blink: '3.2s' },
-    'marketing-agent':      { x: 11, y: 63, scale: 0.90, z: 4, rest: 'typing',  delay: '0.5s', blink: '0.7s' },
-    'ui-ux-designer':       { x: 28, y: 62, scale: 0.90, z: 4, rest: 'working', delay: '1.2s', blink: '2.9s' },
-    'full-stack-developer': { x: 46, y: 63, scale: 0.91, z: 4, rest: 'typing',  delay: '0.1s', blink: '1.8s' },
-    'devops-engineer':      { x: 64, y: 58, scale: 0.90, z: 4, rest: 'working', delay: '1.9s', blink: '4.0s' },
-    'personal-agent':       { x: 20, y: 84, scale: 0.98, z: 6, rest: 'done',    delay: '0.7s', blink: '2.1s' },
-    'qa-reviewer':          { x: 40, y: 85, scale: 0.98, z: 6, rest: 'done',    delay: '1.4s', blink: '3.5s' },
-    'report-writer':        { x: 60, y: 86, scale: 0.98, z: 6, rest: 'typing',  delay: '0.4s', blink: '1.5s' }
+  var HQ_ROOMS = [
+    {
+      id: 'library', code: 'A1', dept: 'Library', short: 'Library', name: 'Research Library',
+      plate: 'A1 · LIBRARY', color: '#84cc16',
+      x: 46, y: 48, w: 350, h: 272, doorX: 221, doorY: 324, dir: 'n', aisleY: 276,
+      plaqueX: 58, plaqueY: 294, plaqueW: 112,
+      agents: ['researcher']
+    },
+    {
+      id: 'war-room', code: 'B1', dept: 'War Room', short: 'War Room', name: 'Strategy & War Room',
+      plate: 'B1 · WAR ROOM', color: '#a78bfa',
+      x: 406, y: 48, w: 388, h: 272, doorX: 600, doorY: 324, dir: 'n', aisleY: 276,
+      plaqueX: 418, plaqueY: 294, plaqueW: 122,
+      agents: ['analyst', 'report-writer']
+    },
+    {
+      id: 'security-ops', code: 'C1', dept: 'Security & Ops', short: 'Security & Ops', name: 'Security Vault & Ops Deck',
+      plate: 'C1 · SECURITY & OPS', color: '#22d3ee',
+      x: 804, y: 48, w: 350, h: 272, doorX: 979, doorY: 324, dir: 'n', aisleY: 276,
+      plaqueX: 812, plaqueY: 294, plaqueW: 128,
+      agents: ['security-engineer', 'devops-engineer']
+    },
+    {
+      id: 'creative', code: 'A2', dept: 'Creative', short: 'Creative', name: 'Creative & Brand Studio',
+      plate: 'A2 · CREATIVE STUDIO', color: '#f472b6',
+      x: 46, y: 400, w: 350, h: 272, doorX: 221, doorY: 396, dir: 's', aisleY: 446,
+      plaqueX: 54, plaqueY: 408, plaqueW: 128,
+      agents: ['ui-ux-designer', 'marketing-agent']
+    },
+    {
+      id: 'engineering', code: 'B2', dept: 'Engineering', short: 'Engineering', name: 'Engineering Bay',
+      plate: 'B2 · ENGINEERING BAY', color: '#38bdf8',
+      x: 406, y: 400, w: 388, h: 272, doorX: 600, doorY: 396, dir: 's', aisleY: 446,
+      plaqueX: 418, plaqueY: 408, plaqueW: 138,
+      agents: ['full-stack-developer', 'qa-reviewer']
+    },
+    {
+      id: 'hq-hub', code: 'C2', dept: 'HQ Hub', short: 'HQ Hub', name: 'HQ Hub & Espresso Lounge',
+      plate: 'C2 · HQ & LOUNGE', color: '#2dd4bf',
+      x: 804, y: 400, w: 350, h: 272, doorX: 979, doorY: 396, dir: 's', aisleY: 446,
+      plaqueX: 816, plaqueY: 408, plaqueW: 118,
+      agents: ['personal-agent']
+    }
+  ];
+
+  var HQ_ROOM_MAP = {};
+  HQ_ROOMS.forEach(function (r) { HQ_ROOM_MAP[r.id] = r; });
+
+  var HQ_SEATS = {
+    'researcher':           { room: 'library',      cx: 221, headY: 148, deskY: 176, tagY: 234, anchorY: 261, delay: '0.2s', roleTag: 'RESEARCH' },
+    'analyst':              { room: 'war-room',     cx: 522, headY: 148, deskY: 176, tagY: 234, anchorY: 261, delay: '0.9s', roleTag: 'ANALYSIS' },
+    'report-writer':        { room: 'war-room',     cx: 710, headY: 148, deskY: 176, tagY: 234, anchorY: 261, delay: '0.4s', roleTag: 'REPORTS' },
+    'security-engineer':    { room: 'security-ops', cx: 878, headY: 148, deskY: 176, tagY: 234, anchorY: 261, delay: '1.3s', roleTag: 'SECURITY' },
+    'devops-engineer':      { room: 'security-ops', cx: 1018, headY: 148, deskY: 176, tagY: 234, anchorY: 261, delay: '1.7s', roleTag: 'DEVOPS' },
+    'ui-ux-designer':       { room: 'creative',     cx: 158, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '1.1s', roleTag: 'UI / UX' },
+    'marketing-agent':      { room: 'creative',     cx: 302, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.5s', roleTag: 'BRAND' },
+    'full-stack-developer': { room: 'engineering',  cx: 508, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.1s', roleTag: 'FULL-STACK' },
+    'qa-reviewer':          { room: 'engineering',  cx: 692, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '1.5s', roleTag: 'QA REVIEW' },
+    'personal-agent':       { room: 'hq-hub',       cx: 894, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.7s', roleTag: 'CONCIERGE' }
   };
+
+  var HQ_CORRIDOR_Y = 360;
 
   var CHAR_LOOKS = {
-    'full-stack-developer': { skin: '#f1c29b', skinDark: '#d69d71', hair: '#2a2433', hairStyle: 'curly',    shirt: '#38bdf8', shirtDark: '#1d4ed8', acc: 'headphones', prop: 'mug' },
-    'personal-agent':       { skin: '#f6d2b4', skinDark: '#dda87e', hair: '#8b4c39', hairStyle: 'bun',      shirt: '#2dd4bf', shirtDark: '#0f766e', acc: 'none',       prop: 'plant' },
-    'analyst':              { skin: '#e8b692', skinDark: '#c98e68', hair: '#2c3040', hairStyle: 'sidepart', shirt: '#a78bfa', shirtDark: '#4f46e5', acc: 'glasses',    prop: 'chart' },
-    'report-writer':        { skin: '#f4ceb0', skinDark: '#d6a47d', hair: '#4a3228', hairStyle: 'wavy',     shirt: '#fbbf24', shirtDark: '#d97706', acc: 'none',       prop: 'book' },
-    'marketing-agent':      { skin: '#c98d68', skinDark: '#a06844', hair: '#221c1a', hairStyle: 'ponytail', shirt: '#f472b6', shirtDark: '#be185d', acc: 'pin',        prop: 'notes' },
-    'researcher':           { skin: '#efd0b5', skinDark: '#cfa17c', hair: '#6a442d', hairStyle: 'messy',    shirt: '#84cc16', shirtDark: '#3f6212', acc: 'glasses',    prop: 'books' },
-    'qa-reviewer':          { skin: '#f3be9e', skinDark: '#d4936f', hair: '#3b2421', hairStyle: 'beard',    shirt: '#fb7185', shirtDark: '#be123c', acc: 'glasses',    prop: 'clipboard' },
-    'security-engineer':    { skin: '#b97e59', skinDark: '#8f5b3a', hair: '#181822', hairStyle: 'bob',      shirt: '#f59e0b', shirtDark: '#92400e', acc: 'shield',     prop: 'mug' },
-    'devops-engineer':      { skin: '#e9ba98', skinDark: '#c7906a', hair: '#1f2937', hairStyle: 'beanie',   shirt: '#22d3ee', shirtDark: '#0e7490', acc: 'none',       prop: 'server' },
-    'ui-ux-designer':       { skin: '#f6d5ba', skinDark: '#daac86', hair: '#3b2f6b', hairStyle: 'bob',      shirt: '#c084fc', shirtDark: '#6b21a8', acc: 'beret',      prop: 'swatches' }
+    'full-stack-developer': { skin: '#edc09a', skinDark: '#cf976d', hair: '#252636', hairStyle: 'curly',    top: '#38bdf8', topShade: '#0284c7', acc: 'headphones' },
+    'personal-agent':       { skin: '#f2ccad', skinDark: '#d4a079', hair: '#7c4330', hairStyle: 'bun',      top: '#2dd4bf', topShade: '#0f766e', acc: 'none' },
+    'analyst':              { skin: '#e6b48f', skinDark: '#c58c64', hair: '#232838', hairStyle: 'sidepart', top: '#a78bfa', topShade: '#6d28d9', acc: 'glasses' },
+    'report-writer':        { skin: '#f3cdb0', skinDark: '#d4a27b', hair: '#4a3126', hairStyle: 'wavy',     top: '#fbbf24', topShade: '#b45309', acc: 'none' },
+    'marketing-agent':      { skin: '#c88d67', skinDark: '#9e6642', hair: '#1e1918', hairStyle: 'ponytail', top: '#f472b6', topShade: '#be185d', acc: 'pin' },
+    'researcher':           { skin: '#eccdb0', skinDark: '#cb9e77', hair: '#65412b', hairStyle: 'messy',    top: '#84cc16', topShade: '#3f6212', acc: 'glasses' },
+    'qa-reviewer':          { skin: '#eeb996', skinDark: '#cd8f68', hair: '#382420', hairStyle: 'beard',    top: '#fb7185', topShade: '#be123c', acc: 'glasses' },
+    'security-engineer':    { skin: '#b97e59', skinDark: '#8c5838', hair: '#191a24', hairStyle: 'bob',      top: '#f59e0b', topShade: '#92400e', acc: 'badge' },
+    'devops-engineer':      { skin: '#e6b896', skinDark: '#c48d67', hair: '#1f2937', hairStyle: 'beanie',   top: '#22d3ee', topShade: '#0e7490', acc: 'none' },
+    'ui-ux-designer':       { skin: '#f5d2b6', skinDark: '#d6a680', hair: '#362b5c', hairStyle: 'bob',      top: '#c084fc', topShade: '#7e22ce', acc: 'beret' }
   };
 
-  var DEFAULT_LOOK = { skin: '#f1c29b', skinDark: '#d69d71', hair: '#2c3040', hairStyle: 'sidepart', shirt: '#38bdf8', shirtDark: '#1d4ed8', acc: 'none', prop: 'mug' };
+  var DEFAULT_LOOK = { skin: '#edc09a', skinDark: '#cf976d', hair: '#252636', hairStyle: 'sidepart', top: '#38bdf8', topShade: '#0284c7', acc: 'none' };
 
-  function providerMarkSvg(providerId) {
-    if (providerId === 'opencode') return '<circle cx="84" cy="96" r="5" fill="#10b981"/><text x="84" y="98.8" text-anchor="middle" font-size="6.2" font-family="monospace" font-weight="800" fill="#ffffff">O</text>';
-    if (providerId === 'antigravity') return '<circle cx="84" cy="96" r="5" fill="#6366f1"/><path d="M84 92.2 85.1 94.9 87.8 96 85.1 97.1 84 99.8 82.9 97.1 80.2 96 82.9 94.9Z" fill="#fff"/>';
-    return '<circle cx="84" cy="96" r="5" fill="#f59e0b"/><text x="84" y="98.8" text-anchor="middle" font-size="6.2" font-family="monospace" font-weight="800" fill="#1f1600">C</text>';
-  }
-
-  function hairBackSvg(look) {
+  function hqHairBack(look, cx, cy, s) {
     var h = look.hair;
-    if (look.hairStyle === 'wavy') return '<path d="M51 34c-6 6-7 22-4 32 4 4 10 3 10 0v-24h30v24c0 3 6 4 10 0 3-10 2-26-4-32z" fill="' + h + '"/>';
-    if (look.hairStyle === 'bob') return '<path d="M51 34c-4 8-5 20-2 27 3 3 7 3 8 0V40h30v21c1 3 5 3 8 0 3-7 2-19-2-27z" fill="' + h + '"/>';
-    if (look.hairStyle === 'ponytail') return '<ellipse cx="94" cy="36" rx="9" ry="12" transform="rotate(18 94 36)" fill="' + h + '"/>';
-    if (look.hairStyle === 'bun') return '<circle cx="72" cy="18" r="10" fill="' + h + '"/>';
-    return '';
-  }
-
-  function hairFrontSvg(look) {
-    var h = look.hair;
-    if (look.hairStyle === 'curly') {
-      return '<g fill="' + h + '"><circle cx="58" cy="27" r="9"/><circle cx="67" cy="22" r="10"/><circle cx="77" cy="21" r="10"/><circle cx="86" cy="26" r="9"/><circle cx="53" cy="35" r="7"/><circle cx="91" cy="35" r="7"/></g>';
-    }
-    if (look.hairStyle === 'beanie') {
-      return '<path d="M51 36c0-16 9-22 21-22s21 6 21 22z" fill="' + look.shirtDark + '"/><rect x="50" y="31" width="44" height="7" rx="3.5" fill="' + look.shirt + '"/><circle cx="72" cy="12" r="4" fill="' + look.shirt + '"/>';
-    }
-    if (look.hairStyle === 'beard') {
-      return '<path d="M53 33c0-12 8-17 19-17s19 5 19 17c-4-4-10-6-19-6s-15 2-19 6z" fill="' + h + '"/><path d="M55 44c0 10 8 15 17 15s17-5 17-15c-4 3-9 5-17 5s-13-2-17-5z" fill="' + h + '"/>';
-    }
-    if (look.hairStyle === 'messy') {
-      return '<path d="M52 36c-2-13 6-22 20-22 10 0 19 4 21 15 2 3 1 7-2 8-3-6-9-9-17-9-8 0-16 3-22 8z" fill="' + h + '"/><path d="M62 15c2-4 7-5 9-1M76 14c3-4 8-3 9 2" stroke="' + h + '" stroke-width="4" stroke-linecap="round" fill="none"/>';
+    if (look.hairStyle === 'wavy') {
+      return '<path d="M' + (cx - 13 * s) + ' ' + (cy - 2 * s) + 'c-3 6-4 14-1 20 2 2 6 1 6-1v-17h16v17c0 2 4 3 6 1 3-6 2-14-1-20z" fill="' + h + '"/>';
     }
     if (look.hairStyle === 'bob') {
-      return '<path d="M50 37c0-14 9-21 22-21s22 7 22 21c-3-4-8-6-14-6H64c-6 0-11 2-14 6z" fill="' + h + '"/>';
+      return '<path d="M' + (cx - 12 * s) + ' ' + (cy - 3 * s) + 'c-3 6-3 13-1 17 2 2 5 2 5 0v-14h16v14c0 2 3 2 5 0 2-4 2-11-1-17z" fill="' + h + '"/>';
+    }
+    if (look.hairStyle === 'ponytail') {
+      return '<ellipse cx="' + (cx + 13 * s) + '" cy="' + (cy - 2 * s) + '" rx="' + (5.2 * s) + '" ry="' + (7.5 * s) + '" transform="rotate(20 ' + (cx + 13 * s) + ' ' + (cy - 2 * s) + ')" fill="' + h + '"/>';
     }
     if (look.hairStyle === 'bun') {
-      return '<path d="M52 36c0-12 9-18 20-18s20 6 20 18c-5-5-12-7-20-7s-15 2-20 7z" fill="' + h + '"/>';
+      return '<circle cx="' + cx + '" cy="' + (cy - 13 * s) + '" r="' + (6.2 * s) + '" fill="' + h + '"/>';
     }
-    if (look.hairStyle === 'wavy') {
-      return '<path d="M51 36c0-14 9-20 21-20s21 6 21 20c-4-6-11-9-21-9s-17 3-21 9z" fill="' + h + '"/>';
-    }
-    return '<path d="M52 36c0-13 8-19 20-19s20 6 20 19c-4-5-11-8-20-8s-16 3-20 8z" fill="' + h + '"/>';
-  }
-
-  function accessorySvg(look) {
-    var out = '';
-    if (look.acc === 'glasses') {
-      out += '<g fill="rgba(255,255,255,0.22)" stroke="#1f2937" stroke-width="2"><circle cx="65" cy="40" r="6"/><circle cx="79" cy="40" r="6"/><line x1="71" y1="40" x2="73" y2="40"/></g>';
-    } else if (look.acc === 'headphones') {
-      out += '<path d="M51 38c0-14 9-22 21-22s21 8 21 22" stroke="#1e293b" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="47" y="34" width="6.5" height="12" rx="3" fill="#0f172a"/><rect x="90.5" y="34" width="6.5" height="12" rx="3" fill="#0f172a"/>';
-    } else if (look.acc === 'beret') {
-      out += '<ellipse cx="73" cy="18" rx="18" ry="6.5" transform="rotate(-8 73 18)" fill="#a855f7"/><circle cx="71" cy="11" r="2.6" fill="#7e22ce"/>';
-    } else if (look.acc === 'shield') {
-      out += '<path d="M60 66l4-1.5 4 1.5v3.5c0 2.5-1.7 4-4 5-2.3-1-4-2.5-4-5z" fill="#fbbf24" stroke="#78350f" stroke-width="1"/>';
-    } else if (look.acc === 'pin') {
-      out += '<circle cx="63" cy="69" r="3.4" fill="#fef08a" stroke="#be185d" stroke-width="1"/>';
-    }
-    return out;
-  }
-
-  function deskPropSvg(prop) {
-    if (prop === 'mug') return '<rect x="19" y="75" width="11" height="10" rx="2.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><path d="M30 77.5c3 0 3 5 0 5" stroke="#cbd5e1" stroke-width="1.6" fill="none"/>';
-    if (prop === 'plant') return '<path d="M19 80h11l-1.5 6h-8z" fill="#d97757"/><circle cx="22" cy="77" r="3.5" fill="#4d7c0f"/><circle cx="27" cy="76" r="3.5" fill="#65a30d"/><circle cx="24.5" cy="74" r="3" fill="#84cc16"/>';
-    if (prop === 'chart') return '<rect x="15" y="76" width="18" height="10" rx="1.5" fill="#fff" stroke="#cbd5e1" stroke-width="1"/><rect x="18" y="81" width="3" height="3.5" fill="#a78bfa"/><rect x="22.5" y="78.5" width="3" height="6" fill="#6366f1"/><rect x="27" y="80" width="3" height="4.5" fill="#38bdf8"/>';
-    if (prop === 'books' || prop === 'book') return '<rect x="14" y="79" width="19" height="6" rx="1.5" fill="#0f766e"/><rect x="16" y="74" width="16" height="5.5" rx="1.5" fill="#f59e0b"/><rect x="17" y="75.5" width="13" height="1" fill="#fef3c7"/>';
-    if (prop === 'notes') return '<rect x="16" y="76" width="11" height="10" rx="1" fill="#fde047" stroke="#eab308" stroke-width="0.8"/><rect x="21" y="79" width="10" height="8" rx="1" fill="#fbcfe8" stroke="#ec4899" stroke-width="0.8"/>';
-    if (prop === 'clipboard') return '<rect x="17" y="74" width="14" height="13" rx="2" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/><rect x="21" y="72.5" width="6" height="3" rx="1" fill="#64748b"/><path d="M20 80l2 2 4-4" stroke="#16a34a" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
-    if (prop === 'server') return '<rect x="16" y="72" width="15" height="14" rx="2" fill="#1e293b" stroke="#475569" stroke-width="1"/><circle cx="20" cy="76" r="1.4" fill="#22d3ee"/><circle cx="24" cy="76" r="1.4" fill="#10b981"/><rect x="19" y="80" width="9" height="2" rx="1" fill="#475569"/>';
-    if (prop === 'swatches') return '<g><rect x="16" y="76" width="8" height="10" rx="1.2" transform="rotate(-12 16 76)" fill="#c084fc"/><rect x="21" y="75" width="8" height="10" rx="1.2" fill="#f472b6"/><rect x="25" y="76" width="8" height="10" rx="1.2" transform="rotate(10 25 76)" fill="#38bdf8"/></g>';
     return '';
   }
 
+  function hqHairFront(look, cx, cy, s) {
+    var h = look.hair;
+    if (look.hairStyle === 'curly') {
+      return '<g fill="' + h + '">' +
+        '<circle cx="' + (cx - 8 * s) + '" cy="' + (cy - 8 * s) + '" r="' + (5.5 * s) + '"/>' +
+        '<circle cx="' + (cx - 2 * s) + '" cy="' + (cy - 11 * s) + '" r="' + (5.8 * s) + '"/>' +
+        '<circle cx="' + (cx + 5 * s) + '" cy="' + (cy - 10.5 * s) + '" r="' + (5.5 * s) + '"/>' +
+        '<circle cx="' + (cx + 10 * s) + '" cy="' + (cy - 6.5 * s) + '" r="' + (4.8 * s) + '"/>' +
+        '<circle cx="' + (cx - 11 * s) + '" cy="' + (cy - 3 * s) + '" r="' + (4.2 * s) + '"/>' +
+      '</g>';
+    }
+    if (look.hairStyle === 'beanie') {
+      return '<path d="M' + (cx - 12.2 * s) + ' ' + (cy - 3 * s) + 'c0-10 5.5-13.5 12.2-13.5s12.2 3.5 12.2 13.5z" fill="' + look.topShade + '"/>' +
+        '<rect x="' + (cx - 13 * s) + '" y="' + (cy - 5.5 * s) + '" width="' + (26 * s) + '" height="' + (4.4 * s) + '" rx="' + (2.2 * s) + '" fill="' + look.top + '"/>';
+    }
+    if (look.hairStyle === 'beard') {
+      return '<path d="M' + (cx - 11.2 * s) + ' ' + (cy - 4 * s) + 'c0-8 5-11 11.2-11s11.2 3 11.2 11c-2.5-2.6-6-4-11.2-4s-8.7 1.4-11.2 4z" fill="' + h + '"/>' +
+        '<path d="M' + (cx - 9.8 * s) + ' ' + (cy + 3.5 * s) + 'c0 6 4.4 9 9.8 9s9.8-3 9.8-9c-2.4 1.9-5.2 3-9.8 3s-7.4-1.1-9.8-3z" fill="' + h + '"/>';
+    }
+    if (look.hairStyle === 'messy') {
+      return '<path d="M' + (cx - 12 * s) + ' ' + (cy - 3 * s) + 'c-1-8 4-13.5 12-13.5 6.5 0 11.5 2.5 12.6 9.5 1 2 .5 4-1.2 4.8-2-3.8-5.8-5.6-10.8-5.6-4.8 0-9.2 1.8-12.6 4.8z" fill="' + h + '"/>';
+    }
+    if (look.hairStyle === 'bob') {
+      return '<path d="M' + (cx - 12 * s) + ' ' + (cy - 2.5 * s) + 'c0-9 5.5-13 12-13s12 4 12 13c-2-2.8-5-4-8.5-4h-7c-3.5 0-6.5 1.2-8.5 4z" fill="' + h + '"/>';
+    }
+    if (look.hairStyle === 'bun' || look.hairStyle === 'wavy') {
+      return '<path d="M' + (cx - 11.5 * s) + ' ' + (cy - 3 * s) + 'c0-8 5-11.8 11.5-11.8s11.5 3.8 11.5 11.8c-2.8-3.2-6.8-4.5-11.5-4.5s-8.7 1.3-11.5 4.5z" fill="' + h + '"/>';
+    }
+    // Crisp architectural sidepart
+    return '<path d="M' + (cx - 11.5 * s) + ' ' + (cy - 3 * s) + 'c0-8.5 5-12 11.5-12s11.5 3.5 11.5 12c-2.2-3.5-7-5-11.5-5-4.5 0-8.6 1.8-11.5 5z" fill="' + h + '"/>' +
+      '<path d="M' + (cx - 4 * s) + ' ' + (cy - 13 * s) + 'c3-1 7-.5 10 2" stroke="' + h + '" stroke-width="' + (2.6 * s) + '" stroke-linecap="round" fill="none"/>';
+  }
+
+  function hqAccSvg(look, cx, cy, s) {
+    if (look.acc === 'glasses') {
+      return '<g fill="rgba(255,255,255,0.22)" stroke="#334155" stroke-width="' + (1.1 * s) + '">' +
+        '<rect x="' + (cx - 8.4 * s) + '" y="' + (cy - 2.6 * s) + '" width="' + (6.8 * s) + '" height="' + (5.4 * s) + '" rx="' + (1.9 * s) + '"/>' +
+        '<rect x="' + (cx + 1.6 * s) + '" y="' + (cy - 2.6 * s) + '" width="' + (6.8 * s) + '" height="' + (5.4 * s) + '" rx="' + (1.9 * s) + '"/>' +
+        '<line x1="' + (cx - 1.6 * s) + '" y1="' + cy + '" x2="' + (cx + 1.6 * s) + '" y2="' + cy + '"/>' +
+      '</g>';
+    }
+    if (look.acc === 'headphones') {
+      return '<path d="M' + (cx - 12 * s) + ' ' + (cy - 1 * s) + 'c0-9 5.5-13.5 12-13.5s12 4.5 12 13.5" stroke="#1e293b" stroke-width="' + (2.2 * s) + '" fill="none" stroke-linecap="round"/>' +
+        '<rect x="' + (cx - 14.5 * s) + '" y="' + (cy - 3.5 * s) + '" width="' + (4.2 * s) + '" height="' + (8.2 * s) + '" rx="' + (2 * s) + '" fill="#0f172a"/>' +
+        '<rect x="' + (cx + 10.3 * s) + '" y="' + (cy - 3.5 * s) + '" width="' + (4.2 * s) + '" height="' + (8.2 * s) + '" rx="' + (2 * s) + '" fill="#0f172a"/>';
+    }
+    if (look.acc === 'beret') {
+      return '<ellipse cx="' + (cx + 1.5 * s) + '" cy="' + (cy - 12.2 * s) + '" rx="' + (11 * s) + '" ry="' + (3.8 * s) + '" transform="rotate(-9 ' + (cx + 1.5 * s) + ' ' + (cy - 12.2 * s) + ')" fill="#a855f7"/>' +
+        '<circle cx="' + cx + '" cy="' + (cy - 16 * s) + '" r="' + (1.5 * s) + '" fill="#6b21a8"/>';
+    }
+    return '';
+  }
+
+  /** Editorial studio portrait used in sidebar & detail bar (matches floor figurines). */
   function renderHeadPortraitSvg(agent, idPrefix) {
     var look = CHAR_LOOKS[agent.id] || DEFAULT_LOOK;
-    var gid = 'sg-' + (idPrefix || 'h') + '-' + esc(agent.id);
-    return '<svg viewBox="42 6 60 60" aria-hidden="true">' +
-      '<defs><radialGradient id="' + gid + '" cx="38%" cy="32%" r="70%"><stop offset="0%" stop-color="' + look.skin + '"/><stop offset="100%" stop-color="' + look.skinDark + '"/></radialGradient></defs>' +
-      '<path d="M48 66c3-11 11-16 24-16s21 5 24 16z" fill="' + look.shirt + '"/>' +
-      hairBackSvg(look) +
-      '<circle cx="52" cy="40" r="4.5" fill="' + look.skinDark + '"/><circle cx="92" cy="40" r="4.5" fill="' + look.skinDark + '"/>' +
-      '<ellipse cx="72" cy="39" rx="19" ry="18.5" fill="url(#' + gid + ')"/>' +
-      hairFrontSvg(look) +
-      '<ellipse cx="60" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/><ellipse cx="84" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/>' +
-      '<circle cx="65" cy="39.5" r="2.7" fill="#18181b"/><circle cx="79" cy="39.5" r="2.7" fill="#18181b"/>' +
-      '<circle cx="64.1" cy="38.5" r="0.9" fill="#fff"/><circle cx="78.1" cy="38.5" r="0.9" fill="#fff"/>' +
-      '<path d="M68 46.5c2 1.8 6 1.8 8 0" stroke="#7c4a32" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
-      accessorySvg(look) +
-      '</svg>';
-  }
-
-  function renderOfficeCharacterSvg(agent) {
-    var look = CHAR_LOOKS[agent.id] || DEFAULT_LOOK;
     var aid = esc(agent.id);
-    return '<svg viewBox="0 0 144 128" aria-hidden="true">' +
-      '<defs>' +
-        '<radialGradient id="skin-' + aid + '" cx="36%" cy="28%" r="72%"><stop offset="0%" stop-color="' + look.skin + '"/><stop offset="100%" stop-color="' + look.skinDark + '"/></radialGradient>' +
-        '<linearGradient id="shirt-' + aid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + look.shirt + '"/><stop offset="100%" stop-color="' + look.shirtDark + '"/></linearGradient>' +
-        '<linearGradient id="wood-' + aid + '" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f2cc99"/><stop offset="100%" stop-color="#d89e5d"/></linearGradient>' +
-        '<linearGradient id="lid-' + aid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f1f5f9"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>' +
-      '</defs>' +
-      // Chair back (bouclé cream)
-      '<rect x="44" y="39" width="56" height="44" rx="20" fill="#e9dfd0" stroke="#cbbba4" stroke-width="1.4"/>' +
-      // Character animated upper body
-      '<g class="char-upper">' +
-        hairBackSvg(look) +
-        '<rect x="52" y="54" width="40" height="28" rx="14" fill="url(#shirt-' + aid + ')"/>' +
-        '<rect x="67" y="50" width="10" height="8" rx="3" fill="' + look.skinDark + '"/>' +
-        '<circle cx="52" cy="40" r="4.5" fill="' + look.skinDark + '"/><circle cx="92" cy="40" r="4.5" fill="' + look.skinDark + '"/>' +
-        '<ellipse cx="72" cy="39" rx="19" ry="18.5" fill="url(#skin-' + aid + ')"/>' +
-        hairFrontSvg(look) +
-        '<ellipse cx="60" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/><ellipse cx="84" cy="44" rx="3.4" ry="2" fill="rgba(244,114,182,0.42)"/>' +
-        '<g class="char-eyes">' +
-          '<circle cx="65" cy="39.5" r="2.7" fill="#18181b"/><circle cx="79" cy="39.5" r="2.7" fill="#18181b"/>' +
-          '<circle cx="64.1" cy="38.5" r="0.9" fill="#fff"/><circle cx="78.1" cy="38.5" r="0.9" fill="#fff"/>' +
+    var gid = 'hq-p-' + esc(idPrefix || 'h') + '-' + aid;
+    var cx = 24, cy = 22, s = 0.92;
+    var shirtExtra = look.acc === 'badge'
+      ? '<rect x="20" y="37" width="8" height="7" rx="1.2" fill="#fbbf24" stroke="#78350f" stroke-width="0.7"/>'
+      : (look.acc === 'pin' ? '<circle cx="17" cy="39" r="2.2" fill="#fef08a" stroke="#be185d" stroke-width="0.7"/>' : '');
+    return '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+      '<defs><linearGradient id="' + gid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + look.top + '"/><stop offset="100%" stop-color="' + look.topShade + '"/></linearGradient></defs>' +
+      // Structured blazer/sweater shoulders
+      '<path d="M6 48c1.5-9.5 7.5-14 18-14s16.5 4.5 18 14z" fill="url(#' + gid + ')"/>' +
+      '<path d="M18.5 34.5 24 41l5.5-6.5" fill="rgba(255,255,255,0.22)"/>' +
+      shirtExtra +
+      hqHairBack(look, cx, cy, s) +
+      '<rect x="20.5" y="29.5" width="7" height="6" rx="2.5" fill="' + look.skinDark + '"/>' +
+      '<circle cx="' + (cx - 10.6 * s) + '" cy="' + (cy + 0.5) + '" r="2.5" fill="' + look.skinDark + '"/>' +
+      '<circle cx="' + (cx + 10.6 * s) + '" cy="' + (cy + 0.5) + '" r="2.5" fill="' + look.skinDark + '"/>' +
+      '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + (10.5 * s) + '" ry="' + (11.2 * s) + '" fill="' + look.skin + '"/>' +
+      hqHairFront(look, cx, cy, s) +
+      // Minimalist editorial eyes + calm smile
+      '<circle cx="' + (cx - 4.1 * s) + '" cy="' + (cy + 0.2) + '" r="1.25" fill="#1e293b"/>' +
+      '<circle cx="' + (cx + 4.1 * s) + '" cy="' + (cy + 0.2) + '" r="1.25" fill="#1e293b"/>' +
+      '<path d="M' + (cx - 2.2) + ' ' + (cy + 4.6) + 'q2.2 1.3 4.4 0" stroke="#7c4a32" stroke-width="1.15" fill="none" stroke-linecap="round"/>' +
+      hqAccSvg(look, cx, cy, s) +
+    '</svg>';
+  }
+
+  /** Architectural studio figurine seated behind desk on the floor plan. */
+  function renderFigurineSvg(agent, seat) {
+    var look = CHAR_LOOKS[agent.id] || DEFAULT_LOOK;
+    var cx = seat.cx;
+    var hy = seat.headY;
+    var sy = hy + 13;
+    var badge = look.acc === 'badge'
+      ? '<rect x="' + (cx - 8) + '" y="' + (sy + 9) + '" width="5.5" height="6.5" rx="1" fill="#fbbf24" stroke="#78350f" stroke-width="0.6"/>'
+      : (look.acc === 'pin' ? '<circle cx="' + (cx - 7) + '" cy="' + (sy + 11) + '" r="2.2" fill="#fef08a" stroke="#be185d" stroke-width="0.6"/>' : '');
+    return '<g class="hq-figurine">' +
+      // Ergonomic architectural task chair back
+      '<rect x="' + (cx - 19) + '" y="' + (hy - 18) + '" width="38" height="36" rx="12" fill="var(--hq-chair)" stroke="var(--hq-chair-rim)" stroke-width="1.2"/>' +
+      '<rect x="' + (cx - 15) + '" y="' + (hy - 15) + '" width="30" height="8" rx="4" fill="rgba(255,255,255,0.06)"/>' +
+      // Structured jacket shoulders
+      '<path d="M' + (cx - 18) + ' ' + (sy + 17) + 'c0-11 7-16 18-16s18 5 18 16z" fill="' + look.top + '" stroke="' + look.topShade + '" stroke-width="0.9"/>' +
+      '<path d="M' + (cx - 5) + ' ' + (sy + 1.8) + 'L' + cx + ' ' + (sy + 8.5) + 'L' + (cx + 5) + ' ' + (sy + 1.8) + '" fill="rgba(255,255,255,0.28)"/>' +
+      badge +
+      // Animated upper head subtle nod
+      '<g class="hq-fig-head" style="--delay:' + seat.delay + '">' +
+        hqHairBack(look, cx, hy, 1.0) +
+        '<rect x="' + (cx - 3.6) + '" y="' + (hy + 8.2) + '" width="7.2" height="5.5" rx="2.5" fill="' + look.skinDark + '"/>' +
+        '<circle cx="' + (cx - 10.6) + '" cy="' + hy + '" r="2.6" fill="' + look.skinDark + '"/>' +
+        '<circle cx="' + (cx + 10.6) + '" cy="' + hy + '" r="2.6" fill="' + look.skinDark + '"/>' +
+        '<ellipse cx="' + cx + '" cy="' + hy + '" rx="10.6" ry="11.2" fill="' + look.skin + '"/>' +
+        hqHairFront(look, cx, hy, 1.0) +
+        '<circle cx="' + (cx - 4) + '" cy="' + (hy + 0.5) + '" r="1.25" fill="#1e293b"/>' +
+        '<circle cx="' + (cx + 4) + '" cy="' + (hy + 0.5) + '" r="1.25" fill="#1e293b"/>' +
+        '<path d="M' + (cx - 2.2) + ' ' + (hy + 4.9) + 'q2.2 1.2 4.4 0" stroke="#7c4a32" stroke-width="1.15" fill="none" stroke-linecap="round"/>' +
+        hqAccSvg(look, cx, hy, 1.0) +
+      '</g>' +
+    '</g>';
+  }
+
+  function renderPlant(x, y, scale, potColor) {
+    var s = scale || 1;
+    var p = potColor || 'var(--hq-plant-pot)';
+    return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" aria-hidden="true">' +
+      '<ellipse cx="0" cy="4" rx="13" ry="11" fill="rgba(0,0,0,0.14)"/>' +
+      '<circle cx="0" cy="0" r="10" fill="' + p + '" stroke="rgba(0,0,0,0.18)" stroke-width="1"/>' +
+      '<circle cx="0" cy="0" r="7.4" fill="#3a291f"/>' +
+      '<ellipse cx="-7" cy="-6" rx="7" ry="4" transform="rotate(-35 -7 -6)" fill="var(--hq-plant-1)"/>' +
+      '<ellipse cx="7" cy="-5" rx="7" ry="4" transform="rotate(30 7 -5)" fill="var(--hq-plant-2)"/>' +
+      '<ellipse cx="-6" cy="7" rx="7" ry="3.8" transform="rotate(42 -6 7)" fill="var(--hq-plant-2)"/>' +
+      '<ellipse cx="7" cy="6" rx="7" ry="3.8" transform="rotate(-40 7 6)" fill="var(--hq-plant-1)"/>' +
+      '<ellipse cx="0" cy="-9" rx="4.2" ry="7" fill="var(--hq-plant-2)"/>' +
+      '<circle cx="0" cy="0" r="3" fill="var(--hq-plant-1)"/>' +
+    '</g>';
+  }
+
+  function renderStationDeskSvg(agentId, seat) {
+    var cx = seat.cx;
+    var dy = seat.deskY;
+    var hands = '<g class="hq-fig-hands" style="--delay:' + seat.delay + '">' +
+      '<circle cx="' + (cx - 12) + '" cy="' + (dy + 13) + '" r="3.4" fill="' + (CHAR_LOOKS[agentId] || DEFAULT_LOOK).skin + '" stroke="' + (CHAR_LOOKS[agentId] || DEFAULT_LOOK).skinDark + '" stroke-width="0.7"/>' +
+      '<circle cx="' + (cx + 12) + '" cy="' + (dy + 13) + '" r="3.4" fill="' + (CHAR_LOOKS[agentId] || DEFAULT_LOOK).skin + '" stroke="' + (CHAR_LOOKS[agentId] || DEFAULT_LOOK).skinDark + '" stroke-width="0.7"/>' +
+    '</g>';
+
+    if (agentId === 'researcher') {
+      // Walnut research desk + stacked volumes + search terminal + brass reading lamp
+      return '<g>' +
+        '<rect x="' + (cx - 72) + '" y="' + (dy + 4) + '" width="144" height="44" rx="7" fill="rgba(0,0,0,0.18)"/>' +
+        '<rect x="' + (cx - 72) + '" y="' + dy + '" width="144" height="39" rx="6" fill="var(--hq-wood-dark)" stroke="var(--hq-wood-dark-edge)" stroke-width="1.3"/>' +
+        '<rect x="' + (cx - 72) + '" y="' + (dy + 34) + '" width="144" height="8" rx="3" fill="var(--hq-wood-dark-edge)"/>' +
+        // Brass reading lamp
+        '<circle cx="' + (cx - 56) + '" cy="' + (dy + 15) + '" r="6" fill="#d9a13b" stroke="#855a14" stroke-width="1"/>' +
+        '<circle cx="' + (cx - 56) + '" cy="' + (dy + 15) + '" r="2.6" fill="#fef3c7"/>' +
+        // Stacked reference volumes
+        '<rect x="' + (cx + 38) + '" y="' + (dy + 7) + '" width="24" height="16" rx="1.8" fill="#1e4e4a" stroke="#0f2f2d" stroke-width="0.9"/>' +
+        '<rect x="' + (cx + 41) + '" y="' + (dy + 10) + '" width="22" height="15" rx="1.8" fill="#b45309" stroke="#78350f" stroke-width="0.9"/>' +
+        '<line x1="' + (cx + 44) + '" y1="' + (dy + 15) + '" x2="' + (cx + 59) + '" y2="' + (dy + 15) + '" stroke="#fef3c7" stroke-width="1.1"/>' +
+        '<line x1="' + (cx + 44) + '" y1="' + (dy + 19) + '" x2="' + (cx + 56) + '" y2="' + (dy + 19) + '" stroke="#fef3c7" stroke-width="1"/>' +
+        // Search terminal laptop/display
+        '<rect x="' + (cx - 26) + '" y="' + (dy + 16) + '" width="52" height="16" rx="3" fill="var(--hq-screen-bg)" stroke="#64748b" stroke-width="1.1"/>' +
+        '<rect x="' + (cx - 22) + '" y="' + (dy + 20) + '" width="20" height="2" rx="1" fill="#a3e635"/>' +
+        '<rect x="' + (cx - 22) + '" y="' + (dy + 24) + '" width="36" height="1.6" rx="0.8" fill="#64748b"/>' +
+        '<rect x="' + (cx - 22) + '" y="' + (dy + 27.5) + '" width="28" height="1.6" rx="0.8" fill="#475569"/>' +
+        // Keyboard + notepad
+        '<rect x="' + (cx - 42) + '" y="' + (dy + 21) + '" width="12" height="11" rx="1" fill="var(--hq-paper)" opacity="0.9"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'analyst') {
+      // Curved oak conference table head + live analysis tablet + memo deck
+      return '<g>' +
+        '<rect x="' + (cx - 88) + '" y="' + (dy + 5) + '" width="176" height="44" rx="20" fill="rgba(0,0,0,0.18)"/>' +
+        '<rect x="' + (cx - 88) + '" y="' + dy + '" width="176" height="42" rx="19" fill="var(--hq-wood-mid)" stroke="var(--hq-wood-mid-edge)" stroke-width="1.4"/>' +
+        // Subtle wood inlay & brass grommet
+        '<rect x="' + (cx - 70) + '" y="' + (dy + 5) + '" width="140" height="32" rx="14" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="0.9"/>' +
+        '<rect x="' + (cx - 8) + '" y="' + (dy + 5) + '" width="16" height="5" rx="2" fill="#475569"/>' +
+        // Printed KPI memo pages
+        '<rect x="' + (cx - 68) + '" y="' + (dy + 13) + '" width="24" height="18" rx="1.6" transform="rotate(-6 ' + (cx - 56) + ' ' + (dy + 22) + ')" fill="var(--hq-paper)"/>' +
+        '<rect x="' + (cx - 63) + '" y="' + (dy + 21) + '" width="4" height="6" fill="#a78bfa"/>' +
+        '<rect x="' + (cx - 57) + '" y="' + (dy + 17) + '" width="4" height="10" fill="#6366f1"/>' +
+        '<rect x="' + (cx - 51) + '" y="' + (dy + 19) + '" width="4" height="8" fill="#38bdf8"/>' +
+        // Coffee carafe
+        '<circle cx="' + (cx + 60) + '" cy="' + (dy + 21) + '" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1"/>' +
+        '<circle cx="' + (cx + 60) + '" cy="' + (dy + 21) + '" r="4" fill="#6d4c3d"/>' +
+        // Analyst glowing chart screen
+        '<rect x="' + (cx - 28) + '" y="' + (dy + 15) + '" width="56" height="18" rx="3" fill="var(--hq-screen-bg)" stroke="#64748b" stroke-width="1.1"/>' +
+        '<polyline points="' + (cx - 22) + ',' + (dy + 28) + ' ' + (cx - 12) + ',' + (dy + 23) + ' ' + (cx - 2) + ',' + (dy + 25) + ' ' + (cx + 9) + ',' + (dy + 19) + ' ' + (cx + 21) + ',' + (dy + 21) + '" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'report-writer') {
+      // Executive oak drafting console + leather blotter + BLUF folio + gold lamp
+      return '<g>' +
+        '<rect x="' + (cx - 62) + '" y="' + (dy + 4) + '" width="124" height="43" rx="6" fill="rgba(0,0,0,0.18)"/>' +
+        '<rect x="' + (cx - 62) + '" y="' + dy + '" width="124" height="39" rx="5" fill="var(--hq-wood-mid)" stroke="var(--hq-wood-mid-edge)" stroke-width="1.3"/>' +
+        '<rect x="' + (cx - 62) + '" y="' + (dy + 34) + '" width="124" height="7" rx="3" fill="var(--hq-wood-mid-edge)"/>' +
+        // Leather desk blotter
+        '<rect x="' + (cx - 38) + '" y="' + (dy + 7) + '" width="76" height="25" rx="3" fill="#2c3340" opacity="0.88"/>' +
+        // Bound BLUF folio & fountain pen
+        '<rect x="' + (cx - 32) + '" y="' + (dy + 11) + '" width="22" height="17" rx="1.5" fill="var(--hq-paper)"/>' +
+        '<line x1="' + (cx - 28) + '" y1="' + (dy + 15) + '" x2="' + (cx - 14) + '" y2="' + (dy + 15) + '" stroke="#64748b" stroke-width="1.1"/>' +
+        '<line x1="' + (cx - 28) + '" y1="' + (dy + 19) + '" x2="' + (cx - 16) + '" y2="' + (dy + 19) + '" stroke="#94a3b8" stroke-width="1"/>' +
+        '<line x1="' + (cx - 28) + '" y1="' + (dy + 23) + '" x2="' + (cx - 19) + '" y2="' + (dy + 23) + '" stroke="#94a3b8" stroke-width="1"/>' +
+        // Executive laptop
+        '<rect x="' + (cx - 4) + '" y="' + (dy + 13) + '" width="38" height="17" rx="2.5" fill="var(--hq-screen-bg)" stroke="#94a3b8" stroke-width="1"/>' +
+        '<rect x="' + (cx) + '" y="' + (dy + 17) + '" width="22" height="2" rx="1" fill="#fbbf24"/>' +
+        '<rect x="' + (cx) + '" y="' + (dy + 21) + '" width="29" height="1.6" rx="0.8" fill="#64748b"/>' +
+        '<rect x="' + (cx) + '" y="' + (dy + 24.5) + '" width="18" height="1.6" rx="0.8" fill="#64748b"/>' +
+        // Gold executive lamp
+        '<circle cx="' + (cx + 48) + '" cy="' + (dy + 13) + '" r="5.5" fill="#fbbf24" stroke="#92400e" stroke-width="0.9"/>' +
+        '<circle cx="' + (cx + 48) + '" cy="' + (dy + 13) + '" r="2.2" fill="#fef3c7"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'security-engineer') {
+      // Dark anodized threat console + dual amber monitors
+      return '<g>' +
+        '<rect x="' + (cx - 60) + '" y="' + (dy + 4) + '" width="120" height="42" rx="6" fill="rgba(0,0,0,0.28)"/>' +
+        '<rect x="' + (cx - 60) + '" y="' + dy + '" width="120" height="39" rx="5" fill="var(--hq-steel-top)" stroke="var(--hq-steel-edge)" stroke-width="1.3"/>' +
+        '<rect x="' + (cx - 60) + '" y="' + (dy + 34) + '" width="120" height="7" rx="2" fill="var(--hq-steel)"/>' +
+        // Dual amber threat monitors
+        '<rect x="' + (cx - 50) + '" y="' + (dy + 14) + '" width="46" height="17" rx="2.5" fill="#17120a" stroke="#f59e0b" stroke-width="1.1"/>' +
+        '<circle cx="' + (cx - 39) + '" cy="' + (dy + 22.5) + '" r="4.2" fill="none" stroke="#f59e0b" stroke-width="1.2"/>' +
+        '<rect x="' + (cx - 30) + '" y="' + (dy + 19) + '" width="21" height="1.8" rx="0.9" fill="#fbbf24"/>' +
+        '<rect x="' + (cx - 30) + '" y="' + (dy + 23.5) + '" width="15" height="1.6" rx="0.8" fill="#78350f"/>' +
+        '<rect x="' + (cx + 4) + '" y="' + (dy + 14) + '" width="46" height="17" rx="2.5" fill="#17120a" stroke="#fbbf24" stroke-width="1.1"/>' +
+        '<rect x="' + (cx + 9) + '" y="' + (dy + 18) + '" width="34" height="2" rx="1" fill="#fbbf24"/>' +
+        '<rect x="' + (cx + 9) + '" y="' + (dy + 22.5) + '" width="24" height="1.6" rx="0.8" fill="#d97706"/>' +
+        '<rect x="' + (cx + 9) + '" y="' + (dy + 26) + '" width="18" height="1.6" rx="0.8" fill="#34d399"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'devops-engineer') {
+      // Dark matte ops console + cyan CI/deploy dual monitors
+      return '<g>' +
+        '<rect x="' + (cx - 58) + '" y="' + (dy + 4) + '" width="116" height="42" rx="6" fill="rgba(0,0,0,0.28)"/>' +
+        '<rect x="' + (cx - 58) + '" y="' + dy + '" width="116" height="39" rx="5" fill="var(--hq-steel-top)" stroke="var(--hq-steel-edge)" stroke-width="1.3"/>' +
+        '<rect x="' + (cx - 58) + '" y="' + (dy + 34) + '" width="116" height="7" rx="2" fill="var(--hq-steel)"/>' +
+        // Dual cyan telemetry screens
+        '<rect x="' + (cx - 48) + '" y="' + (dy + 14) + '" width="44" height="17" rx="2.5" fill="#061822" stroke="#22d3ee" stroke-width="1.1"/>' +
+        '<rect x="' + (cx - 43) + '" y="' + (dy + 18) + '" width="22" height="1.8" rx="0.9" fill="#22d3ee"/>' +
+        '<rect x="' + (cx - 43) + '" y="' + (dy + 22) + '" width="30" height="1.6" rx="0.8" fill="#34d399"/>' +
+        '<rect x="' + (cx - 43) + '" y="' + (dy + 25.5) + '" width="18" height="1.6" rx="0.8" fill="#38bdf8"/>' +
+        '<rect x="' + (cx + 4) + '" y="' + (dy + 14) + '" width="44" height="17" rx="2.5" fill="#061822" stroke="#06b6d4" stroke-width="1.1"/>' +
+        '<polyline points="' + (cx + 9) + ',' + (dy + 27) + ' ' + (cx + 18) + ',' + (dy + 22) + ' ' + (cx + 27) + ',' + (dy + 24) + ' ' + (cx + 37) + ',' + (dy + 18) + ' ' + (cx + 43) + ',' + (dy + 20) + '" fill="none" stroke="#22d3ee" stroke-width="1.6"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'ui-ux-designer') {
+      // Wide sunlit birch drafting table + swatch fan + stylus tablet
+      return '<g>' +
+        '<rect x="' + (cx - 64) + '" y="' + (dy + 4) + '" width="128" height="44" rx="7" fill="rgba(0,0,0,0.16)"/>' +
+        '<rect x="' + (cx - 64) + '" y="' + dy + '" width="128" height="39" rx="6" fill="var(--hq-wood-light)" stroke="var(--hq-wood-light-edge)" stroke-width="1.3"/>' +
+        '<rect x="' + (cx - 64) + '" y="' + (dy + 34) + '" width="128" height="7" rx="3" fill="var(--hq-wood-light-edge)"/>' +
+        // Pantone swatch fan
+        '<g transform="translate(' + (cx - 44) + ',' + (dy + 16) + ')">' +
+          '<rect x="-5" y="-6" width="9" height="14" rx="1.2" transform="rotate(-18)" fill="#c084fc"/>' +
+          '<rect x="-2" y="-7" width="9" height="14" rx="1.2" transform="rotate(-4)" fill="#f472b6"/>' +
+          '<rect x="2" y="-6" width="9" height="14" rx="1.2" transform="rotate(14)" fill="#38bdf8"/>' +
         '</g>' +
-        '<path d="M68 46.5c2 1.8 6 1.8 8 0" stroke="#7c4a32" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
-        accessorySvg(look) +
-      '</g>' +
-      // Desk legs (warm oak)
-      '<path d="M22 96 18 119M122 96 126 119M38 98 36 116M106 98 108 116" stroke="#b98146" stroke-width="5.2" stroke-linecap="round"/>' +
-      // Desk top (rounded tactile clay tablet)
-      '<rect x="8" y="80" width="128" height="22" rx="11" fill="url(#wood-' + aid + ')" stroke="#bf894e" stroke-width="1.2"/>' +
-      '<ellipse cx="72" cy="84" rx="56" ry="3.5" fill="rgba(255,248,230,0.45)"/>' +
-      // Desk prop
-      deskPropSvg(look.prop) +
-      // Typing hands
-      '<g class="char-hands">' +
-        '<circle cx="57" cy="84" r="4.6" fill="' + look.skin + '" stroke="' + look.skinDark + '" stroke-width="0.8"/>' +
-        '<circle cx="87" cy="84" r="4.6" fill="' + look.skin + '" stroke="' + look.skinDark + '" stroke-width="0.8"/>' +
-      '</g>' +
-      // Open silver laptop with provider logo sticker
-      '<path d="M60 83h48l-6 23H54z" fill="url(#lid-' + aid + ')" stroke="#94a3b8" stroke-width="1.2"/>' +
-      providerMarkSvg(agent.provider.id) +
-      '</svg>';
+        // Drafting stylus display
+        '<rect x="' + (cx - 22) + '" y="' + (dy + 10) + '" width="56" height="22" rx="3" fill="var(--hq-screen-bg)" stroke="#a78bfa" stroke-width="1.1"/>' +
+        '<rect x="' + (cx - 17) + '" y="' + (dy + 14) + '" width="18" height="14" rx="1.5" fill="rgba(192,132,252,0.28)"/>' +
+        '<rect x="' + (cx + 5) + '" y="' + (dy + 14) + '" width="24" height="5" rx="1" fill="#f472b6" opacity="0.8"/>' +
+        '<rect x="' + (cx + 5) + '" y="' + (dy + 22) + '" width="16" height="5" rx="1" fill="#38bdf8" opacity="0.8"/>' +
+        // Stylus pen
+        '<line x1="' + (cx + 42) + '" y1="' + (dy + 28) + '" x2="' + (cx + 54) + '" y2="' + (dy + 12) + '" stroke="#475569" stroke-width="2" stroke-linecap="round"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'marketing-agent') {
+      // Creative campaign desk + storyboard cards + sticky notes + laptop
+      return '<g>' +
+        '<rect x="' + (cx - 58) + '" y="' + (dy + 4) + '" width="116" height="44" rx="7" fill="rgba(0,0,0,0.16)"/>' +
+        '<rect x="' + (cx - 58) + '" y="' + dy + '" width="116" height="39" rx="6" fill="var(--hq-wood-light)" stroke="var(--hq-wood-light-edge)" stroke-width="1.3"/>' +
+        '<rect x="' + (cx - 58) + '" y="' + (dy + 34) + '" width="116" height="7" rx="3" fill="var(--hq-wood-light-edge)"/>' +
+        // Campaign sticky cards
+        '<rect x="' + (cx - 48) + '" y="' + (dy + 10) + '" width="13" height="12" rx="1" fill="#fde047" transform="rotate(-7 ' + (cx - 42) + ' ' + (dy + 16) + ')"/>' +
+        '<rect x="' + (cx - 38) + '" y="' + (dy + 16) + '" width="13" height="12" rx="1" fill="#fbcfe8" transform="rotate(6 ' + (cx - 31) + ' ' + (dy + 22) + ')"/>' +
+        // Laptop
+        '<rect x="' + (cx - 16) + '" y="' + (dy + 12) + '" width="44" height="18" rx="2.5" fill="var(--hq-screen-bg)" stroke="#f472b6" stroke-width="1"/>' +
+        '<rect x="' + (cx - 11) + '" y="' + (dy + 16) + '" width="22" height="2" rx="1" fill="#f472b6"/>' +
+        '<rect x="' + (cx - 11) + '" y="' + (dy + 20.5) + '" width="32" height="1.6" rx="0.8" fill="#fbbf24"/>' +
+        '<rect x="' + (cx - 11) + '" y="' + (dy + 24) + '" width="18" height="1.6" rx="0.8" fill="#94a3b8"/>' +
+        // Tumbler
+        '<circle cx="' + (cx + 42) + '" cy="' + (dy + 18) + '" r="5" fill="#ec4899" stroke="#9d174d" stroke-width="0.9"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'full-stack-developer') {
+      // Matte steel & warm oak L-pod + DUAL ultrawide monitors with scrolling code + steaming mug
+      return '<g>' +
+        '<rect x="' + (cx - 72) + '" y="' + (dy + 4) + '" width="144" height="44" rx="6" fill="rgba(0,0,0,0.2)"/>' +
+        '<rect x="' + (cx - 72) + '" y="' + dy + '" width="144" height="39" rx="5" fill="var(--hq-wood-mid)" stroke="var(--hq-steel-edge)" stroke-width="1.4"/>' +
+        '<rect x="' + (cx - 72) + '" y="' + (dy + 34) + '" width="144" height="7" rx="2" fill="var(--hq-steel)"/>' +
+        // Dark desk mat
+        '<rect x="' + (cx - 56) + '" y="' + (dy + 9) + '" width="110" height="24" rx="3" fill="rgba(15,23,42,0.42)"/>' +
+        // Left ultrawide monitor with clipped animated scrolling code
+        '<rect x="' + (cx - 56) + '" y="' + (dy + 10) + '" width="51" height="20" rx="2.5" fill="#071320" stroke="#38bdf8" stroke-width="1.2"/>' +
+        '<g clip-path="url(#hq-clip-sam-l)">' +
+          '<g class="hq-code-scroll">' +
+            '<rect x="' + (cx - 52) + '" y="' + (dy + 13) + '" width="22" height="2" rx="1" fill="#38bdf8"/>' +
+            '<rect x="' + (cx - 48) + '" y="' + (dy + 17) + '" width="32" height="1.8" rx="0.9" fill="#86efac"/>' +
+            '<rect x="' + (cx - 48) + '" y="' + (dy + 21) + '" width="18" height="1.8" rx="0.9" fill="#fbbf24"/>' +
+            '<rect x="' + (cx - 52) + '" y="' + (dy + 25) + '" width="28" height="1.8" rx="0.9" fill="#94a3b8"/>' +
+            '<rect x="' + (cx - 52) + '" y="' + (dy + 29) + '" width="22" height="2" rx="1" fill="#38bdf8"/>' +
+            '<rect x="' + (cx - 48) + '" y="' + (dy + 33) + '" width="32" height="1.8" rx="0.9" fill="#86efac"/>' +
+            '<rect x="' + (cx - 48) + '" y="' + (dy + 37) + '" width="18" height="1.8" rx="0.9" fill="#fbbf24"/>' +
+          '</g>' +
+        '</g>' +
+        // Right ultrawide monitor with clipped code/terminal
+        '<rect x="' + (cx - 1) + '" y="' + (dy + 10) + '" width="49" height="20" rx="2.5" fill="#071320" stroke="#0ea5e9" stroke-width="1.2"/>' +
+        '<g clip-path="url(#hq-clip-sam-r)">' +
+          '<g class="hq-code-scroll" style="animation-delay:-2.1s">' +
+            '<rect x="' + (cx + 3) + '" y="' + (dy + 13) + '" width="28" height="2" rx="1" fill="#34d399"/>' +
+            '<rect x="' + (cx + 3) + '" y="' + (dy + 17) + '" width="34" height="1.8" rx="0.9" fill="#cbd5e1"/>' +
+            '<rect x="' + (cx + 3) + '" y="' + (dy + 21) + '" width="20" height="1.8" rx="0.9" fill="#a78bfa"/>' +
+            '<rect x="' + (cx + 3) + '" y="' + (dy + 25) + '" width="36" height="1.8" rx="0.9" fill="#38bdf8"/>' +
+            '<rect x="' + (cx + 3) + '" y="' + (dy + 29) + '" width="28" height="2" rx="1" fill="#34d399"/>' +
+            '<rect x="' + (cx + 3) + '" y="' + (dy + 33) + '" width="34" height="1.8" rx="0.9" fill="#cbd5e1"/>' +
+          '</g>' +
+        '</g>' +
+        // Steaming ceramic coffee mug
+        '<circle cx="' + (cx + 60) + '" cy="' + (dy + 20) + '" r="5.2" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>' +
+        '<circle cx="' + (cx + 60) + '" cy="' + (dy + 20) + '" r="3.2" fill="#5c3a21"/>' +
+        '<path class="hq-steam" d="M' + (cx + 58) + ' ' + (dy + 14) + 'c-1.5-3 1.5-5 0-8"/>' +
+        '<path class="hq-steam" style="animation-delay:1.4s" d="M' + (cx + 62) + ' ' + (dy + 14) + 'c1.5-3-1.5-5 0-8"/>' +
+        hands +
+      '</g>';
+    }
+
+    if (agentId === 'qa-reviewer') {
+      // Right pod bay + dual QA pass/check monitors + checklist pad
+      return '<g>' +
+        '<rect x="' + (cx - 72) + '" y="' + (dy + 4) + '" width="144" height="44" rx="6" fill="rgba(0,0,0,0.2)"/>' +
+        '<rect x="' + (cx - 72) + '" y="' + dy + '" width="144" height="39" rx="5" fill="var(--hq-wood-mid)" stroke="var(--hq-steel-edge)" stroke-width="1.4"/>' +
+        '<rect x="' + (cx - 72) + '" y="' + (dy + 34) + '" width="144" height="7" rx="2" fill="var(--hq-steel)"/>' +
+        // Left QA diff monitor
+        '<rect x="' + (cx - 52) + '" y="' + (dy + 10) + '" width="48" height="20" rx="2.5" fill="#0d1420" stroke="#fb7185" stroke-width="1.1"/>' +
+        '<rect x="' + (cx - 47) + '" y="' + (dy + 14) + '" width="30" height="2" rx="1" fill="#34d399"/>' +
+        '<rect x="' + (cx - 47) + '" y="' + (dy + 18.5) + '" width="22" height="1.8" rx="0.9" fill="#fb7185"/>' +
+        '<rect x="' + (cx - 47) + '" y="' + (dy + 23) + '" width="34" height="1.8" rx="0.9" fill="#34d399"/>' +
+        // Right QA pass monitor with emerald checkmarks
+        '<rect x="' + (cx + 2) + '" y="' + (dy + 10) + '" width="48" height="20" rx="2.5" fill="#0b1915" stroke="#10b981" stroke-width="1.1"/>' +
+        '<path d="M' + (cx + 9) + ' ' + (dy + 20) + 'l4 4 8-8" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect x="' + (cx + 26) + '" y="' + (dy + 16) + '" width="18" height="2" rx="1" fill="#34d399"/>' +
+        '<rect x="' + (cx + 26) + '" y="' + (dy + 21) + '" width="14" height="1.8" rx="0.9" fill="#6ee7b7"/>' +
+        // Tea mug
+        '<circle cx="' + (cx - 61) + '" cy="' + (dy + 20) + '" r="4.8" fill="#fef3c7" stroke="#d97706" stroke-width="0.9"/>' +
+        hands +
+      '</g>';
+    }
+
+    // personal-agent (Maya) — curved cream & birch concierge HQ desk overlooking the glass hallway
+    return '<g>' +
+      '<rect x="' + (cx - 60) + '" y="' + (dy + 4) + '" width="120" height="44" rx="18" fill="rgba(0,0,0,0.16)"/>' +
+      '<rect x="' + (cx - 60) + '" y="' + dy + '" width="120" height="40" rx="16" fill="var(--hq-cream)" stroke="var(--hq-cream-edge)" stroke-width="1.4"/>' +
+      '<rect x="' + (cx - 48) + '" y="' + (dy + 5) + '" width="96" height="30" rx="12" fill="none" stroke="rgba(45,212,191,0.28)" stroke-width="1"/>' +
+      // Planner tablet
+      '<rect x="' + (cx - 44) + '" y="' + (dy + 13) + '" width="22" height="15" rx="2" fill="var(--hq-paper)" stroke="#94a3b8" stroke-width="0.8"/>' +
+      '<rect x="' + (cx - 41) + '" y="' + (dy + 16) + '" width="10" height="2" rx="0.8" fill="#2dd4bf"/>' +
+      '<rect x="' + (cx - 41) + '" y="' + (dy + 20) + '" width="15" height="1.6" rx="0.8" fill="#64748b"/>' +
+      '<rect x="' + (cx - 41) + '" y="' + (dy + 23.5) + '" width="12" height="1.6" rx="0.8" fill="#64748b"/>' +
+      // Concierge laptop
+      '<rect x="' + (cx - 14) + '" y="' + (dy + 12) + '" width="44" height="17" rx="2.5" fill="var(--hq-screen-bg)" stroke="#2dd4bf" stroke-width="1.1"/>' +
+      '<rect x="' + (cx - 9) + '" y="' + (dy + 16) + '" width="22" height="2" rx="1" fill="#2dd4bf"/>' +
+      '<rect x="' + (cx - 9) + '" y="' + (dy + 20.5) + '" width="30" height="1.6" rx="0.8" fill="#94a3b8"/>' +
+      // Tiny succulent
+      '<circle cx="' + (cx + 42) + '" cy="' + (dy + 19) + '" r="4.8" fill="#c77b59"/>' +
+      '<circle cx="' + (cx + 42) + '" cy="' + (dy + 19) + '" r="3.4" fill="#52a072"/>' +
+      hands +
+    '</g>';
   }
 
-  function bubbleHtml(mode) {
-    if (mode === 'working') {
-      return '<span class="desk-bubble" aria-hidden="true"><span class="bubble-working"><i></i><i></i><i></i><i></i></span></span>';
+  function renderHqRoomFurniture(roomId) {
+    if (roomId === 'library') {
+      return '<g aria-hidden="true">' +
+        // Woven wool reading rug
+        '<rect x="106" y="114" width="232" height="156" rx="8" fill="var(--hq-rug-lib)" stroke="rgba(163,230,53,0.18)" stroke-width="1.2"/>' +
+        '<rect x="114" y="122" width="216" height="140" rx="5" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.9" stroke-dasharray="4 3"/>' +
+        // Tall walnut bookshelves along north wall
+        '<rect x="58" y="54" width="268" height="27" rx="3" fill="var(--hq-wood-dark)" stroke="var(--hq-wood-dark-edge)" stroke-width="1.3"/>' +
+        '<g>' +
+          '<rect x="64" y="59" width="7" height="17" fill="#3f6212"/><rect x="72" y="61" width="6" height="15" fill="#b45309"/>' +
+          '<rect x="79" y="58" width="8" height="18" fill="#1e3a5f"/><rect x="88" y="60" width="6" height="16" fill="#d6c5ae"/>' +
+          '<rect x="95" y="59" width="7" height="17" fill="#9f1239"/><rect x="103" y="61" width="7" height="15" fill="#475569"/>' +
+          '<rect x="119" y="59" width="8" height="17" fill="#0f766e"/><rect x="128" y="58" width="6" height="18" fill="#d97706"/>' +
+          '<rect x="135" y="61" width="7" height="15" fill="#334155"/><rect x="143" y="59" width="8" height="17" fill="#84cc16"/>' +
+          '<rect x="152" y="60" width="6" height="16" fill="#e2e8f0"/><rect x="168" y="58" width="7" height="18" fill="#6366f1"/>' +
+          '<rect x="176" y="60" width="8" height="16" fill="#b91c1c"/><rect x="185" y="59" width="6" height="17" fill="#d97706"/>' +
+          '<rect x="192" y="61" width="7" height="15" fill="#14532d"/><rect x="210" y="59" width="8" height="17" fill="#1e40af"/>' +
+          '<rect x="219" y="60" width="7" height="16" fill="#a16207"/><rect x="227" y="58" width="6" height="18" fill="#e5e7eb"/>' +
+          '<rect x="234" y="60" width="8" height="16" fill="#be123c"/><rect x="243" y="59" width="6" height="17" fill="#0f766e"/>' +
+          '<rect x="260" y="58" width="7" height="18" fill="#7c2d12"/><rect x="268" y="60" width="8" height="16" fill="#3f6212"/>' +
+          '<rect x="277" y="59" width="7" height="17" fill="#1e3a8a"/><rect x="285" y="61" width="6" height="15" fill="#d6c5ae"/>' +
+          '<rect x="292" y="59" width="8" height="17" fill="#6d28d9"/><rect x="301" y="60" width="18" height="16" rx="1" fill="#475569"/>' +
+        '</g>' +
+        // Brass terrestrial globe on walnut stand
+        '<circle cx="354" cy="86" r="17" fill="rgba(0,0,0,0.16)"/>' +
+        '<circle cx="354" cy="84" r="14" fill="#3b82f6" stroke="#d9a13b" stroke-width="2.4"/>' +
+        '<path d="M346 79q5 2 8-1t6 4q-4 5-9 3t-5-6z" fill="#65a30d" opacity="0.88"/>' +
+        '<path d="M350 90q4-2 6 3t-4 3z" fill="#84cc16" opacity="0.85"/>' +
+        // West reading credenza + open atlas
+        '<rect x="54" y="114" width="28" height="142" rx="4" fill="var(--hq-wood-mid)" stroke="var(--hq-wood-dark-edge)" stroke-width="1.2"/>' +
+        '<rect x="59" y="138" width="18" height="26" rx="1.5" fill="var(--hq-paper)"/>' +
+        '<line x1="68" y1="138" x2="68" y2="164" stroke="#94a3b8" stroke-width="1"/>' +
+        renderPlant(68, 232, 0.85) +
+        // Citation bulletin board on south wall right of doorway
+        '<rect x="276" y="294" width="102" height="20" rx="3" fill="#9a7248" stroke="#6b4b2a" stroke-width="1.2"/>' +
+        '<rect x="283" y="298" width="18" height="12" rx="1" fill="#fef08a"/><rect x="305" y="299" width="22" height="10" rx="1" fill="#e2e8f0"/>' +
+        '<rect x="331" y="298" width="18" height="12" rx="1" fill="#bbf7d0"/><rect x="353" y="299" width="18" height="10" rx="1" fill="#fed7aa"/>' +
+        // Night Shift warm brass banker lamp pool
+        '<circle class="hq-night-glow" cx="165" cy="191" r="96" fill="url(#hq-grad-lamp-warm)"/>' +
+        '<circle class="hq-night-glow" cx="221" cy="194" r="56" fill="url(#hq-grad-screen-lime)"/>' +
+      '</g>';
     }
-    if (mode === 'done') {
-      return '<span class="desk-bubble" aria-hidden="true"><span class="bubble-done">' + icon('check') + '</span></span>';
+
+    if (roomId === 'war-room') {
+      return '<g aria-hidden="true">' +
+        // Presentation wall screen with live animated sparkline & KPI bars
+        '<rect x="462" y="54" width="276" height="27" rx="4" fill="#0d1524" stroke="#475569" stroke-width="1.5"/>' +
+        '<circle class="hq-chart-live" cx="476" cy="67.5" r="3" fill="#34d399"/>' +
+        '<rect class="hq-chart-bar" x="488" y="64" width="5" height="10" rx="1" fill="#a78bfa"/>' +
+        '<rect class="hq-chart-bar" style="animation-delay:0.4s" x="496" y="60" width="5" height="14" rx="1" fill="#38bdf8"/>' +
+        '<rect class="hq-chart-bar" style="animation-delay:0.8s" x="504" y="63" width="5" height="11" rx="1" fill="#34d399"/>' +
+        '<rect class="hq-chart-bar" style="animation-delay:1.2s" x="512" y="58" width="5" height="16" rx="1" fill="#fbbf24"/>' +
+        '<polyline points="534,74 562,69 590,71 620,62 652,65 684,59 718,61" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle class="hq-chart-live" cx="718" cy="61" r="2.8" fill="#c4b5fd"/>' +
+        // Subtle extra conference guest chairs along east/north edge
+        '<rect x="458" y="102" width="28" height="12" rx="5" fill="var(--hq-chair)" opacity="0.72"/>' +
+        '<rect x="558" y="102" width="28" height="12" rx="5" fill="var(--hq-chair)" opacity="0.72"/>' +
+        // West wall credenza & plant
+        '<rect x="414" y="114" width="20" height="116" rx="3" fill="var(--hq-cream)" stroke="var(--hq-cream-edge)" stroke-width="1.1"/>' +
+        renderPlant(426, 250, 0.8) +
+        // East wall glass whiteboard accent
+        '<rect x="778" y="104" width="8" height="128" rx="2" fill="var(--hq-glass-fill)" stroke="var(--hq-glass-stroke)" stroke-width="1"/>' +
+        // Strategy metric strip south-right of doorway
+        '<rect x="664" y="294" width="114" height="20" rx="3" fill="var(--hq-plaque-bg)" stroke="var(--hq-plaque-stroke)" stroke-width="1"/>' +
+        '<rect x="674" y="301" width="20" height="6" rx="1.5" fill="#a78bfa"/><rect x="698" y="301" width="32" height="6" rx="1.5" fill="#38bdf8" opacity="0.8"/>' +
+        '<rect x="734" y="301" width="34" height="6" rx="1.5" fill="#fbbf24" opacity="0.85"/>' +
+        // Night Shift warm pendant light & screen pools
+        '<circle class="hq-night-glow" cx="522" cy="186" r="102" fill="url(#hq-grad-screen-violet)"/>' +
+        '<circle class="hq-night-glow" cx="758" cy="189" r="82" fill="url(#hq-grad-lamp-warm)"/>' +
+      '</g>';
     }
-    return '<span class="desk-bubble" aria-hidden="true"><span class="bubble-typing"><i></i><i></i><i></i></span></span>';
+
+    if (roomId === 'security-ops') {
+      var leds = '';
+      var colors = ['#22d3ee', '#10b981', '#f59e0b', '#22d3ee'];
+      for (var bay = 0; bay < 3; bay += 1) {
+        var by = 104 + bay * 56;
+        leds += '<rect x="1098" y="' + by + '" width="38" height="46" rx="2.5" fill="#0f172a" stroke="#334155" stroke-width="1"/>';
+        leds += '<line x1="1104" y1="' + (by + 20) + '" x2="1130" y2="' + (by + 20) + '" stroke="#334155" stroke-width="1.2"/>';
+        leds += '<line x1="1104" y1="' + (by + 26) + '" x2="1130" y2="' + (by + 26) + '" stroke="#334155" stroke-width="1.2"/>';
+        leds += '<line x1="1104" y1="' + (by + 32) + '" x2="1130" y2="' + (by + 32) + '" stroke="#334155" stroke-width="1.2"/>';
+        for (var l = 0; l < 4; l += 1) {
+          var lc = colors[(bay + l) % colors.length];
+          var dly = ((bay * 0.45) + (l * 0.32)).toFixed(2);
+          leds += '<circle class="hq-led" style="animation-delay:' + dly + 's" cx="' + (1106 + l * 7.2) + '" cy="' + (by + 10) + '" r="2.1" fill="' + lc + '"/>';
+        }
+      }
+      return '<g aria-hidden="true">' +
+        // Uptime & Threat Wallboard on north wall
+        '<rect x="832" y="54" width="218" height="27" rx="4" fill="#08121f" stroke="#334155" stroke-width="1.4"/>' +
+        '<g transform="translate(848,67.5)">' +
+          '<circle r="6" fill="none" stroke="#22d3ee" stroke-width="1" opacity="0.5"/>' +
+          '<circle class="hq-radar-pulse" r="5" fill="none" stroke="#22d3ee" stroke-width="1.4"/>' +
+          '<circle r="2" fill="#34d399"/>' +
+        '</g>' +
+        '<rect x="866" y="61" width="4" height="13" rx="1" fill="#10b981"/><rect x="873" y="61" width="4" height="13" rx="1" fill="#10b981"/>' +
+        '<rect x="880" y="61" width="4" height="13" rx="1" fill="#10b981"/><rect x="887" y="64" width="4" height="10" rx="1" fill="#fbbf24"/>' +
+        '<rect x="894" y="61" width="4" height="13" rx="1" fill="#10b981"/><rect x="901" y="61" width="4" height="13" rx="1" fill="#10b981"/>' +
+        '<rect x="908" y="61" width="4" height="13" rx="1" fill="#10b981"/><rect x="915" y="61" width="4" height="13" rx="1" fill="#10b981"/>' +
+        '<text x="1038" y="71" text-anchor="end" font-family="monospace" font-size="9" font-weight="700" fill="#22d3ee">99.98% OK</text>' +
+        // Cable tray lines from rack to desks
+        '<path d="M1092 195 H1068" stroke="rgba(34,211,238,0.28)" stroke-width="4"/>' +
+        '<path d="M1092 140 H1068 V186" stroke="rgba(245,158,11,0.24)" stroke-width="3" fill="none"/>' +
+        // 3-bay Server Rack Cabinet
+        '<rect x="1090" y="96" width="54" height="178" rx="4" fill="#141c28" stroke="#475569" stroke-width="1.5"/>' +
+        leds +
+        // Badge-locked door reader indicator
+        '<rect x="1024" y="311" width="9" height="13" rx="2" fill="#0f172a" stroke="#475569" stroke-width="0.9"/>' +
+        '<circle class="hq-led" style="animation-delay:0.2s" cx="1028.5" cy="316" r="2.2" fill="#10b981"/>' +
+        // Security zone lock placard
+        '<rect x="1044" y="294" width="94" height="20" rx="3" fill="rgba(15,23,42,0.88)" stroke="rgba(245,158,11,0.45)" stroke-width="1"/>' +
+        '<text x="1091" y="307" text-anchor="middle" font-family="monospace" font-size="8" font-weight="700" fill="#fbbf24">BADGE ACCESS</text>' +
+        // Night Shift amber + cyan glow pools
+        '<circle class="hq-night-glow" cx="882" cy="196" r="88" fill="url(#hq-grad-screen-amber)"/>' +
+        '<circle class="hq-night-glow" cx="1028" cy="196" r="98" fill="url(#hq-grad-screen-cyan)"/>' +
+      '</g>';
+    }
+
+    if (roomId === 'creative') {
+      return '<g aria-hidden="true">' +
+        // West wall cork moodboard with swatch cards
+        '<rect x="54" y="458" width="22" height="148" rx="3" fill="#9a7248" stroke="#6b4b2a" stroke-width="1.1"/>' +
+        '<rect x="58" y="466" width="14" height="16" rx="1" fill="#c084fc"/><rect x="58" y="486" width="14" height="16" rx="1" fill="#f472b6"/>' +
+        '<rect x="58" y="506" width="14" height="14" rx="1" fill="#38bdf8"/><rect x="58" y="524" width="14" height="18" rx="1" fill="#fde047"/>' +
+        '<rect x="58" y="546" width="14" height="16" rx="1" fill="#86efac"/><rect x="58" y="566" width="14" height="22" rx="1" fill="#f8fafc"/>' +
+        // Ring-light stand (visible in both Daylight and Night Shift)
+        '<circle cx="102" cy="456" r="11.5" fill="none" stroke="#64748b" stroke-width="5.2" opacity="0.48"/>' +
+        '<circle cx="102" cy="456" r="11.5" fill="none" stroke="#ffffff" stroke-width="2.8" opacity="0.92"/>' +
+        '<circle cx="102" cy="456" r="15" fill="none" stroke="rgba(192,132,252,0.42)" stroke-width="1"/>' +
+        // South wall launch calendar & campaign pinboard
+        '<rect x="108" y="634" width="252" height="26" rx="4" fill="#9a7248" stroke="#6b4b2a" stroke-width="1.2"/>' +
+        '<rect x="116" y="640" width="38" height="14" rx="2" fill="#f8fafc"/>' +
+        '<rect x="160" y="640" width="44" height="14" rx="2" fill="#fbcfe8"/>' +
+        '<rect x="210" y="640" width="40" height="14" rx="2" fill="#ddd6fe"/>' +
+        '<rect x="256" y="640" width="48" height="14" rx="2" fill="#fef08a"/>' +
+        '<rect x="310" y="640" width="42" height="14" rx="2" fill="#bae6fd"/>' +
+        // Indoor studio plants
+        renderPlant(368, 434, 0.92) +
+        renderPlant(74, 642, 0.85) +
+        // Night Shift lilac & rose glow pools
+        '<circle class="hq-night-glow" cx="158" cy="542" r="88" fill="url(#hq-grad-screen-violet)"/>' +
+        '<circle class="hq-night-glow" cx="302" cy="542" r="84" fill="url(#hq-grad-screen-rose)"/>' +
+      '</g>';
+    }
+
+    if (roomId === 'engineering') {
+      return '<g aria-hidden="true">' +
+        // Rolling magnetic architecture whiteboard on west wall
+        '<rect x="414" y="466" width="16" height="122" rx="3" fill="var(--hq-cream)" stroke="var(--hq-cream-edge)" stroke-width="1.2"/>' +
+        '<rect x="418" y="484" width="8" height="16" rx="1" fill="#38bdf8" opacity="0.65"/>' +
+        '<rect x="418" y="514" width="8" height="16" rx="1" fill="#a78bfa" opacity="0.65"/>' +
+        '<rect x="418" y="544" width="8" height="16" rx="1" fill="#34d399" opacity="0.65"/>' +
+        // Center acoustic felt divider bridging the dual workstation pod
+        '<rect x="594" y="502" width="12" height="72" rx="4" fill="#334155" stroke="#475569" stroke-width="1.1"/>' +
+        '<line x1="600" y1="508" x2="600" y2="568" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3"/>' +
+        // CI / Verification status rail on south wall
+        '<rect x="462" y="636" width="276" height="24" rx="4" fill="#0d1524" stroke="#334155" stroke-width="1.3"/>' +
+        '<g font-family="monospace" font-size="8" font-weight="700">' +
+          '<circle cx="482" cy="648" r="3" fill="#10b981"/><text x="490" y="651" fill="#e2e8f0">BUILD OK</text>' +
+          '<circle cx="552" cy="648" r="3" fill="#10b981"/><text x="560" y="651" fill="#e2e8f0">CHECK OK</text>' +
+          '<circle cx="622" cy="648" r="3" fill="#10b981"/><text x="630" y="651" fill="#e2e8f0">CSP OK</text>' +
+          '<circle cx="680" cy="648" r="3" fill="#38bdf8"/><text x="688" y="651" fill="#7dd3fc">5 FILES</text>' +
+        '</g>' +
+        renderPlant(768, 434, 0.85) +
+        // Night Shift cyan & emerald/rose monitor casts
+        '<circle class="hq-night-glow" cx="508" cy="542" r="96" fill="url(#hq-grad-screen-cyan)"/>' +
+        '<circle class="hq-night-glow" cx="692" cy="542" r="92" fill="url(#hq-grad-screen-teal)"/>' +
+      '</g>';
+    }
+
+    // hq-hub: terracotta & sage rug, espresso bar w/ steam, curved cream sofa, ceiling fan, planner wallboard, monstera
+    return '<g aria-hidden="true">' +
+      // Terracotta & sage geometric area rug
+      '<rect x="962" y="492" width="176" height="148" rx="10" fill="var(--hq-rug-hub)" opacity="0.65"/>' +
+      '<rect x="974" y="504" width="152" height="124" rx="6" fill="var(--hq-rug-hub-in)" opacity="0.62"/>' +
+      '<line x1="974" y1="566" x2="1126" y2="566" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" stroke-dasharray="6 4"/>' +
+      // Espresso bar counter along east wall
+      '<rect x="1082" y="422" width="60" height="114" rx="5" fill="var(--hq-wood-dark)" stroke="var(--hq-wood-dark-edge)" stroke-width="1.4"/>' +
+      // Brushed-steel espresso machine + grinder
+      '<rect x="1096" y="436" width="32" height="28" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>' +
+      '<rect x="1102" y="442" width="20" height="10" rx="1.5" fill="#1e293b"/>' +
+      '<circle cx="1112" cy="482" r="7" fill="#1e293b" stroke="#64748b" stroke-width="1"/>' +
+      // Rising steam wisps from espresso bar
+      '<path class="hq-steam" d="M1105 436c-2-5 2-8 0-14"/>' +
+      '<path class="hq-steam" style="animation-delay:1.1s" d="M1115 435c2-5-2-9 0-14"/>' +
+      '<path class="hq-steam" style="animation-delay:2.1s" d="M1124 437c-1.5-4 1.5-8 0-12"/>' +
+      // Stacked ceramic espresso cups & pastry dome
+      '<circle cx="1104" cy="508" r="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>' +
+      '<circle cx="1118" cy="506" r="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>' +
+      '<circle cx="1111" cy="522" r="8" fill="rgba(255,255,255,0.34)" stroke="#cbd5e1" stroke-width="1"/>' +
+      // Round walnut coffee table
+      '<circle cx="1046" cy="554" r="20" fill="rgba(0,0,0,0.16)"/>' +
+      '<circle cx="1046" cy="552" r="19" fill="var(--hq-wood-mid)" stroke="var(--hq-wood-mid-edge)" stroke-width="1.3"/>' +
+      '<circle cx="1041" cy="548" r="4.2" fill="#f8fafc"/><circle cx="1041" cy="548" r="2.6" fill="#5c3a21"/>' +
+      // Curved cream bouclé sofa + sage/terracotta pillows
+      '<path d="M982 598 q64-12 128 0 v26 q0 10-10 10 h-108 q-10 0-10-10 z" fill="var(--hq-sofa)" stroke="var(--hq-cream-edge)" stroke-width="1.4"/>' +
+      '<path d="M990 618 q56-8 112 0 v12 q0 4-4 4 h-104 q-4 0-4-4 z" fill="var(--hq-sofa-shade)"/>' +
+      '<rect x="992" y="596" width="22" height="16" rx="4" transform="rotate(-8 1003 604)" fill="#7a9e8b"/>' +
+      '<rect x="1080" y="596" width="22" height="16" rx="4" transform="rotate(8 1091 604)" fill="#d48063"/>' +
+      // Daily planner wallboard on south wall
+      '<rect x="822" y="636" width="132" height="24" rx="4" fill="var(--hq-plaque-bg)" stroke="var(--hq-plaque-stroke)" stroke-width="1.1"/>' +
+      '<rect x="830" y="641" width="34" height="14" rx="2" fill="rgba(45,212,191,0.34)"/>' +
+      '<rect x="870" y="641" width="34" height="14" rx="2" fill="rgba(251,191,36,0.34)"/>' +
+      '<rect x="910" y="641" width="34" height="14" rx="2" fill="rgba(56,189,248,0.32)"/>' +
+      // Lush monstera plants
+      renderPlant(824, 444, 0.92) +
+      renderPlant(1126, 634, 0.95) +
+      // Subtle slow-rotating architectural ceiling fan centered above lounge
+      '<g transform="translate(1038,510)" opacity="0.72">' +
+        '<g class="hq-fan-spin">' +
+          '<rect x="-3" y="-34" width="6" height="26" rx="3" fill="var(--hq-fan)"/>' +
+          '<rect x="-3" y="8" width="6" height="26" rx="3" fill="var(--hq-fan)"/>' +
+          '<rect x="-34" y="-3" width="26" height="6" rx="3" fill="var(--hq-fan)"/>' +
+          '<rect x="8" y="-3" width="26" height="6" rx="3" fill="var(--hq-fan)"/>' +
+        '</g>' +
+        '<circle r="6" fill="var(--hq-wood-mid)" stroke="var(--hq-wood-dark-edge)" stroke-width="1"/>' +
+      '</g>' +
+      // Night Shift warm pendant light glow over lounge & concierge desk
+      '<circle class="hq-night-glow" cx="1044" cy="554" r="108" fill="url(#hq-grad-lamp-warm)"/>' +
+      '<circle class="hq-night-glow" cx="894" cy="542" r="78" fill="url(#hq-grad-screen-teal)"/>' +
+    '</g>';
   }
 
-  function officeBubbleMode(agent) {
-    var sim = state.officeSim;
-    if (sim.running || sim.done) {
-      if (sim.activeIds.indexOf(agent.id) !== -1) return 'working';
-      if (sim.doneIds.indexOf(agent.id) !== -1) return 'done';
-      return 'typing';
+  function renderHqNameTag(agent, seat, stateFlags) {
+    var st = agentStyle(agent.id);
+    var label = charName(agent);
+    var tagW = Math.max(84, label.length * 7.2 + 50);
+    var x = seat.cx - tagW / 2;
+    var y = seat.tagY;
+    var h = 24;
+    var cls = 'hq-tag' +
+      (stateFlags.isSel ? ' is-selected' : '') +
+      (stateFlags.isActive ? ' is-sim-active' : '') +
+      (stateFlags.isDone ? ' is-sim-done' : '') +
+      (stateFlags.isDim ? ' is-dim' : '');
+    var dotColor = stateFlags.isDone ? '#10b981' : (stateFlags.isActive ? st.c1 : (agent.smoke && agent.smoke.passed ? '#10b981' : st.c1));
+    var distinct = hasDistinctCharName(agent);
+    var aria = (distinct ? label + ' — ' + agent.name : agent.name) + ' (' + HQ_ROOM_MAP[seat.room].name + ')';
+    var badgeRight = stateFlags.isDone
+      ? '<circle cx="' + (x + tagW - 10) + '" cy="' + (y + 12) + '" r="6" fill="#10b981"/>' +
+        '<path d="M' + (x + tagW - 12.8) + ' ' + (y + 12) + 'l2 2 3.8-4" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+      : (stateFlags.isActive
+        ? '<circle class="hq-chart-live" cx="' + (x + tagW - 10) + '" cy="' + (y + 12) + '" r="3.4" fill="' + st.c1 + '"/>'
+        : '<circle cx="' + (x + tagW - 10) + '" cy="' + (y + 12) + '" r="2.6" fill="' + dotColor + '" opacity="0.88"/>');
+    var anchorPort = stateFlags.isActive || stateFlags.isDone
+      ? '<circle cx="' + seat.cx + '" cy="' + seat.anchorY + '" r="3.8" fill="' + (stateFlags.isDone ? '#10b981' : st.c1) + '" stroke="#ffffff" stroke-width="1.2"/>'
+      : '';
+    return '<g class="' + cls + '" style="--agent:' + st.c1 + '" data-action="office-select" data-agent="' + esc(agent.id) + '" role="button" tabindex="0" aria-label="' + esc(aria) + '">' +
+      '<title>' + esc(aria + (agent.officeActivity ? ' · ' + agent.officeActivity : '')) + '</title>' +
+      '<rect class="hq-tag-rect" x="' + x.toFixed(1) + '" y="' + y + '" width="' + tagW.toFixed(1) + '" height="' + h + '" rx="5"/>' +
+      '<rect x="' + (x + 2.5).toFixed(1) + '" y="' + (y + 4) + '" width="3" height="' + (h - 8) + '" rx="1.5" fill="' + st.c1 + '"/>' +
+      '<text class="hq-tag-text" x="' + (x + 11).toFixed(1) + '" y="' + (y + 11.8) + '">' + esc(label) + '</text>' +
+      '<text class="hq-tag-role" x="' + (x + 11).toFixed(1) + '" y="' + (y + 20.2) + '">' + esc(seat.roleTag) + '</text>' +
+      badgeRight +
+      anchorPort +
+    '</g>';
+  }
+
+  function renderHqSvg(sim, activeRoomFilter) {
+    var simOn = sim.running || sim.done;
+    var activeRoomIds = {};
+    var doneRoomIds = {};
+    sim.activeIds.forEach(function (id) {
+      var s = HQ_SEATS[id];
+      if (s) activeRoomIds[s.room] = true;
+    });
+    sim.doneIds.forEach(function (id) {
+      var s = HQ_SEATS[id];
+      if (s) doneRoomIds[s.room] = true;
+    });
+    var simRoomSet = {};
+    sim.participatingIds.forEach(function (id) {
+      var s = HQ_SEATS[id];
+      if (s) simRoomSet[s.room] = true;
+    });
+
+    function roomFlags(roomId) {
+      if (simOn) {
+        return {
+          isSpotlight: false,
+          isSimActive: Boolean(activeRoomIds[roomId]),
+          isDim: !simRoomSet[roomId]
+        };
+      }
+      var filtering = activeRoomFilter && activeRoomFilter !== 'all';
+      return {
+        isSpotlight: filtering && activeRoomFilter === roomId,
+        isSimActive: false,
+        isDim: filtering && activeRoomFilter !== roomId
+      };
     }
-    return (OFFICE_LAYOUT[agent.id] && OFFICE_LAYOUT[agent.id].rest) || 'done';
+
+    function agentFlags(agentId) {
+      var seat = HQ_SEATS[agentId];
+      var isSel = agentId === state.officeSelectedId;
+      var isActive = sim.activeIds.indexOf(agentId) !== -1;
+      var isDone = sim.doneIds.indexOf(agentId) !== -1;
+      if (simOn) {
+        return { isSel: isSel, isActive: isActive, isDone: isDone, isDim: sim.participatingIds.indexOf(agentId) === -1 };
+      }
+      var filtering = activeRoomFilter && activeRoomFilter !== 'all';
+      return { isSel: isSel, isActive: false, isDone: false, isDim: Boolean(filtering && seat && seat.room !== activeRoomFilter) };
+    }
+
+    var defs = '<defs>' +
+      '<pattern id="hq-pat-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--hq-grid)" stroke-width="0.8"/></pattern>' +
+      '<pattern id="hq-pat-herringbone" width="28" height="28" patternUnits="userSpaceOnUse">' +
+        '<rect width="28" height="28" fill="var(--hq-room-lib)"/>' +
+        '<path d="M0 14 L14 0 L28 14 M0 28 L14 14 L28 28 M14 0 V28" fill="none" stroke="var(--hq-room-lib-line)" stroke-width="1"/>' +
+      '</pattern>' +
+      '<pattern id="hq-pat-warroom" width="28" height="28" patternUnits="userSpaceOnUse">' +
+        '<rect width="28" height="28" fill="var(--hq-room-war)"/>' +
+        '<path d="M28 0 H0 V28" fill="none" stroke="var(--hq-room-war-line)" stroke-width="1"/>' +
+        '<path d="M14 0 V28 M0 14 H28" fill="none" stroke="var(--hq-room-war-line)" stroke-width="0.5" opacity="0.6"/>' +
+      '</pattern>' +
+      '<pattern id="hq-pat-ops" width="24" height="24" patternUnits="userSpaceOnUse">' +
+        '<rect width="24" height="24" fill="var(--hq-room-ops)"/>' +
+        '<path d="M24 0 H0 V24" fill="none" stroke="var(--hq-room-ops-line)" stroke-width="1"/>' +
+        '<circle cx="12" cy="12" r="0.8" fill="var(--hq-room-ops-line)"/>' +
+      '</pattern>' +
+      '<pattern id="hq-pat-creative" width="44" height="14" patternUnits="userSpaceOnUse">' +
+        '<rect width="44" height="14" fill="var(--hq-room-cre)"/>' +
+        '<line x1="0" y1="14" x2="44" y2="14" stroke="var(--hq-room-cre-line)" stroke-width="1"/>' +
+        '<line x1="22" y1="0" x2="22" y2="14" stroke="var(--hq-room-cre-line)" stroke-width="0.8"/>' +
+      '</pattern>' +
+      '<pattern id="hq-pat-eng" width="32" height="32" patternUnits="userSpaceOnUse">' +
+        '<rect width="32" height="32" fill="var(--hq-room-eng)"/>' +
+        '<path d="M32 0 H0 V32" fill="none" stroke="var(--hq-room-eng-line)" stroke-width="1"/>' +
+      '</pattern>' +
+      '<pattern id="hq-pat-hub" width="36" height="36" patternUnits="userSpaceOnUse">' +
+        '<rect width="36" height="36" fill="var(--hq-room-hub)"/>' +
+        '<path d="M36 0 H0 V36" fill="none" stroke="var(--hq-room-hub-line)" stroke-width="1"/>' +
+      '</pattern>' +
+      '<pattern id="hq-pat-corridor" width="24" height="24" patternUnits="userSpaceOnUse">' +
+        '<rect width="24" height="24" fill="var(--hq-corridor)"/>' +
+        '<path d="M24 0 H0 V24" fill="none" stroke="var(--hq-corridor-tile)" stroke-width="0.9"/>' +
+        '<circle cx="6" cy="14" r="0.7" fill="var(--hq-corridor-tile)"/>' +
+        '<circle cx="17" cy="6" r="0.9" fill="var(--hq-corridor-tile)"/>' +
+      '</pattern>' +
+      '<linearGradient id="hq-grad-sunbeam" x1="0%" y1="0%" x2="100%" y2="100%">' +
+        '<stop offset="0%" stop-color="rgba(255,244,204,0.42)"/>' +
+        '<stop offset="100%" stop-color="rgba(255,244,204,0)"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="hq-grad-lamp-warm" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="rgba(251,191,36,0.34)"/>' +
+        '<stop offset="55%" stop-color="rgba(245,158,11,0.1)"/>' +
+        '<stop offset="100%" stop-color="rgba(245,158,11,0)"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="hq-grad-screen-cyan" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="rgba(34,211,238,0.28)"/>' +
+        '<stop offset="100%" stop-color="rgba(34,211,238,0)"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="hq-grad-screen-amber" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="rgba(245,158,11,0.28)"/>' +
+        '<stop offset="100%" stop-color="rgba(245,158,11,0)"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="hq-grad-screen-violet" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="rgba(167,139,250,0.26)"/>' +
+        '<stop offset="100%" stop-color="rgba(167,139,250,0)"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="hq-grad-screen-rose" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="rgba(244,114,182,0.24)"/>' +
+        '<stop offset="100%" stop-color="rgba(244,114,182,0)"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="hq-grad-screen-teal" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="rgba(45,212,191,0.26)"/>' +
+        '<stop offset="100%" stop-color="rgba(45,212,191,0)"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="hq-grad-screen-lime" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="rgba(163,230,53,0.18)"/>' +
+        '<stop offset="100%" stop-color="rgba(163,230,53,0)"/>' +
+      '</radialGradient>' +
+      '<filter id="hq-filter-shadow" x="-5%" y="-5%" width="110%" height="114%">' +
+        '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.28"/>' +
+      '</filter>' +
+      '<filter id="hq-filter-glow" x="-40%" y="-40%" width="180%" height="180%">' +
+        '<feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+      '</filter>' +
+      '<clipPath id="hq-clip-sam-l"><rect x="454" y="535" width="47" height="18" rx="2"/></clipPath>' +
+      '<clipPath id="hq-clip-sam-r"><rect x="509" y="535" width="45" height="18" rx="2"/></clipPath>' +
+    '</defs>';
+
+    var ROOM_PATTERNS = {
+      'library': 'hq-pat-herringbone',
+      'war-room': 'hq-pat-warroom',
+      'security-ops': 'hq-pat-ops',
+      'creative': 'hq-pat-creative',
+      'engineering': 'hq-pat-eng',
+      'hq-hub': 'hq-pat-hub'
+    };
+
+    var roomsHtml = HQ_ROOMS.map(function (room) {
+      var rf = roomFlags(room.id);
+      var rCls = 'hq-room' +
+        (rf.isSpotlight ? ' is-spotlight' : '') +
+        (rf.isSimActive ? ' is-sim-active' : '') +
+        (rf.isDim ? ' is-dim' : '');
+      var stationsHtml = room.agents.map(function (agentId) {
+        var agent = agentById(agentId);
+        var seat = HQ_SEATS[agentId];
+        if (!agent || !seat) return '';
+        var st = agentStyle(agentId);
+        var af = agentFlags(agentId);
+        var sCls = 'hq-station' +
+          (af.isSel ? ' is-selected' : '') +
+          (af.isActive ? ' is-sim-active' : '') +
+          (af.isDone ? ' is-sim-done' : '') +
+          (af.isDim ? ' is-dim' : '');
+        var distinct = hasDistinctCharName(agent);
+        var aria = (distinct ? charName(agent) + ' — ' + agent.name : agent.name) + ' · ' + room.name;
+        var ringTop = seat.headY - 22;
+        var ringW = agentId === 'analyst' ? 182
+          : (agentId === 'ui-ux-designer' ? 136
+          : (agentId === 'marketing-agent' ? 128
+          : (agentId === 'security-engineer' || agentId === 'devops-engineer' ? 128
+          : (agentId === 'full-stack-developer' ? 160 : 154))));
+        return '<g class="' + sCls + '" style="--agent:' + st.c1 + '" data-action="office-select" data-agent="' + esc(agentId) + '" role="button" tabindex="0" aria-label="' + esc(aria) + '">' +
+          '<title>' + esc(aria + (agent.officeActivity ? ' — ' + agent.officeActivity : '')) + '</title>' +
+          '<rect class="hq-station-ring" x="' + (seat.cx - ringW / 2) + '" y="' + ringTop + '" width="' + ringW + '" height="104" rx="14"/>' +
+          renderFigurineSvg(agent, seat) +
+          renderStationDeskSvg(agentId, seat) +
+        '</g>';
+      }).join('');
+
+      // Architectural room plaque badge (clickable to spotlight the room!)
+      var plaque = '<g data-action="office-room-filter" data-room="' + esc(room.id) + '" style="cursor:pointer" role="button" tabindex="0" aria-label="Spotlight ' + esc(room.name) + '">' +
+        '<rect class="hq-plaque-rect" x="' + room.plaqueX + '" y="' + room.plaqueY + '" width="' + room.plaqueW + '" height="20" rx="4"/>' +
+        '<rect x="' + (room.plaqueX + 5) + '" y="' + (room.plaqueY + 6) + '" width="5" height="8" rx="1.2" fill="' + room.color + '"/>' +
+        '<text class="hq-plaque-text" x="' + (room.plaqueX + 14) + '" y="' + (room.plaqueY + 13.2) + '">' + esc(room.plate) + '</text>' +
+      '</g>';
+
+      return '<g class="' + rCls + '" data-room-id="' + esc(room.id) + '" style="--zone:' + room.color + '">' +
+        '<rect x="' + room.x + '" y="' + room.y + '" width="' + room.w + '" height="' + room.h + '" fill="url(#' + ROOM_PATTERNS[room.id] + ')"/>' +
+        renderHqRoomFurniture(room.id) +
+        stationsHtml +
+        plaque +
+        '<rect class="hq-room-frame" x="' + (room.x + 2) + '" y="' + (room.y + 2) + '" width="' + (room.w - 4) + '" height="' + (room.h - 4) + '" rx="2"/>' +
+      '</g>';
+    }).join('');
+
+    // Architectural outer wall shell + window bays + interior glass partitions + doorways
+    var architecture = '<g aria-hidden="true">' +
+      // Central glass corridor terrazzo floor & recessed spine runner
+      '<rect x="46" y="328" width="1108" height="64" fill="url(#hq-pat-corridor)"/>' +
+      '<rect x="86" y="349" width="1028" height="22" rx="4" fill="var(--hq-runner)" stroke="var(--hq-runner-stroke)" stroke-width="1"/>' +
+      '<g font-family="monospace" font-size="8" font-weight="700" fill="var(--hq-tick)" opacity="0.68">' +
+        '<text x="116" y="363">WEST WING · A</text>' +
+        '<text x="600" y="363" text-anchor="middle">CENTRAL GLASS SPINE · FLOOR 01</text>' +
+        '<text x="1084" y="363" text-anchor="end">EAST WING · C</text>' +
+      '</g>' +
+      renderPlant(68, 360, 0.88) +
+      renderPlant(1132, 360, 0.88) +
+      // Outer structural walls (cut-plan perimeter)
+      '<path d="M36 48 Q36 38 46 38 H1154 Q1164 38 1164 48 V672 Q1164 682 1154 682 H46 Q36 682 36 672 Z M46 48 V672 H1154 V48 Z" fill="var(--hq-wall-outer)" fill-rule="evenodd" stroke="var(--hq-wall-stroke)" stroke-width="1.2"/>' +
+      // North & south glazed window bays
+      '<g fill="var(--hq-win-fill)" stroke="var(--hq-win-stroke)" stroke-width="1">' +
+        '<rect x="78" y="39" width="106" height="8"/><rect x="258" y="39" width="106" height="8"/>' +
+        '<rect x="444" y="39" width="112" height="8"/><rect x="644" y="39" width="112" height="8"/>' +
+        '<rect x="844" y="39" width="68" height="8"/><rect x="1030" y="39" width="68" height="8"/>' +
+        '<rect x="78" y="673" width="106" height="8"/><rect x="258" y="673" width="106" height="8"/>' +
+        '<rect x="444" y="673" width="112" height="8"/><rect x="644" y="673" width="112" height="8"/>' +
+        '<rect x="844" y="673" width="104" height="8"/><rect x="1028" y="673" width="96" height="8"/>' +
+      '</g>' +
+      // Interior vertical partition walls (solid near exterior, acoustic glass near corridor)
+      '<rect x="396" y="48" width="10" height="272" fill="var(--hq-wall-part)"/>' +
+      '<rect x="398" y="130" width="6" height="120" class="hq-glass-pane"/>' +
+      '<rect x="794" y="48" width="10" height="272" fill="var(--hq-wall-part)"/>' +
+      '<rect x="796" y="130" width="6" height="120" class="hq-glass-pane"/>' +
+      '<rect x="396" y="400" width="10" height="272" fill="var(--hq-wall-part)"/>' +
+      '<rect x="398" y="470" width="6" height="120" class="hq-glass-pane"/>' +
+      '<rect x="794" y="400" width="10" height="272" fill="var(--hq-wall-part)"/>' +
+      '<rect x="796" y="470" width="6" height="120" class="hq-glass-pane"/>' +
+      // North glass corridor wall with real doorway gaps (185..257, 562..638, 943..1015)
+      '<rect x="46" y="320" width="139" height="8" class="hq-glass-pane"/>' +
+      '<rect x="257" y="320" width="149" height="8" class="hq-glass-pane"/>' +
+      '<rect x="406" y="320" width="156" height="8" class="hq-glass-pane"/>' +
+      '<rect x="638" y="320" width="166" height="8" class="hq-glass-pane"/>' +
+      '<rect x="804" y="320" width="139" height="8" class="hq-glass-pane"/>' +
+      '<rect x="1015" y="320" width="139" height="8" class="hq-glass-pane"/>' +
+      // South glass corridor wall with real doorway gaps
+      '<rect x="46" y="392" width="139" height="8" class="hq-glass-pane"/>' +
+      '<rect x="257" y="392" width="149" height="8" class="hq-glass-pane"/>' +
+      '<rect x="406" y="392" width="156" height="8" class="hq-glass-pane"/>' +
+      '<rect x="638" y="392" width="166" height="8" class="hq-glass-pane"/>' +
+      '<rect x="804" y="392" width="139" height="8" class="hq-glass-pane"/>' +
+      '<rect x="1015" y="392" width="139" height="8" class="hq-glass-pane"/>' +
+      // Frosted security glass stripe along Security Vault corridor wall
+      '<line x1="808" y1="324" x2="940" y2="324" stroke="rgba(34,211,238,0.5)" stroke-width="2" stroke-dasharray="10 4"/>' +
+      '<line x1="1018" y1="324" x2="1150" y2="324" stroke="rgba(34,211,238,0.5)" stroke-width="2" stroke-dasharray="10 4"/>' +
+      // Architectural glass door swing indicators
+      '<line x1="185" y1="320" x2="185" y2="288" stroke="var(--hq-glass-stroke)" stroke-width="2"/>' +
+      '<path class="hq-door-arc" d="M185 288 A32 32 0 0 1 217 320"/>' +
+      '<line x1="562" y1="320" x2="562" y2="294" stroke="var(--hq-glass-stroke)" stroke-width="1.8"/>' +
+      '<line x1="638" y1="320" x2="638" y2="294" stroke="var(--hq-glass-stroke)" stroke-width="1.8"/>' +
+      '<path class="hq-door-arc" d="M562 294 A26 26 0 0 1 588 320 M638 294 A26 26 0 0 0 612 320"/>' +
+      '<line x1="943" y1="320" x2="943" y2="288" stroke="#22d3ee" stroke-width="2" opacity="0.65"/>' +
+      '<path class="hq-door-arc" d="M943 288 A32 32 0 0 1 975 320"/>' +
+      '<line x1="185" y1="400" x2="185" y2="432" stroke="var(--hq-glass-stroke)" stroke-width="2"/>' +
+      '<path class="hq-door-arc" d="M185 432 A32 32 0 0 0 217 400"/>' +
+      '<line x1="562" y1="400" x2="562" y2="426" stroke="var(--hq-glass-stroke)" stroke-width="1.8"/>' +
+      '<line x1="638" y1="400" x2="638" y2="426" stroke="var(--hq-glass-stroke)" stroke-width="1.8"/>' +
+      '<path class="hq-door-arc" d="M562 426 A26 26 0 0 0 588 400 M638 426 A26 26 0 0 1 612 400"/>' +
+      '<line x1="943" y1="400" x2="943" y2="432" stroke="var(--hq-glass-stroke)" stroke-width="2"/>' +
+      '<path class="hq-door-arc" d="M943 432 A32 32 0 0 0 975 400"/>' +
+      // Daylight sunbeams streaming from north & south exterior windows
+      '<g class="hq-sunbeam">' +
+        '<polygon points="78,48 184,48 250,238 112,238" fill="url(#hq-grad-sunbeam)"/>' +
+        '<polygon points="444,48 556,48 618,220 486,220" fill="url(#hq-grad-sunbeam)"/>' +
+        '<polygon points="78,672 184,672 246,506 112,506" fill="url(#hq-grad-sunbeam)"/>' +
+        '<polygon points="444,672 556,672 622,510 484,510" fill="url(#hq-grad-sunbeam)"/>' +
+      '</g>' +
+    '</g>';
+
+    // Orthogonal corridor courier routes + packets
+    var routesHtml = '';
+    if (sim.arcs && sim.arcs.length) {
+      routesHtml = '<g class="hq-routes" aria-hidden="true">' +
+        sim.arcs.map(function (arc, idx) {
+          return '<path class="hq-route-base" d="' + arc.d + '" stroke="' + arc.color + '"/>' +
+            '<path id="hq-arc-' + idx + '" class="hq-route-line" d="' + arc.d + '" stroke="' + arc.color + '"/>' +
+            '<circle class="hq-packet-halo office-packet-halo" data-arc-idx="' + idx + '" r="9" cx="' + arc.x1 + '" cy="' + arc.y1 + '" fill="' + arc.color + '"/>' +
+            '<circle class="office-packet-dot" data-arc-idx="' + idx + '" r="4.6" cx="' + arc.x1 + '" cy="' + arc.y1 + '" fill="#ffffff" stroke="' + arc.color + '" stroke-width="2" filter="url(#hq-filter-glow)"/>';
+        }).join('') +
+      '</g>';
+    }
+
+    // Crisp architectural desk nameplates rendered cleanly above routes & rooms
+    var tagsHtml = '<g class="hq-tags">' + DATA.agents.map(function (a) {
+      var seat = HQ_SEATS[a.id];
+      if (!seat) return '';
+      return renderHqNameTag(a, seat, agentFlags(a.id));
+    }).join('') + '</g>';
+
+    // Blueprint ruler ticks & scale footer
+    var chrome = '<g aria-hidden="true">' +
+      '<line x1="46" y1="28" x2="1154" y2="28" stroke="var(--hq-tick)" stroke-width="0.6" opacity="0.45"/>' +
+      '<line x1="46" y1="23" x2="46" y2="33" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<line x1="401" y1="23" x2="401" y2="33" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<line x1="799" y1="23" x2="799" y2="33" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<line x1="1154" y1="23" x2="1154" y2="33" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<text class="hq-ruler-text" x="221" y="20" text-anchor="middle">A</text>' +
+      '<text class="hq-ruler-text" x="600" y="20" text-anchor="middle">B</text>' +
+      '<text class="hq-ruler-text" x="979" y="20" text-anchor="middle">C</text>' +
+      '<line x1="28" y1="48" x2="28" y2="672" stroke="var(--hq-tick)" stroke-width="0.6" opacity="0.45"/>' +
+      '<line x1="23" y1="48" x2="33" y2="48" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<line x1="23" y1="324" x2="33" y2="324" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<line x1="23" y1="396" x2="33" y2="396" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<line x1="23" y1="672" x2="33" y2="672" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
+      '<text class="hq-ruler-text" x="16" y="188" text-anchor="middle">1</text>' +
+      '<text class="hq-ruler-text" x="16" y="540" text-anchor="middle">2</text>' +
+      '<text class="hq-scale-text" x="46" y="704">AGENT HQ · FLOOR 01 · 6 PURPOSE-BUILT ZONES · 10 WORKSTATIONS</text>' +
+      '<g transform="translate(1134,699)">' +
+        '<text class="hq-scale-text" x="-16" y="4" text-anchor="end">SCALE 1:100</text>' +
+        '<circle cx="10" cy="0" r="9" fill="none" stroke="var(--hq-tick)" stroke-width="1"/>' +
+        '<path d="M10 -7 L13 3 L10 1 L7 3 Z" fill="var(--hq-tick)"/>' +
+      '</g>' +
+    '</g>';
+
+    return '<svg class="hq-svg" viewBox="0 0 1200 720" role="group" aria-label="Agent HQ Floor 01 architectural floor plan with 6 rooms and 10 workstations">' +
+      defs +
+      '<rect width="1200" height="720" fill="var(--hq-canvas)"/>' +
+      '<rect width="1200" height="720" fill="url(#hq-pat-grid)"/>' +
+      '<g filter="url(#hq-filter-shadow)">' +
+        roomsHtml +
+        architecture +
+      '</g>' +
+      routesHtml +
+      tagsHtml +
+      chrome +
+    '</svg>';
   }
 
   function providerShortCode(providerId) {
@@ -1944,77 +2817,62 @@
 
     var sim = state.officeSim;
     var simOn = sim.running || sim.done;
+    var roomFilter = simOn ? 'all' : (state.officeRoomFilter || 'all');
     var selected = agentById(state.officeSelectedId) || DATA.agents[0];
+    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
 
-    var rosterHtml = DATA.agents.map(function (a) {
-      var st = agentStyle(a.id);
-      var isSel = a.id === state.officeSelectedId;
-      var isActive = sim.activeIds.indexOf(a.id) !== -1;
-      var isDone = sim.doneIds.indexOf(a.id) !== -1;
-      var isDim = simOn && sim.participatingIds.indexOf(a.id) === -1;
-      var stateLabel = isActive ? 'LIVE' : (isDone ? '✓' : (a.smoke && a.smoke.passed ? 'PASS' : 'IDLE'));
-      var stateCls = isActive ? 'is-working' : ((isDone || (a.smoke && a.smoke.passed)) ? 'is-pass' : '');
-      var cls = 'office-roster-item' +
-        (isSel ? ' is-selected' : '') +
-        (isActive ? ' is-sim-active' : '') +
-        (isDim ? ' is-sim-dim' : '');
-      return '<button type="button" class="' + cls + '" data-action="office-select" data-agent="' + esc(a.id) + '" style="--agent:' + st.c1 + '" aria-pressed="' + isSel + '">' +
-        '<span class="office-roster-avatar">' + renderHeadPortraitSvg(a, 'rail') +
-          '<span class="office-prov-badge prov-' + esc(a.provider.id) + '" title="' + esc(a.provider.displayName) + '">' + providerShortCode(a.provider.id) + '</span>' +
-        '</span>' +
-        '<span class="office-roster-text">' +
-          '<span class="office-roster-role">' + esc(a.name) + '</span>' +
-          '<span class="office-roster-name">' + esc(hasDistinctCharName(a) ? charName(a) + ' · ' + a.provider.id : a.provider.id) + '</span>' +
-        '</span>' +
-        '<span class="office-roster-state ' + stateCls + '">' + esc(stateLabel) + '</span>' +
-      '</button>';
-    }).join('');
-
-    var desksHtml = DATA.agents.map(function (a) {
-      var pos = OFFICE_LAYOUT[a.id] || { x: 50, y: 60, scale: 0.95, z: 4, rest: 'done', delay: '0s', blink: '1.5s' };
-      var st = agentStyle(a.id);
-      var isSel = a.id === state.officeSelectedId;
-      var isActive = sim.activeIds.indexOf(a.id) !== -1;
-      var isDone = sim.doneIds.indexOf(a.id) !== -1;
-      var isDim = simOn && sim.participatingIds.indexOf(a.id) === -1;
-      var cls = 'office-desk' +
-        (isSel ? ' is-selected' : '') +
-        (isActive ? ' is-sim-active' : '') +
-        (isDone ? ' is-sim-done' : '') +
-        (isDim ? ' is-sim-dim' : '');
-      var style = '--dx:' + pos.x + '%;--dy:' + pos.y + '%;--dscale:' + pos.scale + ';--dz:' + pos.z +
-        ';--agent:' + st.c1 + ';--delay:' + pos.delay + ';--blink-delay:' + pos.blink;
-      var distinctDeskName = hasDistinctCharName(a);
-      var deskAria = (distinctDeskName ? charName(a) + ' — ' + a.name : a.name) + ' (' + a.provider.id + ')';
-      var deskTitle = (distinctDeskName ? charName(a) + ' · ' + a.name : a.name) + (a.officeActivity ? ' — ' + a.officeActivity : '');
-      return '<button type="button" class="' + cls + '" data-action="office-select" data-agent="' + esc(a.id) + '" style="' + style + '" aria-label="' + esc(deskAria) + '" title="' + esc(deskTitle) + '">' +
-        '<span class="desk-floor-ring" aria-hidden="true"></span>' +
-        '<span class="desk-shadow" aria-hidden="true"></span>' +
-        bubbleHtml(officeBubbleMode(a)) +
-        '<span class="desk-figure">' + renderOfficeCharacterSvg(a) + '</span>' +
-        '<span class="desk-nameplate"><span class="desk-name-dot" aria-hidden="true"></span>' + esc(charName(a)) + '</span>' +
-      '</button>';
-    }).join('');
-
-    var arcsHtml = '';
-    if (sim.arcs && sim.arcs.length) {
-      arcsHtml = sim.arcs.map(function (arc, idx) {
-        var pid = 'arc-' + idx;
-        return '<path id="' + pid + '" class="office-arc-path" d="' + arc.d + '"/>' +
-          '<circle class="office-packet office-packet-dot" data-arc-idx="' + idx + '" r="6" cx="' + arc.x1 + '" cy="' + arc.y1 + '" fill="' + arc.color + '" stroke="#ffffff" stroke-width="2"/>';
+    // Department-grouped left directory sidebar
+    var rosterHtml = HQ_ROOMS.map(function (room) {
+      var isSpot = roomFilter === room.id;
+      var membersHtml = room.agents.map(function (id) {
+        var a = agentById(id);
+        if (!a) return '';
+        var st = agentStyle(a.id);
+        var isSel = a.id === state.officeSelectedId;
+        var isActive = sim.activeIds.indexOf(a.id) !== -1;
+        var isDone = sim.doneIds.indexOf(a.id) !== -1;
+        var isDim = simOn
+          ? (sim.participatingIds.indexOf(a.id) === -1)
+          : (roomFilter !== 'all' && roomFilter !== room.id);
+        var stateLabel = isActive ? 'LIVE' : (isDone ? '✓' : (a.smoke && a.smoke.passed ? 'OK' : 'IDLE'));
+        var stateCls = isActive ? 'is-working' : ((isDone || (a.smoke && a.smoke.passed)) ? 'is-pass' : '');
+        var cls = 'office-roster-item' +
+          (isSel ? ' is-selected' : '') +
+          (isActive ? ' is-sim-active' : '') +
+          (isDim ? ' is-sim-dim' : '');
+        var primaryLabel = hasDistinctCharName(a) ? charName(a) : a.name;
+        var subLabel = hasDistinctCharName(a) ? a.name : a.provider.id;
+        return '<button type="button" class="' + cls + '" data-action="office-select" data-agent="' + esc(a.id) + '" style="--agent:' + st.c1 + '" aria-pressed="' + isSel + '">' +
+          '<span class="office-roster-avatar">' + renderHeadPortraitSvg(a, 'rail') +
+            '<span class="office-prov-badge prov-' + esc(a.provider.id) + '" title="' + esc(a.provider.displayName) + '">' + providerShortCode(a.provider.id) + '</span>' +
+          '</span>' +
+          '<span class="office-roster-text">' +
+            '<span class="office-roster-role">' + esc(primaryLabel) + '</span>' +
+            '<span class="office-roster-name">' + esc(subLabel) + '</span>' +
+          '</span>' +
+          '<span class="office-roster-state ' + stateCls + '">' + esc(stateLabel) + '</span>' +
+        '</button>';
       }).join('');
-    }
+      return '<div class="hq-dept-group" style="--zone:' + room.color + '">' +
+        '<button type="button" class="hq-dept-head' + (isSpot ? ' is-spotlight' : '') + '" data-action="office-room-filter" data-room="' + esc(room.id) + '" aria-pressed="' + isSpot + '" title="Spotlight ' + esc(room.name) + '">' +
+          '<span class="hq-dept-dot" aria-hidden="true"></span>' +
+          '<span class="hq-dept-label">' + esc(room.dept) + '</span>' +
+          '<span class="hq-dept-code">' + esc(room.code) + '</span>' +
+        '</button>' +
+        '<div class="hq-dept-members">' + membersHtml + '</div>' +
+      '</div>';
+    }).join('');
+
+    var roomPillsHtml = '<button type="button" class="hq-room-pill" data-action="office-room-filter" data-room="all" aria-pressed="' + (roomFilter === 'all') + '" style="--zone:#38bdf8">All Rooms</button>' +
+      HQ_ROOMS.map(function (room) {
+        var active = roomFilter === room.id;
+        return '<button type="button" class="hq-room-pill" data-action="office-room-filter" data-room="' + esc(room.id) + '" aria-pressed="' + active + '" style="--zone:' + room.color + '">' +
+          '<i aria-hidden="true"></i><span>' + esc(room.code + ' ' + room.short) + '</span></button>';
+      }).join('');
 
     var playbookOptions = DATA.playbooks.map(function (p) {
       return '<option value="' + esc(p.id) + '"' + (p.id === state.officePlaybookId ? ' selected' : '') + '>' + esc(p.name) + '</option>';
     }).join('');
-
-    var motesHtml =
-      '<span class="office-mote" style="left:16%;top:22%;animation-delay:0s"></span>' +
-      '<span class="office-mote" style="left:28%;top:31%;animation-delay:1.8s"></span>' +
-      '<span class="office-mote" style="left:41%;top:19%;animation-delay:3.3s"></span>' +
-      '<span class="office-mote" style="left:50%;top:36%;animation-delay:2.2s"></span>' +
-      '<span class="office-mote" style="left:22%;top:42%;animation-delay:4.5s"></span>';
 
     var bannerHtml = sim.banner
       ? '<div class="office-sim-banner" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span>' + esc(sim.banner) + '</span></div>'
@@ -2023,14 +2881,21 @@
     var detailHtml = '';
     if (selected) {
       var selStyle = agentStyle(selected.id);
+      var selSeat = HQ_SEATS[selected.id];
+      var selRoom = selSeat ? HQ_ROOM_MAP[selSeat.room] : null;
       detailHtml = '<div class="office-detail-bar" style="--agent:' + selStyle.c1 + '">' +
         '<div class="office-detail-id">' +
           '<span class="office-roster-avatar">' + renderHeadPortraitSvg(selected, 'detail') +
             '<span class="office-prov-badge prov-' + esc(selected.provider.id) + '">' + providerShortCode(selected.provider.id) + '</span>' +
           '</span>' +
           '<div class="office-detail-text">' +
-            '<div class="office-detail-title">' + (hasDistinctCharName(selected) ? '<span>' + esc(charName(selected)) + '</span><span class="card-role-sep">·</span>' : '') + '<span>' + esc(selected.name) + '</span><span class="class-badge ' + esc(selected.modelClass) + '">' + esc(selected.modelClassLabel) + '</span></div>' +
-            '<div class="office-detail-meta">' + esc(selected.target.providerInstanceId) + ' / <code>' + esc(selected.target.model) + '</code> · ' + esc(selected.officeActivity || selected.tagline) + '</div>' +
+            '<div class="office-detail-title">' +
+              (hasDistinctCharName(selected) ? '<span>' + esc(charName(selected)) + '</span><span class="card-role-sep">·</span>' : '') +
+              '<span>' + esc(selected.name) + '</span>' +
+              (selRoom ? '<span class="hq-detail-zone" style="--zone:' + selRoom.color + '"><i aria-hidden="true"></i>' + esc(selRoom.code + ' · ' + selRoom.name) + '</span>' : '') +
+              '<span class="class-badge ' + esc(selected.modelClass) + '">' + esc(selected.modelClassLabel) + '</span>' +
+            '</div>' +
+            '<div class="office-detail-meta">' + esc(selected.target.providerInstanceId) + ' / <code>' + esc(selected.target.model) + '</code>' + (selected.officeActivity ? ' · ' + esc(selected.officeActivity) : '') + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="office-detail-actions">' +
@@ -2042,18 +2907,19 @@
 
     host.innerHTML =
       '<div class="office-shell">' +
-        '<aside class="office-sidebar" aria-label="Team roster">' +
+        '<aside class="office-sidebar" aria-label="Floor directory by department">' +
           '<div class="office-sidebar-head">' +
-            '<span class="office-sidebar-title">Team Members</span>' +
-            '<span class="office-sidebar-count">' + DATA.agents.length + ' desks</span>' +
+            '<span class="office-sidebar-title">Floor Directory</span>' +
+            '<span class="office-sidebar-count">6 zones · ' + DATA.agents.length + '</span>' +
           '</div>' +
           '<div class="office-roster">' + rosterHtml + '</div>' +
         '</aside>' +
-        '<section class="office-main" aria-label="Animated Team Office">' +
+        '<section class="office-main" aria-label="Agent HQ Floor 01">' +
           '<div class="office-toolbar">' +
             '<div class="office-toolbar-left">' +
-              '<h1 class="office-heading">Team Office</h1>' +
-              '<span class="office-live-pill' + (sim.running ? ' is-simulating' : '') + '"><span class="live-dot" aria-hidden="true"></span>' + (sim.running ? 'Simulating' : (sim.done ? 'Complete' : DATA.meta.counts.smokePassed + '/' + DATA.meta.counts.smokeTotal + ' Active')) + '</span>' +
+              '<h1 class="hq-blueprint-badge"><span>FLOOR 01</span> · AGENT HQ</h1>' +
+              '<span class="office-live-pill' + (sim.running ? ' is-simulating' : '') + '"><span class="live-dot" aria-hidden="true"></span>' + (sim.running ? 'Simulating' : (sim.done ? 'Complete' : DATA.meta.counts.smokePassed + '/' + DATA.meta.counts.smokeTotal + ' Ready')) + '</span>' +
+              '<button type="button" id="hq-mode-chip" class="hq-mode-chip" data-action="theme-toggle" title="' + (isLight ? 'Daylight studio — click to switch to Night Shift' : 'Night Shift studio — click to switch to Daylight') + '">' + icon(isLight ? 'sun' : 'moon') + '<span>' + (isLight ? 'Daylight' : 'Night Shift') + '</span></button>' +
             '</div>' +
             '<div class="office-controls">' +
               '<label class="sr-only" for="office-playbook-select">Select playbook to simulate</label>' +
@@ -2063,14 +2929,11 @@
               '<button type="button" class="btn btn-ghost btn-sm" data-action="office-motion-toggle" aria-pressed="' + state.officeMotion + '"><span>Motion: ' + (state.officeMotion ? 'On' : 'Off') + '</span></button>' +
             '</div>' +
           '</div>' +
+          '<div class="hq-room-bar" role="group" aria-label="Spotlight room">' + roomPillsHtml + '</div>' +
+          bannerHtml +
           '<div class="office-stage-scroll">' +
-            '<div class="office-stage' + (state.officeMotion ? '' : ' is-motion-paused') + '" id="office-stage">' +
-              '<img class="office-bg" src="office-bg.jpg" alt="" aria-hidden="true" draggable="false">' +
-              '<div class="office-atmosphere" aria-hidden="true"></div>' +
-              '<div class="office-motes" aria-hidden="true">' + motesHtml + '</div>' +
-              bannerHtml +
-              '<svg class="office-links-svg" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">' + arcsHtml + '</svg>' +
-              desksHtml +
+            '<div class="hq-stage' + (state.officeMotion ? '' : ' is-motion-paused') + '" id="office-stage">' +
+              renderHqSvg(sim, roomFilter) +
             '</div>' +
           '</div>' +
           detailHtml +
@@ -2080,12 +2943,6 @@
     if (sim.arcs && sim.arcs.length && state.officeMotion && !prefersReducedMotion()) {
       animateOfficePackets(sim.arcs);
     }
-    // On narrow mobile screens, scroll the room horizontally to frame the desks on first paint.
-    var scroller = $('.office-stage-scroll', host);
-    if (scroller && window.innerWidth <= 700 && !scroller.dataset.centered) {
-      scroller.scrollLeft = Math.round((scroller.scrollWidth - scroller.clientWidth) * 0.25);
-      scroller.dataset.centered = '1';
-    }
   }
 
   function clearOfficeTimers() {
@@ -2093,39 +2950,121 @@
     if (officeSimRaf) { cancelAnimationFrame(officeSimRaf); officeSimRaf = null; }
   }
 
-  function computeArc(fromId, toId) {
-    var a = OFFICE_LAYOUT[fromId];
-    var b = OFFICE_LAYOUT[toId];
-    if (!a || !b) return null;
-    var x1 = a.x * 10;
-    var y1 = (a.y - 7) * 5.625;
-    var x2 = b.x * 10;
-    var y2 = (b.y - 7) * 5.625;
-    var cx = (x1 + x2) / 2;
-    var lift = Math.max(48, Math.hypot(x2 - x1, y2 - y1) * 0.28);
-    var cy = Math.min(y1, y2) - lift;
+  /** Builds a rounded-corner orthogonal SVG path through a sequence of waypoints. */
+  function buildRoundedOrthPath(rawPoints, radius) {
+    var pts = [];
+    rawPoints.forEach(function (p) {
+      var prev = pts[pts.length - 1];
+      if (!prev || prev[0] !== p[0] || prev[1] !== p[1]) {
+        pts.push(p);
+      }
+    });
+    // Collapse redundant collinear midpoints
+    var clean = [];
+    for (var i = 0; i < pts.length; i += 1) {
+      if (i === 0 || i === pts.length - 1) {
+        clean.push(pts[i]);
+      } else {
+        var a = clean[clean.length - 1];
+        var b = pts[i];
+        var c = pts[i + 1];
+        var collinear = (a[0] === b[0] && b[0] === c[0]) || (a[1] === b[1] && b[1] === c[1]);
+        if (!collinear) clean.push(b);
+      }
+    }
+    if (clean.length < 2) return '';
+    var d = 'M ' + clean[0][0].toFixed(1) + ' ' + clean[0][1].toFixed(1);
+    for (var j = 1; j < clean.length - 1; j += 1) {
+      var p0 = clean[j - 1];
+      var p1 = clean[j];
+      var p2 = clean[j + 1];
+      var v1x = p1[0] - p0[0], v1y = p1[1] - p0[1];
+      var v2x = p2[0] - p1[0], v2y = p2[1] - p1[1];
+      var len1 = Math.hypot(v1x, v1y);
+      var len2 = Math.hypot(v2x, v2y);
+      var r = Math.min(radius, len1 * 0.45, len2 * 0.45);
+      var sX = p1[0] - (v1x / len1) * r;
+      var sY = p1[1] - (v1y / len1) * r;
+      var eX = p1[0] + (v2x / len2) * r;
+      var eY = p1[1] + (v2y / len2) * r;
+      d += ' L ' + sX.toFixed(1) + ' ' + sY.toFixed(1) +
+           ' Q ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' ' + eX.toFixed(1) + ' ' + eY.toFixed(1);
+    }
+    var last = clean[clean.length - 1];
+    d += ' L ' + last[0].toFixed(1) + ' ' + last[1].toFixed(1);
+    return d;
+  }
+
+  function computeCorridorRoute(fromId, toId, laneIdx) {
+    var seatA = HQ_SEATS[fromId];
+    var seatB = HQ_SEATS[toId];
+    if (!seatA || !seatB) return null;
+    var roomA = HQ_ROOM_MAP[seatA.room];
+    var roomB = HQ_ROOM_MAP[seatB.room];
+    if (!roomA || !roomB) return null;
+    var laneOffset = ((laneIdx || 0) % 5 - 2) * 3.5;
+    var pts;
+    if (roomA.id === roomB.id) {
+      // Same-room interior aisle route
+      var aisle = roomA.aisleY + laneOffset * 0.7;
+      pts = [
+        [seatA.cx, seatA.anchorY],
+        [seatA.cx, aisle],
+        [seatB.cx, aisle],
+        [seatB.cx, seatB.anchorY]
+      ];
+    } else {
+      // Exit Room A -> real doorway -> central glass corridor spine -> real doorway -> Room B
+      var spineY = HQ_CORRIDOR_Y + laneOffset;
+      var dxA = roomA.doorX + laneOffset * 0.6;
+      var dxB = roomB.doorX + laneOffset * 0.6;
+      pts = [
+        [seatA.cx, seatA.anchorY],
+        [seatA.cx, roomA.aisleY],
+        [dxA, roomA.aisleY],
+        [dxA, spineY],
+        [dxB, spineY],
+        [dxB, roomB.aisleY],
+        [seatB.cx, roomB.aisleY],
+        [seatB.cx, seatB.anchorY]
+      ];
+    }
     return {
-      x1: x1, y1: y1, cx: cx, cy: cy, x2: x2, y2: y2,
-      d: 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1),
+      x1: seatA.cx,
+      y1: seatA.anchorY,
+      x2: seatB.cx,
+      y2: seatB.anchorY,
+      d: buildRoundedOrthPath(pts, 12),
       color: agentStyle(fromId).c1
     };
   }
 
   function animateOfficePackets(arcs) {
     if (officeSimRaf) { cancelAnimationFrame(officeSimRaf); officeSimRaf = null; }
+    var pathCache = arcs.map(function (_, idx) {
+      var el = document.getElementById('hq-arc-' + idx);
+      return el && typeof el.getTotalLength === 'function' ? { el: el, len: el.getTotalLength() } : null;
+    });
     var start = performance.now();
-    var duration = 1250;
+    var duration = 1650;
     function step(now) {
       if (state.view !== 'office' || !state.officeSim.running) return;
-      var t = Math.min(1, ((now - start) % duration) / duration);
-      var inv = 1 - t;
+      var t = ((now - start) % duration) / duration;
       $$('.office-packet-dot').forEach(function (dot) {
-        var arc = arcs[Number(dot.getAttribute('data-arc-idx'))];
-        if (!arc) return;
-        var x = inv * inv * arc.x1 + 2 * inv * t * arc.cx + t * t * arc.x2;
-        var y = inv * inv * arc.y1 + 2 * inv * t * arc.cy + t * t * arc.y2;
-        dot.setAttribute('cx', x.toFixed(1));
-        dot.setAttribute('cy', y.toFixed(1));
+        var idx = Number(dot.getAttribute('data-arc-idx'));
+        var meta = pathCache[idx];
+        if (!meta || !meta.len) return;
+        var pt = meta.el.getPointAtLength(t * meta.len);
+        dot.setAttribute('cx', pt.x.toFixed(1));
+        dot.setAttribute('cy', pt.y.toFixed(1));
+      });
+      $$('.office-packet-halo').forEach(function (halo) {
+        var idx = Number(halo.getAttribute('data-arc-idx'));
+        var meta = pathCache[idx];
+        if (!meta || !meta.len) return;
+        var pt = meta.el.getPointAtLength(t * meta.len);
+        halo.setAttribute('cx', pt.x.toFixed(1));
+        halo.setAttribute('cy', pt.y.toFixed(1));
       });
       officeSimRaf = requestAnimationFrame(step);
     }
@@ -2136,6 +3075,7 @@
     var pb = playbookById(state.officePlaybookId);
     if (!pb || !pb.stages || !pb.stages.length) return;
     clearOfficeTimers();
+    state.officeRoomFilter = 'all';
     var allParticipants = [];
     pb.stages.forEach(function (st) {
       st.forEach(function (id) { if (allParticipants.indexOf(id) === -1) allParticipants.push(id); });
@@ -2150,24 +3090,28 @@
       }
       var arcs = [];
       if (idx + 1 < pb.stages.length) {
+        var lane = 0;
         stage.forEach(function (fromId) {
           pb.stages[idx + 1].forEach(function (toId) {
             if (fromId === toId) return;
-            var arc = computeArc(fromId, toId);
+            var arc = computeCorridorRoute(fromId, toId, lane);
+            lane += 1;
             if (arc) arcs.push(arc);
           });
         });
       }
       var names = stage.map(function (id) {
         var ag = agentById(id);
-        return ag ? charName(ag) : id;
+        var seat = HQ_SEATS[id];
+        var roomLabel = seat && HQ_ROOM_MAP[seat.room] ? ' (' + HQ_ROOM_MAP[seat.room].short + ')' : '';
+        return (ag ? charName(ag) : id) + roomLabel;
       }).join(' + ');
       state.officeSim = {
         running: true,
         done: false,
         stageIndex: idx,
         stageCount: pb.stages.length,
-        banner: pb.name + ' · Stage ' + (idx + 1) + '/' + pb.stages.length + ': ' + names,
+        banner: 'Stage ' + (idx + 1) + '/' + pb.stages.length + ' · ' + names,
         activeIds: stage.slice(),
         doneIds: done,
         participatingIds: allParticipants,
@@ -2185,7 +3129,7 @@
             done: true,
             stageIndex: pb.stages.length,
             stageCount: pb.stages.length,
-            banner: pb.name + ' complete · Click any desk to inspect',
+            banner: pb.name + ' complete · ' + allParticipants.length + ' stations verified · Click any desk to inspect',
             activeIds: [],
             doneIds: allParticipants,
             participatingIds: allParticipants,
@@ -2193,7 +3137,7 @@
           };
           renderOfficeView();
         }
-      }, 2100);
+      }, 2400);
     }
 
     runStage(0);
@@ -2533,6 +3477,26 @@
           renderOfficeView();
         }
         break;
+      case 'office-room-filter':
+        if (target.dataset.room) {
+          var nextRoom = target.dataset.room;
+          if (state.officeSim.running || state.officeSim.done) {
+            clearOfficeTimers();
+            state.officeSim = {
+              running: false, done: false, stageIndex: -1, stageCount: 0,
+              banner: '', activeIds: [], doneIds: [], participatingIds: [], arcs: []
+            };
+          }
+          state.officeRoomFilter = (nextRoom !== 'all' && state.officeRoomFilter === nextRoom) ? 'all' : nextRoom;
+          if (state.officeRoomFilter !== 'all' && HQ_ROOM_MAP[state.officeRoomFilter]) {
+            var roomAgents = HQ_ROOM_MAP[state.officeRoomFilter].agents;
+            if (roomAgents.length && roomAgents.indexOf(state.officeSelectedId) === -1) {
+              state.officeSelectedId = roomAgents[0];
+            }
+          }
+          renderOfficeView();
+        }
+        break;
       case 'office-inspect':
         if (target.dataset.agent) {
           if (state.officeSim.running) resetOfficeSim();
@@ -2579,6 +3543,15 @@
     var t = e.target;
     if (!t || !t.closest) return;
     var key = e.key;
+    // Allow Enter/Space activation on interactive SVG workstations & plaques (role="button")
+    if (key === 'Enter' || key === ' ') {
+      var roleBtn = t.closest('[role="button"][data-action]');
+      if (roleBtn && roleBtn.tagName.toLowerCase() !== 'button' && roleBtn.tagName.toLowerCase() !== 'a') {
+        e.preventDefault();
+        roleBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        return;
+      }
+    }
     if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(key) === -1) return;
 
     // Inspector tablist (5 tabs)

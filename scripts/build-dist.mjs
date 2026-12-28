@@ -9,7 +9,7 @@ const rootDir = path.resolve(__dirname, '..');
 const websiteDir = path.join(rootDir, 'website');
 const distDir = path.join(rootDir, 'dist');
 
-const PUBLIC_FILES = ['index.html', 'styles.css', 'theme-init.js', 'app.js', 'data.js', 'office-bg.jpg'];
+const PUBLIC_FILES = ['index.html', 'styles.css', 'theme-init.js', 'app.js', 'data.js'];
 
 function shortHash(filePath) {
   return createHash('sha256').update(readFileSync(filePath)).digest('hex').slice(0, 8);
@@ -34,24 +34,13 @@ for (const file of PUBLIC_FILES) {
   cpSync(path.join(websiteDir, file), path.join(distDir, file));
 }
 
-// Hash leaf assets first, rewrite dist/app.js before hashing it, then rewrite dist/index.html.
+// Hash leaf assets and rewrite dist/index.html references so every deploy busts caches atomically.
 const hashes = {
-  'office-bg.jpg': shortHash(path.join(distDir, 'office-bg.jpg')),
   'styles.css': shortHash(path.join(distDir, 'styles.css')),
   'theme-init.js': shortHash(path.join(distDir, 'theme-init.js')),
   'data.js': shortHash(path.join(distDir, 'data.js')),
+  'app.js': shortHash(path.join(distDir, 'app.js')),
 };
-
-const distAppPath = path.join(distDir, 'app.js');
-const appSrc = readFileSync(distAppPath, 'utf8');
-const appOut = replaceExact(
-  appSrc,
-  'src="office-bg.jpg"',
-  `src="office-bg.jpg?v=${hashes['office-bg.jpg']}"`,
-  'dist/app.js',
-);
-writeFileSync(distAppPath, appOut, 'utf8');
-hashes['app.js'] = shortHash(distAppPath);
 
 const distIndexPath = path.join(distDir, 'index.html');
 let indexHtml = readFileSync(distIndexPath, 'utf8');
