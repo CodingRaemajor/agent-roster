@@ -1,6 +1,9 @@
-# Six-Agent Team (T3 Code Setup)
+# Six-Agent Team (`AgentRoster`)
 
-A reusable multi-agent team configuration mapped directly to the live providers enabled in your T3 Code environment (`opencode`, `antigravity`, and `codex`).
+A reusable multi-agent team configuration mapped to live T3 Code providers (`opencode`, `antigravity`, and `codex`), plus an OpenClaw-inspired directory & Control UI website.
+
+- **Live Website (Vercel):** https://agent-roster-iota.vercel.app
+- **Repository:** https://github.com/CodingRaemajor/agent-roster
 
 ## Roster
 
@@ -15,7 +18,7 @@ A reusable multi-agent team configuration mapped directly to the live providers 
 
 ## Files
 
-- [AGENTS.md](./AGENTS.md) — Coordinator instructions loaded by T3 Code agents when operating in this folder.
+- [AGENTS.md](./AGENTS.md) — Coordinator instructions loaded automatically by T3 Code and compatible coding agents.
 - [team.json](./team.json) — Machine-readable roster with exact `delegate_task` (`target`) and `t3_thread_launch` (`modelSelection`) payloads, plus valid `allowedOptions`.
 - [agents/](./agents/) — Dedicated role prompts for all six agents:
   - [full-stack-developer.md](./agents/full-stack-developer.md)
@@ -26,13 +29,72 @@ A reusable multi-agent team configuration mapped directly to the live providers 
   - [researcher.md](./agents/researcher.md)
 - [templates/handoff.md](./templates/handoff.md) — Standard brief and handoff contract for cross-agent work.
 - [workflows.md](./workflows.md) — Multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`).
+- [website/](./website/) — OpenClaw-inspired static directory & Control UI (`index.html`, `styles.css`, `app.js`, `data.js`, `build.mjs`, `serve.mjs`).
 - [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json`, prompt paths, unique IDs, and allowed option values.
+- [scripts/build-dist.mjs](./scripts/build-dist.mjs) — Rebuilds `website/data.js` and outputs the 4 public files into `dist/` for Vercel.
+- [vercel.json](./vercel.json) & [package.json](./package.json) — Deployment config and helper scripts.
 
-## How to Use
+## Set Up in T3 Code
 
-1. **Run a task right here in T3 Code:** Give the coordinator a goal and ask it to use the team in `team.json` (or name a playbook from [workflows.md](./workflows.md)). It reads `AGENTS.md`, calls `orchestrator_capabilities`, and dispatches the right specialist(s) via `delegate_task`.
-2. **Use as a permanent T3 Project:** If you want to keep this team long-term across conversations, register this folder (or move it into a dedicated repo) as a T3 Code project. You can also copy `AGENTS.md`, `team.json`, `agents/`, and `templates/` into any existing repo.
-3. **Optional dedicated threads:** If you ever want six persistent chat threads (one per agent), ask explicitly: *"Launch 6 idle top-level threads from `team.json`."* The coordinator will use each entry's `modelSelection` object with `t3_thread_launch`.
+1. **Clone and register the project:**
+   ```powershell
+   git clone https://github.com/CodingRaemajor/agent-roster.git
+   ```
+   Open T3 Code and add the cloned `agent-roster` folder as a project. *(If you are already running inside T3 Code, you can also tell your agent to register or clone `https://github.com/CodingRaemajor/agent-roster.git`.)*
+2. **Enable the three providers:** In T3 Code settings, verify that `opencode`, `antigravity`, and `codex` are enabled and signed in.
+3. **Verify live models before the first run:** Start a thread in the project and ask:
+   > Call `orchestrator_capabilities` and confirm all six models in `team.json` are available.
+   If any provider instance ID or model differs in your environment, update `target`, `modelSelection`, and `allowedOptions` in [team.json](./team.json) to match the live IDs, then run `npm run validate`.
+4. **Run a task or playbook:** Because T3 Code reads [AGENTS.md](./AGENTS.md) automatically, you can prompt right away:
+   - Single specialist: *"Use `researcher` from `team.json` to compare X vs Y and save to `runs/2026-12-28-compare/01-research.md`."*
+   - Multi-agent pipeline: *"Run the `research-to-report` playbook from `workflows.md` on `<topic>`."*
+   - Quick check: *"Run a smoke test across all 6 agents in `team.json`."*
+5. **Optional — reuse in another repository:** Copy `AGENTS.md`, `team.json`, `agents/`, `templates/`, `workflows.md`, and `scripts/validate-team.ps1` into that repo (and keep `runs/` for handoff artifacts). For parallel coding edits in a git repo, T3 Code uses `isolation: "worktree"` for `full-stack-developer` as defined in `team.json`.
+6. **Optional — six persistent threads:** If you want one dedicated top-level thread per role, ask explicitly:
+   > Launch 6 idle top-level threads from `team.json`.
+   T3 Code will pass each agent's `modelSelection` object to `t3_thread_launch`.
+
+## Use in VS Code
+
+You can browse prompts, coordinate the same 6-agent workflow, and run the directory website directly inside VS Code:
+
+1. **Clone and open the workspace:**
+   ```powershell
+   git clone https://github.com/CodingRaemajor/agent-roster.git
+   cd agent-roster
+   code .
+   ```
+2. **Run with VS Code AI extensions (Copilot Chat, Codex, OpenCode, etc.):**
+   - `AGENTS.md` at the repo root provides coordinator rules automatically to agents that support `AGENTS.md`.
+   - Attach a specialist role prompt and the handoff contract to your prompt as context—for example in chat:
+     ```text
+     Follow agents/analyst.md and templates/handoff.md.
+     Analyze <data/file> and write the result to runs/<yyyy-mm-dd>-<slug>/02-analysis.md.
+     ```
+   - To run a full multi-agent pipeline manually, chain stages across chats/extensions using the same `runs/<yyyy-mm-dd>-<slug>/` folder:
+     1. **Researcher** writes `01-research.md` using `agents/researcher.md`
+     2. **Analyst** reads `01-research.md` and writes `02-analysis.md` using `agents/analyst.md`
+     3. **Report Writer** reads both and writes `03-report.md` using `agents/report-writer.md`
+3. **Run agent CLIs from the VS Code Integrated Terminal:**
+   - Open the terminal (``Ctrl+` ``) inside the repo and launch whichever CLI you use (OpenCode, Codex, etc.), pointing it at `agents/<id>.md`, `templates/handoff.md`, and your target `runs/...` output path.
+   - Or open the live site (or local preview below) to copy a pre-formatted prompt path, `delegate_task` JSON, or `t3_thread_launch` JSON with tuned options.
+4. **Preview and edit the website locally in VS Code:**
+   ```powershell
+   # Serve locally on http://127.0.0.1:4173 (or pass PORT=8080)
+   npm start
+
+   # Rebuild website/data.js after editing team.json, agents/*.md, workflows.md, or copy.json
+   npm run build:data
+
+   # Full production build into dist/ (same command Vercel runs)
+   npm run build
+
+   # Syntax-check scripts and validate team.json
+   npm run check
+   npm run validate
+   ```
+   You can open `http://127.0.0.1:4173` in your browser or via VS Code's **Simple Browser** (`Ctrl+Shift+P` → `Simple Browser: Show`). You can also open `website/index.html` directly without a server because `data.js` is embedded as a script.
+   *(Tip: if you use the PowerShell script directly, run `powershell -ExecutionPolicy Bypass -File .\scripts\validate-team.ps1`.)*
 
 ## Exact Payload Example (`delegate_task`)
 
@@ -54,12 +116,16 @@ A reusable multi-agent team configuration mapped directly to the live providers 
 }
 ```
 
-## Validating Changes
+## Validating Changes & Deployment
 
-After editing `team.json` or adding/renaming role files, run:
+After editing `team.json`, `agents/*.md`, `workflows.md`, or `runs/2026-12-28-agent-website/copy.json`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\validate-team.ps1
+npm run build
+npm run check
+npm run validate
 ```
 
 When switching models, run `orchestrator_capabilities` in T3 Code first so `target`, `modelSelection`, and `allowedOptions` stay synced with live provider availability.
+
+Every push to `main` on [GitHub](https://github.com/CodingRaemajor/agent-roster) automatically triggers Vercel to run `node scripts/build-dist.mjs` and publish `dist/` (only `index.html`, `styles.css`, `app.js`, and `data.js`) to https://agent-roster-iota.vercel.app.
