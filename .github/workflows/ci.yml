@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build website data and dist/
+        run: npm run build
+
+      - name: Syntax-check scripts
+        run: npm run check
+
+      - name: Validate team schema, prompts, templates, and profiles
+        shell: pwsh
+        run: ./scripts/validate-team.ps1
+
+      - name: Verify allowlisted dist/ contents
+        shell: pwsh
+        run: |
+          $expected = @('app.js', 'data.js', 'index.html', 'styles.css', 'theme-init.js')
+          $actual = (Get-ChildItem -File dist | Select-Object -ExpandProperty Name | Sort-Object)
+          if (($expected -join ',') -ne ($actual -join ',')) {
+            throw "Unexpected dist/ contents: $($actual -join ', ')"
+          }
+          Write-Host "dist/ allowlist verified: $($actual -join ', ')"
