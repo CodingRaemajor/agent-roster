@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "teamName": "Six-Agent Team",
   "updatedAt": "2026-12-28",
-  "description": "High-rigor T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with QA gates, reasoning profiles, task templates, and five playbooks.",
+  "description": "High-rigor T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with QA gates, reasoning profiles, eight templates, and ten professional playbooks.",
   "paths": {
     "coordinatorInstructions": "AGENTS.md",
     "handoffTemplate": "templates/handoff.md",
@@ -15,7 +15,9 @@
     "prChecklist": "templates/pr-checklist.md",
     "researchBrief": "templates/research-brief.md",
     "campaignBrief": "templates/campaign-brief.md",
-    "qaReview": "templates/qa-review.md"
+    "qaReview": "templates/qa-review.md",
+    "incidentPostmortem": "templates/incident-postmortem.md",
+    "architectureRfc": "templates/architecture-rfc.md"
   },
   "qualityGates": {
     "research": "Every material claim has a primary source URL/path, publication or access date, confidence rating, and contradiction check.",
@@ -353,6 +355,9 @@
     {
       "id": "research-to-report",
       "name": "Research to Executive Report",
+      "category": "Research & Strategy",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["researchBrief", "handoff"],
       "stages": [
         ["researcher"],
         ["analyst"],
@@ -362,6 +367,9 @@
     {
       "id": "product-launch",
       "name": "Build and Launch a Feature or Product",
+      "category": "Product Engineering",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["researchBrief", "campaignBrief", "prChecklist", "handoff"],
       "stages": [
         ["researcher"],
         ["analyst", "marketing-agent"],
@@ -372,6 +380,9 @@
     {
       "id": "personal-ops",
       "name": "Personal Planning and Briefing",
+      "category": "Operations & Planning",
+      "defaultProfile": "balanced",
+      "recommendedTemplates": ["handoff"],
       "stages": [
         ["personal-agent"],
         ["researcher", "analyst"],
@@ -381,6 +392,9 @@
     {
       "id": "adversarial-review",
       "name": "Adversarial Review & Fact-Audit",
+      "category": "Quality & Governance",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["qaReview", "handoff"],
       "stages": [
         ["researcher", "analyst"],
         ["report-writer"]
@@ -389,10 +403,77 @@
     {
       "id": "build-verify-ship",
       "name": "Build, Verify & Ship",
+      "category": "Software Engineering",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["engineeringSpec", "prChecklist", "qaReview", "handoff"],
       "stages": [
         ["analyst"],
         ["full-stack-developer"],
         ["researcher"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "incident-response",
+      "name": "Production Incident Response & Postmortem",
+      "category": "SRE & Incident Ops",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["incidentPostmortem", "prChecklist", "handoff"],
+      "stages": [
+        ["full-stack-developer", "researcher"],
+        ["analyst"],
+        ["report-writer", "personal-agent"]
+      ]
+    },
+    {
+      "id": "architecture-rfc",
+      "name": "Architecture Decision & RFC",
+      "category": "Architecture & ADR",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["researchBrief", "architectureRfc", "engineeringSpec", "handoff"],
+      "stages": [
+        ["researcher"],
+        ["analyst"],
+        ["full-stack-developer"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "due-diligence",
+      "name": "Vendor, Partner & Investment Due Diligence",
+      "category": "Executive & Strategy",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["researchBrief", "qaReview", "handoff"],
+      "stages": [
+        ["researcher"],
+        ["analyst"],
+        ["personal-agent"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "gtm-growth-sprint",
+      "name": "Go-To-Market & Conversion Growth Sprint",
+      "category": "Growth & Marketing",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["researchBrief", "campaignBrief", "prChecklist", "handoff"],
+      "stages": [
+        ["researcher"],
+        ["analyst"],
+        ["marketing-agent"],
+        ["full-stack-developer"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "security-compliance-audit",
+      "name": "Security, Privacy & Compliance Readiness Audit",
+      "category": "Security & Readiness",
+      "defaultProfile": "deep",
+      "recommendedTemplates": ["qaReview", "prChecklist", "handoff"],
+      "stages": [
+        ["full-stack-developer", "researcher"],
+        ["analyst"],
         ["report-writer"]
       ]
     }

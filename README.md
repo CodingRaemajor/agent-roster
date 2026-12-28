@@ -29,9 +29,9 @@ Switch between `fast`, `balanced`, and `deep` profiles via `reasoningProfiles` i
   - [report-writer.md](./agents/report-writer.md)
   - [marketing-agent.md](./agents/marketing-agent.md)
   - [researcher.md](./agents/researcher.md)
-- [templates/](./templates/) — Reusable contracts and checklists:
-  - [handoff.md](./templates/handoff.md), [engineering-spec.md](./templates/engineering-spec.md), [pr-checklist.md](./templates/pr-checklist.md), [research-brief.md](./templates/research-brief.md), [campaign-brief.md](./templates/campaign-brief.md), [qa-review.md](./templates/qa-review.md)
-- [workflows.md](./workflows.md) — Five multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`, `adversarial-review`, `build-verify-ship`).
+- [templates/](./templates/) — Reusable contracts and checklists (8 total):
+  - [handoff.md](./templates/handoff.md), [engineering-spec.md](./templates/engineering-spec.md), [pr-checklist.md](./templates/pr-checklist.md), [research-brief.md](./templates/research-brief.md), [campaign-brief.md](./templates/campaign-brief.md), [qa-review.md](./templates/qa-review.md), [incident-postmortem.md](./templates/incident-postmortem.md), [architecture-rfc.md](./templates/architecture-rfc.md)
+- [workflows.md](./workflows.md) — Ten professional multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`, `adversarial-review`, `build-verify-ship`, `incident-response`, `architecture-rfc`, `due-diligence`, `gtm-growth-sprint`, `security-compliance-audit`).
 - [website/](./website/) — OpenClaw-inspired static directory & Control UI (`index.html`, `styles.css`, `app.js`, `data.js`, `build.mjs`, `serve.mjs`).
 - [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.1), prompt sections, templates, reasoning profiles, handoffs, and hardcoded local paths.
 - [scripts/new-run.ps1](./scripts/new-run.ps1) — Scaffolds `runs/<yyyy-mm-dd>-<slug>/` with `00-brief.md` and `run.json` for any playbook and reasoning profile.
@@ -125,11 +125,11 @@ You can browse prompts, coordinate the same 6-agent workflow, and run the direct
 Start any multi-agent playbook with an auto-generated brief and manifest (`00-brief.md` + `run.json`):
 
 ```powershell
-# List all 5 playbooks
+# List all 10 playbooks (with categories and default profiles)
 powershell -ExecutionPolicy Bypass -File .\scripts\new-run.ps1 -List
 
-# Scaffold a run (profiles: fast | balanced | deep)
-powershell -ExecutionPolicy Bypass -File .\scripts\new-run.ps1 -Playbook adversarial-review -Slug launch-audit -Objective "Audit claims and code before release" -Profile deep
+# Scaffold a run (uses the playbook's defaultProfile unless -Profile fast|balanced|deep is passed)
+powershell -ExecutionPolicy Bypass -File .\scripts\new-run.ps1 -Playbook incident-response -Slug api-500-outage -Objective "Diagnose root cause, rollback safely, and draft postmortem"
 ```
 
 ## Validating Changes & Deployment

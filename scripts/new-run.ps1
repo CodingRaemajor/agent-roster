@@ -5,7 +5,7 @@ param(
     [string]$Slug,
     [string]$Objective = 'Describe the exact outcome needed for this run.',
     [ValidateSet('fast', 'balanced', 'deep')]
-    [string]$Profile = 'deep',
+    [string]$Profile,
     [string]$OutDir,
     [switch]$List
 )
@@ -25,10 +25,12 @@ if (-not (Test-Path -LiteralPath $teamPath)) {
 $team = Get-Content -LiteralPath $teamPath -Raw | ConvertFrom-Json
 
 if ($List -or [string]::IsNullOrWhiteSpace($Playbook)) {
-    Write-Host "Available playbooks (schema v$($team.schemaVersion)):" -ForegroundColor Cyan
+    Write-Host "Available playbooks (schema v$($team.schemaVersion), $($team.playbooks.Count) total):" -ForegroundColor Cyan
     foreach ($pb in $team.playbooks) {
         $stageDesc = ($pb.stages | ForEach-Object { '[' + ($_ -join ' + ') + ']' }) -join ' -> '
-        Write-Host ("  - {0,-20} {1}" -f $pb.id, $pb.name)
+        $cat = if ($pb.category) { $pb.category } else { 'General' }
+        $defProf = if ($pb.defaultProfile) { $pb.defaultProfile } else { 'deep' }
+        Write-Host ("  - {0,-26} {1} [{2} | profile: {3}]" -f $pb.id, $pb.name, $cat, $defProf)
         Write-Host ("    Stages: {0}" -f $stageDesc)
     }
     if (-not $List -and [string]::IsNullOrWhiteSpace($Playbook)) {
@@ -41,6 +43,10 @@ $selected = $team.playbooks | Where-Object { $_.id -eq $Playbook } | Select-Obje
 if (-not $selected) {
     $ids = ($team.playbooks | ForEach-Object { $_.id }) -join ', '
     throw "Unknown playbook '$Playbook'. Valid IDs: $ids"
+}
+
+if ([string]::IsNullOrWhiteSpace($Profile)) {
+    $Profile = if ($selected.defaultProfile) { $selected.defaultProfile } else { 'deep' }
 }
 
 if ([string]::IsNullOrWhiteSpace($Slug)) {
@@ -87,9 +93,24 @@ $mdLines = New-Object System.Collections.Generic.List[string]
 $mdLines.Add("# Run Brief: $runId")
 $mdLines.Add('')
 $mdLines.Add("- **Playbook:** ``$($selected.id)`` ($($selected.name))")
+if ($selected.category) {
+    $mdLines.Add("- **Category:** $($selected.category)")
+}
 $mdLines.Add("- **Reasoning Profile:** ``$Profile``")
 $mdLines.Add("- **Objective:** $Objective")
 $mdLines.Add("- **Created:** $dateStr")
+$playbookTplPaths = New-Object System.Collections.Generic.List[string]
+if ($selected.recommendedTemplates -and $team.templates) {
+    foreach ($tplKey in $selected.recommendedTemplates) {
+        if ($team.templates.PSObject.Properties.Name -contains $tplKey) {
+            $playbookTplPaths.Add([string]$team.templates.$tplKey)
+        }
+    }
+}
+if ($playbookTplPaths.Count -gt 0) {
+    $recMd = ($playbookTplPaths | ForEach-Object { '`' + $_ + '`' }) -join ', '
+    $mdLines.Add("- **Recommended Templates:** $recMd")
+}
 $mdLines.Add('')
 $mdLines.Add('## Stage Plan')
 $mdLines.Add('')

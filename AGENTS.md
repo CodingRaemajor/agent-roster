@@ -22,7 +22,7 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
    - For `delegate_task`, pass `target.providerInstanceId`, `target.model`, and `target.options` verbatim (or apply an explicit `reasoningProfiles.<name>.overrides.<id>` entry). Note: always pass `options: {}` explicitly for `marketing-agent` so inherited options are cleared.
    - For top-level threads (`t3_thread_launch`, only when the user explicitly asks for separate threads), pass `modelSelection.instanceId`, `modelSelection.model`, and `modelSelection.options` verbatim.
 3. **Pass full role & template context.** Delegated children start with zero parent history. Every delegation must include:
-   - Absolute path to `agents/<id>.md` (and any task template: `engineering-spec.md`, `pr-checklist.md`, `research-brief.md`, `campaign-brief.md`, `qa-review.md`).
+   - Absolute path to `agents/<id>.md` (and any task template: `engineering-spec.md`, `pr-checklist.md`, `research-brief.md`, `campaign-brief.md`, `qa-review.md`, `incident-postmortem.md`, `architecture-rfc.md`).
    - Exact input paths, audience, scope/non-goals, acceptance criteria, and output file path.
    - Instruction to complete [templates/handoff.md](./templates/handoff.md) section 2 and **not** spawn nested subagents unless explicitly asked.
 4. **Coordinate via run folders.** Scaffold runs with `scripts/new-run.ps1 -Playbook <id> -Slug <slug>` (creates `runs/<yyyy-mm-dd>-<slug>/00-brief.md` + `run.json`). Downstream agents read exact artifact files directly so facts, line numbers, and citations stay intact.
@@ -52,4 +52,4 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
 - Positioning, landing/launch copy, campaigns, content calendars, SEO, A/B plans -> `marketing-agent`
 - Primary-source lookup, competitive scans, doc/API checks, fact-audits -> `researcher`
 
-See [workflows.md](./workflows.md) for all five playbooks and [README.md](./README.md) for T3 Code and VS Code guides.
+See [workflows.md](./workflows.md) for all ten playbooks and [README.md](./README.md) for T3 Code and VS Code guides.

@@ -151,6 +151,18 @@ foreach ($pb in $team.playbooks) {
     if (-not $seenPlaybooks.Add($pb.id)) {
         $errors.Add("Duplicate playbook id: $($pb.id)")
     }
+    if ($pb.defaultProfile -and $team.reasoningProfiles) {
+        if (-not ($team.reasoningProfiles.PSObject.Properties.Name -contains $pb.defaultProfile)) {
+            $errors.Add("[playbook:$($pb.id)] Unknown defaultProfile: $($pb.defaultProfile)")
+        }
+    }
+    if ($pb.recommendedTemplates -and $team.templates) {
+        foreach ($tplKey in $pb.recommendedTemplates) {
+            if (-not ($team.templates.PSObject.Properties.Name -contains $tplKey)) {
+                $errors.Add("[playbook:$($pb.id)] Unknown recommendedTemplates key: $tplKey")
+            }
+        }
+    }
     foreach ($stage in $pb.stages) {
         foreach ($agentId in $stage) {
             if (-not $seenIds.Contains($agentId)) {
