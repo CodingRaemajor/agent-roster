@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#070b11">
+  <meta name="description" content="AgentRoster — a self-contained directory and control UI for the six-agent T3 Code team: roster, prompts, playbooks, and smoke-test logs.">
+  <title>AgentRoster — Six-Agent Team Directory &amp; Control UI</title>
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (function () {
+      try {
+        var saved = localStorage.getItem('agentroster-theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) { /* storage unavailable — keep default dark */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Ccircle cx='16' cy='9' r='3.2' fill='%2338bdf8'/%3E%3Ccircle cx='9' cy='21' r='3.2' fill='%23a78bfa'/%3E%3Ccircle cx='23' cy='21' r='3.2' fill='%2334d399'/%3E%3Cpath d='M16 12.2 10 18M16 12.2 22 18M12.2 21h7.6' stroke='%2394a3b8' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#agents" data-action="nav" data-view="agents" aria-label="AgentRoster home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <circle cx="16" cy="8.5" r="3.2" fill="currentColor" opacity=".95"/>
+            <circle cx="8.5" cy="22" r="3.2" fill="currentColor" opacity=".6"/>
+            <circle cx="23.5" cy="22" r="3.2" fill="currentColor" opacity=".8"/>
+            <path d="M16 11.7 9.8 18.9M16 11.7l6.2 7.2M11.7 22h8.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" id="brand-name">AgentRoster</span>
+          <span class="brand-sub" id="brand-sub">Six-Agent Team · T3 Code</span>
+        </span>
+      </a>
+
+      <nav class="tabs" id="primary-nav" role="tablist" aria-label="Primary views">
+        <button type="button" class="tab-btn" role="tab" id="nav-agents" data-action="nav" data-view="agents" aria-selected="true" aria-controls="view-agents">
+          <span class="tab-ico" data-icon="users" aria-hidden="true"></span><span>Agents</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="nav-playbooks" data-action="nav" data-view="playbooks" aria-selected="false" aria-controls="view-playbooks">
+          <span class="tab-ico" data-icon="route" aria-hidden="true"></span><span>Playbooks</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="nav-config" data-action="nav" data-view="config" aria-selected="false" aria-controls="view-config">
+          <span class="tab-ico" data-icon="terminal" aria-hidden="true"></span><span>Config &amp; CLI</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <span class="live-badge" id="live-badge" title="Smoke-test status computed from runs/2026-12-28-smoke-test/*.md">
+          <span class="live-dot" aria-hidden="true"></span><span id="live-badge-text">Smoke-Tested</span>
+        </span>
+        <button type="button" class="icon-btn theme-toggle" id="theme-toggle" data-action="theme-toggle" aria-label="Switch to light theme" title="Toggle dark / light theme">
+          <span class="theme-ico theme-ico-sun" data-icon="sun" aria-hidden="true"></span>
+          <span class="theme-ico theme-ico-moon" data-icon="moon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="hero-meta">
+            <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span id="hero-eyebrow">Six-Agent Team Directory</span></span>
+            <span class="hero-meta-chip" id="hero-meta-chip">schema v1.0</span>
+          </div>
+          <h1 id="hero-title">Agent Directory &amp; Control UI</h1>
+          <p class="hero-sub" id="hero-subtitle"></p>
+        </div>
+        <div class="stats" id="stats" role="list" aria-label="Roster statistics"></div>
+      </div>
+    </section>
+
+    <div id="view-agents" class="view" role="tabpanel" aria-labelledby="nav-agents">
+      <section class="controls" aria-label="Agent filters">
+        <div class="controls-row controls-top">
+          <label class="search" for="agent-search">
+            <span class="search-ico" data-icon="search" aria-hidden="true"></span>
+            <span class="sr-only">Search agents</span>
+            <input id="agent-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search agents, models, or responsibilities">
+            <button type="button" class="search-clear" id="search-clear" data-action="search-clear" aria-label="Clear search" hidden>
+              <span data-icon="x" aria-hidden="true"></span>
+            </button>
+          </label>
+          <div class="controls-actions">
+            <div class="segmented" role="group" aria-label="Agents view mode" id="mode-switch">
+              <button type="button" class="seg-btn" data-action="set-mode" data-mode="grid" aria-pressed="true">
+                <span data-icon="grid" aria-hidden="true"></span><span>Directory</span>
+              </button>
+              <button type="button" class="seg-btn" data-action="set-mode" data-mode="inspector" aria-pressed="false">
+                <span data-icon="columns" aria-hidden="true"></span><span>Inspector</span>
+              </button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="reset-filters" data-action="reset-filters" title="Clear search and all filters">
+              <span data-icon="rotate" aria-hidden="true"></span><span>Reset</span>
+            </button>
+          </div>
+        </div>
+        <div class="controls-row controls-filters">
+          <div class="filter-group" role="group" aria-label="Filter by model class">
+            <span class="filter-label">Class</span>
+            <div class="pill-row" id="class-pills"></div>
+          </div>
+          <div class="filter-group" role="group" aria-label="Filter by provider">
+            <span class="filter-label">Provider</span>
+            <div class="pill-row" id="provider-pills"></div>
+          </div>
+        </div>
+        <div class="controls-result">
+          <span id="result-count" aria-live="polite">Showing all agents</span>
+          <span class="active-chips" id="active-chips"></span>
+        </div>
+      </section>
+
+      <div id="agents-grid" class="agent-grid" aria-label="Agent directory"></div>
+      <div id="agents-split" class="split-layout" hidden>
+        <aside class="split-rail" aria-label="Agent list">
+          <div class="rail-head">
+            <span class="rail-title">Roster</span>
+            <span class="rail-count" id="rail-count"></span>
+          </div>
+          <div id="rail-list" class="rail-list" role="listbox" aria-label="Select an agent"></div>
+        </aside>
+        <div id="split-panel" class="split-panel"></div>
+      </div>
+      <div id="agents-empty" class="empty-state" hidden>
+        <div class="empty-ico" data-icon="search" aria-hidden="true"></div>
+        <h3>No agents match these filters</h3>
+        <p>Try a different keyword, model class, or provider.</p>
+        <button type="button" class="btn btn-primary btn-sm" data-action="reset-filters">Reset filters</button>
+      </div>
+    </div>
+
+    <div id="view-playbooks" class="view" role="tabpanel" aria-labelledby="nav-playbooks" hidden></div>
+    <div id="view-config" class="view" role="tabpanel" aria-labelledby="nav-config" hidden></div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span id="footer-built"></span>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <span>Zero external requests — works offline from <code>file://</code> or <code>node website/serve.mjs</code></span>
+    </div>
+  </footer>
+
+  <!-- Drawer (slide-over inspector used in Directory view) -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Agent inspector" tabindex="-1" hidden></aside>
+
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript">AgentRoster needs JavaScript enabled to render the roster from <code>data.js</code>.</div>
+  </noscript>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

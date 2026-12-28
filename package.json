@@ -1,0 +1,17 @@
+{
+  "name": "agent-roster",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenClaw-inspired directory and control UI for a six-agent T3 Code team.",
+  "scripts": {
+    "build": "node scripts/build-dist.mjs",
+    "build:data": "node website/build.mjs",
+    "start": "node website/serve.mjs",
+    "check": "node --check website/build.mjs && node --check website/serve.mjs && node --check website/app.js && node --check website/data.js && node --check scripts/build-dist.mjs",
+    "validate": "powershell -ExecutionPolicy Bypass -File ./scripts/validate-team.ps1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

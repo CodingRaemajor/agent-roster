@@ -1,0 +1,51 @@
+{
+  "brandName": "AgentRoster",
+  "heroEyebrow": "Six-Agent Team Directory",
+  "heroTitle": "Agent Directory & Control UI",
+  "heroSubtitle": "Six specialized agents across OpenCode, Antigravity (Gemini), and Codex—searchable directory, live config snippets, playbooks, and verified smoke-test outputs.",
+  "searchPlaceholder": "Search agents, models, providers, or responsibilities...",
+  "agents": {
+    "full-stack-developer": {
+      "handle": "@team/full-stack-developer",
+      "tagline": "Full-stack implementation and verification",
+      "description": "Implements full-stack features, APIs, and tests across the entire application stack.",
+      "whenToInvoke": "Invoke when you need full-stack feature implementation, bug fixes, or test verification.",
+      "category": "Engineering"
+    },
+    "personal-agent": {
+      "handle": "@team/personal-agent",
+      "tagline": "Plan, prioritize, and track actions",
+      "description": "Transforms goals, notes, and schedules into priorities, plans, and message drafts.",
+      "whenToInvoke": "Invoke when you need to organize goals, prioritize tasks, or draft plans and messages.",
+      "category": "Productivity"
+    },
+    "analyst": {
+      "handle": "@team/analyst",
+      "tagline": "Quantify trade-offs and identify risks",
+      "description": "Turns data, metrics, and research into structured comparisons, trade-off matrices, and risk-aware recommendations.",
+      "whenToInvoke": "Invoke when you need data analysis, trade-off assessment, or KPI and risk evaluation.",
+      "category": "Data & Analytics"
+    },
+    "report-writer": {
+      "handle": "@team/report-writer",
+      "tagline": "Synthesize inputs into publication-ready reports",
+      "description": "Synthesizes multi-source inputs into polished executive summaries and reports.",
+      "whenToInvoke": "Invoke when you need research and analysis synthesized into a polished memo or report.",
+      "category": "Writing & Reports"
+    },
+    "marketing-agent": {
+      "handle": "@team/marketing-agent",
+      "tagline": "Positioning and campaign messaging",
+      "description": "Crafts positioning, campaign copy, and launch messaging from research and product capabilities.",
+      "whenToInvoke": "Invoke when you need positioning, campaign copy, SEO ideas, or launch messaging.",
+      "category": "Marketing & Copy"
+    },
+    "researcher": {
+      "handle": "@team/researcher",
+      "tagline": "Gather primary source evidence and scans",
+      "description": "Gathers primary-source evidence, market scans, and fact-checked citations for team decision-making.",
+      "whenToInvoke": "Invoke when you need primary-source research, fact-checking, or market and competitive scans.",
+      "category": "Research & Knowledge"
+    }
+  }
+}

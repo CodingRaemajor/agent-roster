@@ -1,0 +1,329 @@
+{
+  "schemaVersion": "1.0",
+  "teamName": "Six-Agent Team",
+  "updatedAt": "2026-12-28",
+  "description": "Reusable T3 Code multi-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex.",
+  "paths": {
+    "coordinatorInstructions": "AGENTS.md",
+    "handoffTemplate": "templates/handoff.md",
+    "workflowsGuide": "workflows.md",
+    "runsDir": "runs"
+  },
+  "providers": {
+    "opencode": {
+      "displayName": "OpenCode",
+      "driverKind": "opencode",
+      "usedFor": "Open-weight / open-source agent roles"
+    },
+    "antigravity": {
+      "displayName": "Antigravity",
+      "driverKind": "antigravity",
+      "usedFor": "Gemini analyst role"
+    },
+    "codex": {
+      "displayName": "Codex",
+      "driverKind": "codex",
+      "usedFor": "Report writer and researcher roles"
+    }
+  },
+  "agents": [
+    {
+      "id": "full-stack-developer",
+      "name": "Full-Stack Developer",
+      "modelClass": "open-source",
+      "modelLabel": "DeepSeek V4.1 Flash 1214 Free",
+      "promptFile": "agents/full-stack-developer.md",
+      "delegateRole": "implementation",
+      "defaultMode": "async",
+      "defaultIsolation": "worktree",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "options": {
+          "variant": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "opencode",
+        "model": "opencode/deepseek-v4.1-flash-free",
+        "options": {
+          "variant": "high"
+        }
+      },
+      "allowedOptions": {
+        "variant": [
+          "t3:default",
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "owns": [
+        "Frontend UI, backend APIs, schemas, and integrations",
+        "Automated tests, typechecks, and build verification",
+        "Debugging, refactoring, and implementation notes"
+      ],
+      "handoffsTo": [
+        "analyst",
+        "report-writer",
+        "marketing-agent"
+      ],
+      "deliverableFormat": "Working code changes, verification output, and concise implementation handoff"
+    },
+    {
+      "id": "personal-agent",
+      "name": "Personal Agent",
+      "modelClass": "open-source",
+      "modelLabel": "Nemotron 3.5 Super VL Free",
+      "promptFile": "agents/personal-agent.md",
+      "delegateRole": "general",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/nemotron-3.5-super-vl-free",
+        "options": {
+          "variant": "medium"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "opencode",
+        "model": "opencode/nemotron-3.5-super-vl-free",
+        "options": {
+          "variant": "medium"
+        }
+      },
+      "allowedOptions": {
+        "variant": [
+          "t3:default",
+          "none",
+          "minimal",
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "owns": [
+        "Daily and weekly planning, task triage, and prioritization",
+        "Checklists, follow-up tracking, and draft correspondence",
+        "Actionable personal summaries from notes and briefs"
+      ],
+      "handoffsTo": [
+        "researcher",
+        "analyst",
+        "report-writer",
+        "full-stack-developer",
+        "marketing-agent"
+      ],
+      "deliverableFormat": "Prioritized plan, checklist, drafted messages, and open decisions"
+    },
+    {
+      "id": "analyst",
+      "name": "Analyst",
+      "modelClass": "gemini",
+      "modelLabel": "Gemini Hydrogen",
+      "promptFile": "agents/analyst.md",
+      "delegateRole": "research",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "antigravity",
+        "driverKind": "antigravity",
+        "model": "gemini-4-hydrogen",
+        "options": {
+          "thought_level": "high"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "antigravity",
+        "model": "gemini-4-hydrogen",
+        "options": {
+          "thought_level": "high"
+        }
+      },
+      "allowedOptions": {
+        "thought_level": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "owns": [
+        "Quantitative and qualitative analysis of data and research",
+        "Trade-off matrices, sizing, KPI definitions, and risk evaluation",
+        "Separating verified facts from assumptions and recommending options"
+      ],
+      "handoffsTo": [
+        "report-writer",
+        "full-stack-developer",
+        "marketing-agent",
+        "personal-agent"
+      ],
+      "deliverableFormat": "Structured findings memo with tables, metrics, confidence levels, and recommendations"
+    },
+    {
+      "id": "report-writer",
+      "name": "Report Writer",
+      "modelClass": "codex",
+      "modelLabel": "GPT-6.1 Terra",
+      "promptFile": "agents/report-writer.md",
+      "delegateRole": "general",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "codex",
+        "driverKind": "codex",
+        "model": "gpt-6.1-terra",
+        "options": {
+          "reasoningEffort": "medium"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "codex",
+        "model": "gpt-6.1-terra",
+        "options": {
+          "reasoningEffort": "medium"
+        }
+      },
+      "allowedOptions": {
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max",
+          "ultra"
+        ]
+      },
+      "owns": [
+        "Executive summaries, decision memos, and formal reports",
+        "Synthesizing researcher and analyst outputs into clear narratives",
+        "Audience-appropriate structure, citations, and formatting polish"
+      ],
+      "handoffsTo": [
+        "personal-agent",
+        "marketing-agent"
+      ],
+      "deliverableFormat": "Publication-ready Markdown (or requested format) report grounded in cited inputs"
+    },
+    {
+      "id": "marketing-agent",
+      "name": "Marketing Agent",
+      "modelClass": "open-source",
+      "modelLabel": "Nemotron 3.5 Lightning Free",
+      "promptFile": "agents/marketing-agent.md",
+      "delegateRole": "general",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/nemotron-3.5-lightning-free",
+        "options": {}
+      },
+      "modelSelection": {
+        "instanceId": "opencode",
+        "model": "opencode/nemotron-3.5-lightning-free",
+        "options": {}
+      },
+      "allowedOptions": {},
+      "owns": [
+        "Positioning, ICP messaging, and value propositions",
+        "Campaign briefs, launch copy, landing pages, emails, and social drafts",
+        "Content calendars, SEO topics, and A/B test hypotheses"
+      ],
+      "handoffsTo": [
+        "full-stack-developer",
+        "report-writer",
+        "personal-agent"
+      ],
+      "deliverableFormat": "Ready-to-review messaging kit, copy variants, and channel rollout plan"
+    },
+    {
+      "id": "researcher",
+      "name": "Researcher",
+      "modelClass": "codex",
+      "modelLabel": "GPT-6 Luna",
+      "promptFile": "agents/researcher.md",
+      "delegateRole": "research",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "codex",
+        "driverKind": "codex",
+        "model": "gpt-6-luna",
+        "options": {
+          "reasoningEffort": "medium"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "codex",
+        "model": "gpt-6-luna",
+        "options": {
+          "reasoningEffort": "medium"
+        }
+      },
+      "allowedOptions": {
+        "reasoningEffort": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "owns": [
+        "Primary-source discovery and competitive/market scans",
+        "Technical documentation lookup and fact verification",
+        "Structured evidence packs with URLs, dates, and gap flags"
+      ],
+      "handoffsTo": [
+        "analyst",
+        "report-writer",
+        "marketing-agent",
+        "full-stack-developer"
+      ],
+      "deliverableFormat": "Source-backed evidence brief with citations, key excerpts, and open gaps"
+    }
+  ],
+  "playbooks": [
+    {
+      "id": "research-to-report",
+      "name": "Research to Executive Report",
+      "stages": [
+        ["researcher"],
+        ["analyst"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "product-launch",
+      "name": "Build and Launch a Feature or Product",
+      "stages": [
+        ["researcher"],
+        ["analyst", "marketing-agent"],
+        ["full-stack-developer"],
+        ["report-writer"]
+      ]
+    },
+    {
+      "id": "personal-ops",
+      "name": "Personal Planning and Briefing",
+      "stages": [
+        ["personal-agent"],
+        ["researcher", "analyst"],
+        ["report-writer"]
+      ]
+    }
+  ]
+}
