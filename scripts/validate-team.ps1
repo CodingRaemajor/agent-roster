@@ -127,6 +127,51 @@ foreach ($agent in $team.agents) {
             }
         }
     }
+
+    if ($null -eq $agent.autonomyLevel) {
+        $errors.Add("[$($agent.id)] Missing autonomyLevel (expected integer 0..4)")
+    } elseif ($agent.autonomyLevel -isnot [int] -and $agent.autonomyLevel -isnot [long]) {
+        $errors.Add("[$($agent.id)] autonomyLevel must be an integer 0..4 (got $($agent.autonomyLevel))")
+    } elseif ($agent.autonomyLevel -lt 0 -or $agent.autonomyLevel -gt 4) {
+        $errors.Add("[$($agent.id)] autonomyLevel=$($agent.autonomyLevel) exceeds allowed cap (0..4; Level 5 unbounded autonomy is disallowed)")
+    }
+    if ([string]::IsNullOrWhiteSpace($agent.autonomyLabel)) {
+        $errors.Add("[$($agent.id)] Missing autonomyLabel")
+    }
+    if ([string]::IsNullOrWhiteSpace($agent.cognitiveRole)) {
+        $errors.Add("[$($agent.id)] Missing cognitiveRole")
+    }
+    if ($null -eq $agent.agiCapabilities -or @($agent.agiCapabilities).Count -eq 0) {
+        $errors.Add("[$($agent.id)] Missing or empty agiCapabilities")
+    }
+}
+
+$memoryDirRel = if ($team.paths.memoryDir) { $team.paths.memoryDir } else { 'memory' }
+$memoryDirFull = Join-Path $Root $memoryDirRel
+foreach ($memFile in @('README.md', 'episodic-log.md', 'procedural-lessons.md')) {
+    $memFull = Join-Path $memoryDirFull $memFile
+    if (-not (Test-Path -LiteralPath $memFull)) {
+        $errors.Add("Missing required memory file: $memoryDirRel/$memFile")
+    }
+}
+
+if ($null -eq $team.agiFramework) {
+    $errors.Add("Missing top-level agiFramework object")
+} else {
+    if ($team.agiFramework.autonomyCeiling -gt 4) {
+        $errors.Add("agiFramework.autonomyCeiling=$($team.agiFramework.autonomyCeiling) exceeds 4 (Level 5 disallowed)")
+    }
+    if ($team.agiFramework.researchBriefPath) {
+        $briefFull = Join-Path $Root $team.agiFramework.researchBriefPath
+        if (-not (Test-Path -LiteralPath $briefFull)) {
+            $errors.Add("agiFramework.researchBriefPath missing file: $($team.agiFramework.researchBriefPath)")
+        }
+    }
+    foreach ($src in @($team.agiFramework.researchSources)) {
+        if ([string]::IsNullOrWhiteSpace($src.url) -or $src.url -notmatch '^https://') {
+            $errors.Add("agiFramework.researchSources[$($src.id)] invalid or missing https URL")
+        }
+    }
 }
 
 if ($null -ne $team.reasoningProfiles) {
@@ -196,6 +241,12 @@ if ($null -ne $team.templates) {
     foreach ($tplProp in $team.templates.PSObject.Properties) {
         $configFilesToScan += (Join-Path $Root $tplProp.Value)
     }
+}
+foreach ($memFile in @('README.md', 'episodic-log.md', 'procedural-lessons.md')) {
+    $configFilesToScan += (Join-Path $memoryDirFull $memFile)
+}
+if ($team.agiFramework -and $team.agiFramework.researchBriefPath) {
+    $configFilesToScan += (Join-Path $Root $team.agiFramework.researchBriefPath)
 }
 foreach ($scanFile in $configFilesToScan) {
     if (Test-Path -LiteralPath $scanFile) {

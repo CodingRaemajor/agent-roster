@@ -28,14 +28,16 @@ Switch between `fast`, `balanced`, and `deep` profiles via `reasoningProfiles` i
 - [team.json](./team.json) — Machine-readable roster with exact `delegate_task` (`target`) and `t3_thread_launch` (`modelSelection`) payloads, plus valid `allowedOptions`.
 - [agents/](./agents/) — Dedicated role prompts for all ten agents:
   - [full-stack-developer.md](./agents/full-stack-developer.md), [personal-agent.md](./agents/personal-agent.md), [analyst.md](./agents/analyst.md), [report-writer.md](./agents/report-writer.md), [marketing-agent.md](./agents/marketing-agent.md), [researcher.md](./agents/researcher.md), [qa-reviewer.md](./agents/qa-reviewer.md), [security-engineer.md](./agents/security-engineer.md), [devops-engineer.md](./agents/devops-engineer.md), [ui-ux-designer.md](./agents/ui-ux-designer.md)
-- [templates/](./templates/) — Reusable contracts and checklists (8 total):
-  - [handoff.md](./templates/handoff.md), [engineering-spec.md](./templates/engineering-spec.md), [pr-checklist.md](./templates/pr-checklist.md), [research-brief.md](./templates/research-brief.md), [campaign-brief.md](./templates/campaign-brief.md), [qa-review.md](./templates/qa-review.md), [incident-postmortem.md](./templates/incident-postmortem.md), [architecture-rfc.md](./templates/architecture-rfc.md)
+- [templates/](./templates/) — Reusable contracts and checklists (9 total):
+  - [handoff.md](./templates/handoff.md), [engineering-spec.md](./templates/engineering-spec.md), [pr-checklist.md](./templates/pr-checklist.md), [research-brief.md](./templates/research-brief.md), [campaign-brief.md](./templates/campaign-brief.md), [qa-review.md](./templates/qa-review.md), [incident-postmortem.md](./templates/incident-postmortem.md), [architecture-rfc.md](./templates/architecture-rfc.md), [reflexion-log.md](./templates/reflexion-log.md)
+- [memory/](./memory/) — CoALA-inspired persistent team memory (`README.md`, `episodic-log.md`, `procedural-lessons.md`) seeded with real verified episodes and distilled rules.
+- [runs/2026-12-29-agi-integration/01-agi-research.md](./runs/2026-12-29-agi-integration/01-agi-research.md) — Verified AGI taxonomy, CoALA, Reflexion, memory survey, and ARC-AGI-3 research brief.
 - [workflows.md](./workflows.md) — Ten professional multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`, `adversarial-review`, `build-verify-ship`, `incident-response`, `architecture-rfc`, `due-diligence`, `gtm-growth-sprint`, `security-compliance-audit`).
-- [website/](./website/) — OpenClaw-inspired static directory & Control UI (`index.html`, `styles.css`, `app.js`, `data.js`, `build.mjs`, `serve.mjs`).
-- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.4), prompt sections, templates, reasoning profiles, `fallbackTargets`, handoffs, and hardcoded local paths.
+- [website/](./website/) — Static directory, `Agent HQ · Floor 01` floor plan, `AGI & Memory` explorer & Control UI (`index.html`, `styles.css`, `theme-init.js`, `app.js`, `data.js`, `og-image.png`, `build.mjs`, `serve.mjs`).
+- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.5), prompt sections, templates, `memory/` files, `agiFramework` & autonomy caps (0–4, rejecting Level 5), reasoning profiles, `fallbackTargets`, handoffs, and hardcoded local paths.
 - [LICENSE](./LICENSE) — MIT License.
 - [scripts/new-run.ps1](./scripts/new-run.ps1) — Scaffolds `runs/<yyyy-mm-dd>-<slug>/` with `00-brief.md` and `run.json` for any playbook and reasoning profile.
-- [scripts/build-dist.mjs](./scripts/build-dist.mjs) — Rebuilds `website/data.js` and outputs the 4 public files into `dist/` for Vercel.
+- [scripts/build-dist.mjs](./scripts/build-dist.mjs) — Rebuilds `website/data.js`, rewrites asset URLs with SHA-256 `?v=` cache-busting hashes, and outputs the 6 allowlisted public files into `dist/` for Vercel.
 - [vercel.json](./vercel.json) & [package.json](./package.json) — Deployment config and helper scripts.
 
 ## Set Up in T3 Code
@@ -100,6 +102,15 @@ You can browse prompts, coordinate the same 6-agent workflow, and run the direct
    You can open `http://127.0.0.1:4173` in your browser or via VS Code's **Simple Browser** (`Ctrl+Shift+P` → `Simple Browser: Show`). You can also open `website/index.html` directly without a server because `data.js` is embedded as a script.
    *(Tip: if you use the PowerShell script directly, run `powershell -ExecutionPolicy Bypass -File .\scripts\validate-team.ps1`.)*
 
+## AGI-Inspired Architecture & Team Memory (`schema v1.5`)
+
+> **Honest framing:** AgentRoster is a **human-supervised multi-agent harness**, **not** AGI. It adapts verifiable patterns from AGI and agentic-AI literature to make current frontier models more reliable, auditable, and safely bounded.
+
+- **Capability vs. Autonomy Decoupling** ([DeepMind *Levels of AGI*, `arXiv:2311.02462`](https://arxiv.org/abs/2311.02462) Table 2): Every agent declares an explicit `autonomyLevel` (2–4) and `cognitiveRole` in `team.json`. `scripts/validate-team.ps1` **rejects Level 5** (`AI as an Agent`) so zero unbounded autonomous agents exist in the roster.
+- **CoALA 4-Tier Team Memory** ([`arXiv:2309.02427`](https://arxiv.org/abs/2309.02427)): Version-controlled Markdown under [memory/](./memory/) separating Working Context, Semantic Specs, Episodic Episodes (`memory/episodic-log.md`), and Procedural Rules (`memory/procedural-lessons.md`).
+- **Reflexion Verbal Self-Critique** ([`arXiv:2303.11366`](https://arxiv.org/abs/2303.11366)): Structured post-failure critique loop via [templates/reflexion-log.md](./templates/reflexion-log.md), grounded by real test exit codes and cross-provider QA/security reviews.
+- **Interactive Evaluation Context**: Research brief at [runs/2026-12-29-agi-integration/01-agi-research.md](./runs/2026-12-29-agi-integration/01-agi-research.md) also references memory curation ([`arXiv:2512.13564`](https://arxiv.org/abs/2512.13564)), skill-acquisition efficiency ([`arXiv:1911.01547`](https://arxiv.org/abs/1911.01547)), and **ARC-AGI-3** ([`arcprize.org`](https://arcprize.org)).
+
 ## Exact Payload Example (`delegate_task`)
 
 ```json
@@ -144,4 +155,4 @@ npm run validate
 
 When switching models, run `orchestrator_capabilities` in T3 Code first so `target`, `modelSelection`, and `allowedOptions` stay synced with live provider availability.
 
-Every push to `main` on [GitHub](https://github.com/CodingRaemajor/agent-roster) automatically triggers Vercel to run `node scripts/build-dist.mjs` and publish `dist/` (only `index.html`, `styles.css`, `app.js`, and `data.js`) to https://agent-roster-iota.vercel.app.
+Every push to `main` on [GitHub](https://github.com/CodingRaemajor/agent-roster) automatically triggers Vercel to run `node scripts/build-dist.mjs` and publish `dist/` (only the 6 allowlisted files: `index.html`, `styles.css`, `theme-init.js`, `app.js`, `data.js`, and `og-image.png`) to https://agent-roster-iota.vercel.app.

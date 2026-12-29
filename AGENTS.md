@@ -26,7 +26,7 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
    - For `delegate_task`, pass `target.providerInstanceId`, `target.model`, and `target.options` verbatim (or apply an explicit `reasoningProfiles.<name>.overrides.<id>` entry). Always pass `options: {}` explicitly for `marketing-agent` so inherited options are cleared.
    - For top-level threads (`t3_thread_launch`, only when the user explicitly asks for separate threads), pass `modelSelection.instanceId`, `modelSelection.model`, and `modelSelection.options` verbatim.
 3. **Pass full role & template context.** Delegated children start with zero parent history. Every delegation must include:
-   - Absolute path to `agents/<id>.md` (and any task template: `engineering-spec.md`, `pr-checklist.md`, `research-brief.md`, `campaign-brief.md`, `qa-review.md`, `incident-postmortem.md`, `architecture-rfc.md`).
+   - Absolute path to `agents/<id>.md` (and any task template: `engineering-spec.md`, `pr-checklist.md`, `research-brief.md`, `campaign-brief.md`, `qa-review.md`, `incident-postmortem.md`, `architecture-rfc.md`, `reflexion-log.md`).
    - Exact input paths, audience, scope/non-goals, acceptance criteria, and output file path.
    - Instruction to complete [templates/handoff.md](./templates/handoff.md) section 2 and **not** spawn nested subagents unless explicitly asked.
 4. **Coordinate via run folders.** Scaffold runs with `scripts/new-run.ps1 -Playbook <id> -Slug <slug>` (creates `runs/<yyyy-mm-dd>-<slug>/00-brief.md` + `run.json`). Downstream agents read exact artifact files directly so facts, line numbers, and citations stay intact.
@@ -50,6 +50,10 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
    - If it fails a second time, bump the agent one step up in `allowedOptions` (if available) and retry once more.
    - If still blocked/failing, stop and escalate clearly to the user with exact evidence—never loop endlessly or mask failures.
 9. **Keep side effects gated.** Never send external messages, publish posts, push commits, deploy to production, alter DNS/secrets, or create top-level threads unless explicitly requested.
+10. **Apply CoALA Memory, Reflexion & Autonomy Caps (`schema v1.5`).**
+    - Read [memory/procedural-lessons.md](./memory/procedural-lessons.md) before non-trivial engineering, PowerShell, Vercel, UI, or fallback work.
+    - After real build/test/QA/security failures, capture the exact error, root cause, and verbal rule using [templates/reflexion-log.md](./templates/reflexion-log.md), log verified episodes in [memory/episodic-log.md](./memory/episodic-log.md), and promote general rules sparingly to [memory/procedural-lessons.md](./memory/procedural-lessons.md).
+    - Respect each agent's DeepMind Table 2 `autonomyLevel` (capped at `0`–`4`; zero Level `5` unbounded agents). Keep all claims honest — AgentRoster is a human-supervised harness, **not** AGI.
 
 ## Standard Routing Guide
 

@@ -105,6 +105,7 @@
     rotate: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
     plug: '<path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path d="M6 8h12v4a6 6 0 0 1-12 0Z"/>',
     shield: '<path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',
     sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>',
@@ -202,7 +203,7 @@
   } catch (e) { /* storage unavailable */ }
 
   var state = {
-    view: 'office',            // office | agents | playbooks | config
+    view: 'office',            // office | agents | playbooks | agi | config
     mode: 'grid',              // grid | inspector
     profile: SAVED_PROFILE,    // fast | balanced | deep
     classFilter: 'all',
@@ -214,6 +215,8 @@
     tab: 'overview',
     payloadMode: 'delegate_task', // delegate_task | t3_thread_launch
     smokeView: 'rendered',     // rendered | raw
+    agiDoc: 'procedural',      // procedural | episodic | contract | reflexion | research
+    agiDocView: 'rendered',    // rendered | raw
     configGuide: 't3code',     // t3code | vscode | opencode | codex | gemini | other
     builderPlaybookId: 'build-verify-ship',
     builderSlug: 'my-feature',
@@ -745,6 +748,11 @@
         return { text: DATA.teamJsonRaw, label: DATA.teamJsonPath };
       case 'workflows':
         return { text: DATA.workflowsRaw, label: DATA.workflowsPath };
+      case 'memdoc': {
+        var mdList = Array.isArray(DATA.memoryDocs) ? DATA.memoryDocs : [];
+        var md = mdList.filter(function (d) { return d.id === id; })[0];
+        return md ? { text: md.raw, label: md.path } : null;
+      }
       case 'cmd':
         return DATA.meta.cli && DATA.meta.cli[id] ? { text: DATA.meta.cli[id], label: 'command: ' + DATA.meta.cli[id] } : null;
       case 'guide':
@@ -923,6 +931,9 @@
       '<div class="badge-row">' +
         '<span class="class-badge ' + esc(agent.modelClass) + '">' + esc(agent.modelClassLabel) + '</span>' +
         '<span class="provider-pill"><span class="provider-dot prov-' + esc(agent.provider.id) + '" aria-hidden="true"></span>' + esc(agent.provider.id) + '</span>' +
+        (agent.autonomyLevel !== null && agent.autonomyLevel !== undefined
+          ? '<span class="autonomy-pill autonomy-l' + esc(agent.autonomyLevel) + '" title="DeepMind Table 2 autonomy level: ' + esc(agent.autonomyLabel || '') + '">L' + esc(agent.autonomyLevel) + '</span>'
+          : '') +
         '<span class="provider-pill" title="Model label">' + markText(agent.modelLabel || agent.target.model, tokens) + '</span>' +
       '</div>' +
       '<p class="card-desc">' + markText(agent.description, tokens) + '</p>' +
@@ -1498,6 +1509,224 @@
     '</section>';
   }
 
+  /* ---------------------------------------------------------------------- */
+  /* 12b. AGI & Team Memory view                                            */
+  /* ---------------------------------------------------------------------- */
+
+  function renderCoalaDiagramSvg() {
+    return '<div class="coala-diagram-wrap">' +
+      '<svg class="coala-svg" viewBox="0 0 1040 278" role="img" aria-label="CoALA-inspired cognitive loop connecting working memory, long-term memory tiers, full-horizon planner, external actions, cross-provider QA gate, and Reflexion verbal critique">' +
+        '<defs>' +
+          '<marker id="coala-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">' +
+            '<path d="M 0 1 L 9 5 L 0 9 z" fill="var(--coala-line)"/>' +
+          '</marker>' +
+          '<marker id="coala-arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">' +
+            '<path d="M 0 1 L 9 5 L 0 9 z" fill="var(--accent)"/>' +
+          '</marker>' +
+          '<marker id="coala-arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">' +
+            '<path d="M 0 1 L 9 5 L 0 9 z" fill="#f59e0b"/>' +
+          '</marker>' +
+        '</defs>' +
+        // Top row boxes (218w x 84h, 40px gaps, 24px side margins)
+        '<g class="coala-node coala-node--accent">' +
+          '<rect x="24" y="34" width="218" height="84" rx="14"/>' +
+          '<text x="42" y="60" class="coala-kicker">WORKING MEMORY · Mw</text>' +
+          '<text x="42" y="81" class="coala-title">Active Brief &amp; Context</text>' +
+          '<text x="42" y="100" class="coala-sub">00-brief.md · run.json</text>' +
+        '</g>' +
+        '<g class="coala-node">' +
+          '<rect x="282" y="34" width="218" height="84" rx="14"/>' +
+          '<text x="300" y="60" class="coala-kicker">INTERNAL ACTION · Ai</text>' +
+          '<text x="300" y="81" class="coala-title">Full-Horizon Planner</text>' +
+          '<text x="300" y="100" class="coala-sub">10 playbooks · fan-out</text>' +
+        '</g>' +
+        '<g class="coala-node">' +
+          '<rect x="540" y="34" width="218" height="84" rx="14"/>' +
+          '<text x="558" y="60" class="coala-kicker">EXTERNAL ACTION · Ae</text>' +
+          '<text x="558" y="81" class="coala-title">Tool &amp; Worktree Runs</text>' +
+          '<text x="558" y="100" class="coala-sub">edits · builds · isolation</text>' +
+        '</g>' +
+        '<g class="coala-node coala-node--gate">' +
+          '<rect x="798" y="34" width="218" height="84" rx="14"/>' +
+          '<text x="816" y="60" class="coala-kicker">HUMAN + CROSS-PROVIDER</text>' +
+          '<text x="816" y="81" class="coala-title">QA &amp; Security Gate</text>' +
+          '<text x="816" y="100" class="coala-sub">PASS / FAIL · capped L4</text>' +
+        '</g>' +
+        // Top row horizontal connectors
+        '<line x1="242" y1="76" x2="276" y2="76" class="coala-edge" marker-end="url(#coala-arr-accent)"/>' +
+        '<line x1="500" y1="76" x2="534" y2="76" class="coala-edge" marker-end="url(#coala-arr-accent)"/>' +
+        '<line x1="758" y1="76" x2="792" y2="76" class="coala-edge" marker-end="url(#coala-arr-accent)"/>' +
+        // Bottom row: Long-Term Memory (3 sub-tiers) + Reflexion Critique
+        '<g class="coala-ltm-group">' +
+          '<rect x="24" y="164" width="656" height="90" rx="16" class="coala-ltm-frame"/>' +
+          '<text x="42" y="185" class="coala-kicker">LONG-TERM MEMORY (Mlt) · VERSION-CONTROLLED MARKDOWN</text>' +
+          '<rect x="40" y="196" width="198" height="46" rx="10" class="coala-subnode"/>' +
+          '<text x="54" y="216" class="coala-subtitle">Semantic</text>' +
+          '<text x="54" y="232" class="coala-sub">team.json · agents/*.md</text>' +
+          '<rect x="253" y="196" width="198" height="46" rx="10" class="coala-subnode"/>' +
+          '<text x="267" y="216" class="coala-subtitle">Episodic</text>' +
+          '<text x="267" y="232" class="coala-sub">memory/episodic-log.md</text>' +
+          '<rect x="466" y="196" width="198" height="46" rx="10" class="coala-subnode"/>' +
+          '<text x="480" y="216" class="coala-subtitle">Procedural</text>' +
+          '<text x="480" y="232" class="coala-sub">procedural-lessons.md</text>' +
+        '</g>' +
+        '<g class="coala-node coala-node--warn">' +
+          '<rect x="748" y="167" width="268" height="84" rx="14"/>' +
+          '<text x="766" y="193" class="coala-kicker">REFLEXION · arXiv:2303.11366</text>' +
+          '<text x="766" y="214" class="coala-title">Verbal Self-Critique</text>' +
+          '<text x="766" y="233" class="coala-sub">reflexion-log.md · error -&gt; rule</text>' +
+        '</g>' +
+        // Feedback arrows
+        '<path d="M 907 118 L 907 161" class="coala-edge coala-edge--warn" marker-end="url(#coala-arr-warn)"/>' +
+        '<text x="915" y="143" class="coala-edge-label">on fail / notes</text>' +
+        '<path d="M 748 209 L 686 209" class="coala-edge coala-edge--warn" marker-end="url(#coala-arr-warn)"/>' +
+        '<text x="692" y="199" class="coala-edge-label">promote</text>' +
+        '<path d="M 133 164 L 133 124" class="coala-edge coala-edge--soft" marker-end="url(#coala-arr)"/>' +
+        '<text x="142" y="147" class="coala-edge-label">retrieve</text>' +
+      '</svg>' +
+    '</div>';
+  }
+
+  function renderAgiView() {
+    var root = $('#view-agi');
+    if (!root) return;
+    var fw = DATA.agiFramework;
+    if (!fw) {
+      root.innerHTML = '<div class="empty-state"><h3>No AGI framework metadata found</h3><p>Add <code>agiFramework</code> to <code>team.json</code> and rebuild with <code>node website/build.mjs</code>.</p></div>';
+      return;
+    }
+
+    var levelCounts = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    var agentsByLevel = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [] };
+    DATA.agents.forEach(function (a) {
+      if (typeof a.autonomyLevel === 'number' && agentsByLevel[a.autonomyLevel]) {
+        levelCounts[a.autonomyLevel] += 1;
+        agentsByLevel[a.autonomyLevel].push(a);
+      }
+    });
+
+    var pillarsHtml = (fw.pillars || []).map(function (p) {
+      return '<article class="agi-pillar">' +
+        '<div class="agi-pillar-head">' +
+          '<span class="agi-pillar-title">' + esc(p.title) + '</span>' +
+          '<span class="agi-src-badge">' + esc(p.sourceRef || '') + '</span>' +
+        '</div>' +
+        '<p class="agi-pillar-desc">' + esc(p.detail) + '</p>' +
+      '</article>';
+    }).join('');
+
+    var scaleRowsHtml = (fw.autonomyScale || []).map(function (row) {
+      var list = agentsByLevel[row.level] || [];
+      var capped = row.allowedInRoster === false;
+      var chips = list.length
+        ? list.map(function (a) {
+            var label = hasDistinctCharName(a) ? charName(a) + ' · ' + a.name : a.name;
+            return '<button type="button" class="agi-agent-chip" data-action="open-playbook-agent" data-agent="' + esc(a.id) + '" style="--agent:' + agentStyle(a.id).c1 + '">' +
+              avatarHtml(a, 'avatar-xs') + '<span>' + esc(label) + '</span></button>';
+          }).join('')
+        : '<span class="muted-text">' + (capped ? 'Capped — zero unbounded L5 agents permitted' : 'None assigned') + '</span>';
+      return '<div class="autonomy-row' + (capped ? ' is-capped' : '') + '">' +
+        '<div class="autonomy-meta">' +
+          '<span class="autonomy-pill autonomy-l' + esc(row.level) + '">L' + esc(row.level) + '</span>' +
+          '<div class="autonomy-names">' +
+            '<div class="autonomy-name">' + esc(row.name) + (capped ? ' <span class="cap-lock-badge">DISALLOWED</span>' : '') + '</div>' +
+            '<div class="autonomy-desc">' + esc(row.shortDesc) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="autonomy-count">' + list.length + '</div>' +
+        '<div class="autonomy-agents">' + chips + '</div>' +
+      '</div>';
+    }).join('');
+
+    var docs = Array.isArray(DATA.memoryDocs) ? DATA.memoryDocs : [];
+    var activeDoc = docs.filter(function (d) { return d.id === state.agiDoc; })[0] || docs[0] || null;
+    var docTabsHtml = docs.map(function (d) {
+      var active = activeDoc && d.id === activeDoc.id;
+      return '<button type="button" class="guide-tab' + (active ? ' is-active' : '') + '" role="tab" aria-selected="' + active + '" data-action="agi-doc" data-doc="' + esc(d.id) + '">' + esc(d.label) + '</button>';
+    }).join('');
+
+    var docBodyHtml = '';
+    if (activeDoc) {
+      var dv = state.agiDocView === 'raw' ? 'raw' : 'rendered';
+      docBodyHtml = '<div class="agi-doc-head">' +
+          '<div><div class="agi-doc-path">' + icon('fileText') + ' <code>' + esc(activeDoc.path) + '</code> <span class="count">(' + activeDoc.lines + ' lines)</span></div>' +
+          '<p class="agi-doc-desc">' + esc(activeDoc.desc) + '</p></div>' +
+          '<div class="smoke-toolbar-right">' +
+            '<div class="segmented" role="group" aria-label="Memory document view">' +
+              '<button type="button" class="seg-btn" data-action="agi-doc-view" data-mode="rendered" aria-pressed="' + (dv === 'rendered') + '">' + icon('layers') + '<span>Formatted</span></button>' +
+              '<button type="button" class="seg-btn" data-action="agi-doc-view" data-mode="raw" aria-pressed="' + (dv === 'raw') + '">' + icon('code') + '<span>Raw</span></button>' +
+            '</div>' +
+            copyButton('memdoc:' + activeDoc.id, 'Copy markdown', 'copy') +
+          '</div>' +
+        '</div>' +
+        '<div class="code-wrap">' +
+          (dv === 'raw'
+            ? '<pre class="code-pre code-pre--tall" tabindex="0" aria-label="' + esc(activeDoc.path) + ' raw markdown">' + highlightMarkdownSource(activeDoc.raw) + '</pre>'
+            : '<div class="md-view agi-md-view" tabindex="0" aria-label="' + esc(activeDoc.path) + ' formatted">' + renderMarkdown(activeDoc.raw) + '</div>') +
+        '</div>';
+    }
+
+    var sourcesHtml = (fw.researchSources || []).map(function (s) {
+      return '<tr>' +
+        '<td><span class="agi-src-badge">' + esc(s.id) + '</span></td>' +
+        '<td><strong>' + esc(s.title) + '</strong><div class="agi-src-authors">' + esc(s.authors) + '</div></td>' +
+        '<td class="mono-cell">' + esc(s.year) + '</td>' +
+        '<td><a class="tok-link" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.ref) + '</a></td>' +
+        '<td>' + esc(s.takeaway) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    root.innerHTML =
+      '<div class="section-head"><div>' +
+        '<h2>AGI-Inspired Architecture &amp; Team Memory</h2>' +
+        '<p>' + esc(fw.claimDisclaimer) + '</p>' +
+      '</div></div>' +
+      '<div class="agi-summary-strip">' +
+        '<span class="agi-stat-pill is-honest">' + icon('shield') + ' <strong>NOT AGI</strong> · Human-supervised harness</span>' +
+        '<span class="agi-stat-pill">' + icon('lock') + ' Autonomy cap: <strong>L' + esc(fw.autonomyCeiling) + '</strong> (' + esc(fw.unboundedAutonomousAgents) + ' / ' + DATA.agents.length + ' Level 5)</span>' +
+        '<span class="agi-stat-pill">' + icon('layers') + ' CoALA Memory: <strong>4 tiers</strong> · ' + docs.length + ' live docs</span>' +
+        '<span class="agi-stat-pill">' + icon('fileText') + ' Verified sources: <strong>' + (fw.researchSources || []).length + '</strong> (Tier 1/2)</span>' +
+      '</div>' +
+      '<section class="agi-section" aria-label="CoALA Cognitive Loop">' +
+        '<div class="agi-section-head">' +
+          '<h3>CoALA Cognitive &amp; Reflexion Loop</h3>' +
+          '<p>How working context, long-term Markdown memory, full-horizon playbooks, tool execution, cross-provider QA, and verbal critique connect across runs.</p>' +
+        '</div>' +
+        renderCoalaDiagramSvg() +
+      '</section>' +
+      '<div class="agi-pillar-grid">' + pillarsHtml + '</div>' +
+      '<section class="agi-section" aria-label="DeepMind Levels of Autonomy Matrix">' +
+        '<div class="agi-section-head">' +
+          '<h3>Capability vs. Autonomy Matrix (DeepMind <code>arXiv:2311.02462</code> Table 2)</h3>' +
+          '<p>Click any resident chip to inspect that agent\'s cognitive role, approved fallback models, and exact T3 Code dispatch payload. <code>validate-team.ps1</code> rejects Level 5 configurations.</p>' +
+        '</div>' +
+        '<div class="autonomy-table">' +
+          '<div class="autonomy-row autonomy-header"><span>Level &amp; Paradigm</span><span class="autonomy-count">Count</span><span>Assigned Agents</span></div>' +
+          scaleRowsHtml +
+        '</div>' +
+      '</section>' +
+      '<section class="agi-section" aria-label="Persistent Team Memory & Reflexion Viewer">' +
+        '<div class="agi-section-head">' +
+          '<h3>Persistent Team Memory &amp; Reflexion Explorer</h3>' +
+          '<p>Live repository files bundled into <code>data.js</code> at build time. Episodic entries record real errors from this repository\'s commits — zero synthetic entries.</p>' +
+        '</div>' +
+        '<div class="guide-panel">' +
+          '<div class="guide-tabs" role="tablist" aria-label="Team memory documents">' + docTabsHtml + '</div>' +
+          '<div class="guide-content">' + docBodyHtml + '</div>' +
+        '</div>' +
+      '</section>' +
+      '<section class="agi-section" aria-label="Verified Research Sources">' +
+        '<div class="agi-section-head">' +
+          '<h3>Verified Research Sources</h3>' +
+          '<p>Primary and peer-reviewed papers referenced in <code>team.json</code> and <code>runs/2026-12-29-agi-integration/01-agi-research.md</code>.</p>' +
+        '</div>' +
+        '<div class="agi-sources-wrap"><table class="agi-sources-table">' +
+          '<thead><tr><th>ID</th><th>Title &amp; Authors</th><th>Year</th><th>Canonical Ref</th><th>How AgentRoster Applies It</th></tr></thead>' +
+          '<tbody>' + sourcesHtml + '</tbody>' +
+        '</table></div>' +
+      '</section>';
+  }
+
   function renderConfigView() {
     var root = $('#view-config');
     if (!root) return;
@@ -1758,6 +1987,8 @@
           metaItem('delegate_task role', agent.delegateRole, 'mono') +
           metaItem('Default mode', agent.defaultMode, 'mono') +
           metaItem('Isolation', agent.defaultIsolation + ' in git repos · ' + agent.nonGitIsolation + ' in non-git folders', 'mono') +
+          metaItem('Autonomy (Table 2)', agent.autonomyLevel !== null && agent.autonomyLevel !== undefined ? 'L' + agent.autonomyLevel + ' — ' + (agent.autonomyLabel || '') : '—') +
+          metaItem('Cognitive role', agent.cognitiveRole || '—') +
           metaItem('Deliverable format', agent.deliverableFormat || '—') +
         '</div>' +
       '</section>';
@@ -1992,6 +2223,9 @@
               '<span class="class-badge ' + esc(agent.modelClass) + '">' + esc(agent.modelClassLabel) + '</span>' +
               '<span class="provider-pill"><span class="provider-dot prov-' + esc(agent.provider.id) + '" aria-hidden="true"></span>' + esc(agent.provider.id) + '</span>' +
               '<span class="status-pill ' + tone + '">' + icon(tone === 'pass' ? 'checkCircle' : 'alert') + ' Smoke ' + esc(agent.smoke.statusLabel || 'UNKNOWN') + '</span>' +
+              (agent.autonomyLevel !== null && agent.autonomyLevel !== undefined
+                ? '<span class="autonomy-pill autonomy-l' + esc(agent.autonomyLevel) + '" title="' + esc(agent.cognitiveRole || agent.autonomyLabel || '') + '">L' + esc(agent.autonomyLevel) + ' · ' + esc((agent.autonomyLabel || '').replace(/^AI as (a |an )?/, '')) + '</span>'
+                : '') +
               '<span class="provider-pill">role: ' + esc(agent.delegateRole) + '</span>' +
             '</div>' +
           '</div>' +
@@ -3608,6 +3842,7 @@
   function stateToHash() {
     if (state.view === 'office') return '#office';
     if (state.view === 'playbooks') return '#playbooks';
+    if (state.view === 'agi') return '#agi';
     if (state.view === 'config') return '#config';
     if (state.mode === 'inspector') {
       return state.selectedAgentId
@@ -3643,7 +3878,7 @@
     var parts = raw.split('/').filter(Boolean).map(function (p) {
       try { return decodeURIComponent(p); } catch (e) { return p; }
     });
-    var view = ['office', 'agents', 'playbooks', 'config'].indexOf(parts[0]) !== -1 ? parts[0] : 'office';
+    var view = ['office', 'agents', 'playbooks', 'agi', 'config'].indexOf(parts[0]) !== -1 ? parts[0] : 'office';
     if (view !== 'agents') return { view: view };
     var mode = parts[1] === 'inspector' ? 'inspector' : 'grid';
     var id = parts[2] && agentById(parts[2]) ? parts[2] : null;
@@ -3663,17 +3898,19 @@
     var vo = $('#view-office');
     var va = $('#view-agents');
     var vp = $('#view-playbooks');
+    var vag = $('#view-agi');
     var vc = $('#view-config');
     if (vo) vo.hidden = state.view !== 'office';
     if (va) va.hidden = state.view !== 'agents';
     if (vp) vp.hidden = state.view !== 'playbooks';
+    if (vag) vag.hidden = state.view !== 'agi';
     if (vc) vc.hidden = state.view !== 'config';
     if (state.view === 'office') renderOfficeView();
     if (state.view === 'agents') renderAgentsView();
   }
 
   function navigate(view) {
-    if (['office', 'agents', 'playbooks', 'config'].indexOf(view) === -1) return;
+    if (['office', 'agents', 'playbooks', 'agi', 'config'].indexOf(view) === -1) return;
     if (view !== 'office' && state.officeSim.running) resetOfficeSim();
     if (view === 'agents' && state.view === 'agents' && state.drawerAgentId) {
       // Clicking Agents / the brand while a drawer is open simply closes the drawer.
@@ -3832,7 +4069,7 @@
 
   function applyRouteFromHash() {
     var p = parseHash();
-    if (p.view === 'office' || p.view === 'playbooks' || p.view === 'config') {
+    if (p.view === 'office' || p.view === 'playbooks' || p.view === 'agi' || p.view === 'config') {
       closeDrawer({ immediate: true, skipHash: true, noFocus: true });
       state.view = p.view;
       state.mode = 'grid';
@@ -4038,6 +4275,20 @@
           if (gbtn) gbtn.focus({ preventScroll: true });
         }
         break;
+      case 'agi-doc':
+        if (target.dataset.doc) {
+          state.agiDoc = target.dataset.doc;
+          renderAgiView();
+          var abtn = $('#view-agi .guide-tab[data-doc="' + target.dataset.doc + '"]');
+          if (abtn) abtn.focus({ preventScroll: true });
+        }
+        break;
+      case 'agi-doc-view':
+        if (target.dataset.mode === 'raw' || target.dataset.mode === 'rendered') {
+          state.agiDocView = target.dataset.mode;
+          renderAgiView();
+        }
+        break;
       default:
         break;
     }
@@ -4096,6 +4347,23 @@
           navigate('config');
         }
       });
+    });
+    (Array.isArray(DATA.memoryDocs) ? DATA.memoryDocs : []).forEach(function (d) {
+      items.push({
+        group: 'AGI & Memory', icon: 'cpu', label: 'Memory: ' + d.label,
+        meta: d.path,
+        keywords: ('agi memory coala reflexion ' + d.id + ' ' + d.label + ' ' + d.path).toLowerCase(),
+        run: function () {
+          state.agiDoc = d.id;
+          navigate('agi');
+        }
+      });
+    });
+    items.push({
+      group: 'AGI & Memory', icon: 'shield', label: 'Open AGI Architecture & Autonomy Matrix',
+      meta: 'DeepMind L0-L5 · CoALA',
+      keywords: 'agi autonomy deepmind coala reflexion arc-agi levels matrix',
+      run: function () { navigate('agi'); }
     });
     PROFILE_ORDER.forEach(function (p) {
       items.push({
@@ -4330,6 +4598,7 @@
     renderStats();
     renderFilterPills();
     renderPlaybooksView();
+    renderAgiView();
     renderConfigView();
     bindEvents();
     var initialTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';

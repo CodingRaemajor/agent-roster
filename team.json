@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.4",
+  "schemaVersion": "1.5",
   "teamName": "Ten-Agent Team",
-  "updatedAt": "2026-12-28",
-  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with approved fallback models, QA/security/DevOps/UI specialists, eight templates, and ten professional playbooks.",
+  "updatedAt": "2026-12-29",
+  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with approved fallback models, QA/security/DevOps/UI specialists, CoALA-inspired team memory, Reflexion logs, DeepMind autonomy caps (max Level 4), nine templates, and ten professional playbooks.",
   "fallbackPolicy": {
     "explicitApprovalRequired": true,
     "note": "Never silently switch providers or models. When a primary target hits a quota limit or outage, report the error clearly and offer the listed fallbackTargets in priority order."
@@ -11,7 +11,8 @@
     "coordinatorInstructions": "AGENTS.md",
     "handoffTemplate": "templates/handoff.md",
     "workflowsGuide": "workflows.md",
-    "runsDir": "runs"
+    "runsDir": "runs",
+    "memoryDir": "memory"
   },
   "templates": {
     "handoff": "templates/handoff.md",
@@ -21,7 +22,118 @@
     "campaignBrief": "templates/campaign-brief.md",
     "qaReview": "templates/qa-review.md",
     "incidentPostmortem": "templates/incident-postmortem.md",
-    "architectureRfc": "templates/architecture-rfc.md"
+    "architectureRfc": "templates/architecture-rfc.md",
+    "reflexionLog": "templates/reflexion-log.md"
+  },
+  "agiFramework": {
+    "status": "human-supervised-multi-agent-harness",
+    "claimDisclaimer": "AgentRoster is NOT AGI. It adapts practical, peer-reviewed patterns from AGI and agentic-AI literature to make current frontier models more reliable, auditable, and safely bounded.",
+    "autonomyCeiling": 4,
+    "autonomyCeilingLabel": "AI as an Expert (human-approved gates)",
+    "unboundedAutonomousAgents": 0,
+    "pillars": [
+      {
+        "id": "capability-vs-autonomy",
+        "title": "Capability vs. Autonomy Decoupling",
+        "sourceRef": "S1",
+        "detail": "Follows Google DeepMind's Levels of AGI Table 2 taxonomy by separating task capability from deployment autonomy. Every agent is capped at Level 2-4; Level 5 (unbounded autonomous agent) is rejected by validate-team.ps1."
+      },
+      {
+        "id": "coala-memory",
+        "title": "CoALA Modular Memory",
+        "sourceRef": "S2",
+        "detail": "Separates Working Memory (active brief), Semantic Memory (team.json & specs), Episodic Memory (memory/episodic-log.md), and Procedural Memory (memory/procedural-lessons.md & scripts) in version-controlled Markdown."
+      },
+      {
+        "id": "reflexion-loop",
+        "title": "Reflexion Verbal Critique",
+        "sourceRef": "S3",
+        "detail": "Captures exact error signals, root causes, and verbal rules in templates/reflexion-log.md so retries improve across turns without weight updates, grounded by real tests and cross-provider QA."
+      },
+      {
+        "id": "horizon-planning",
+        "title": "Full-Horizon Planning & Interactive Adaptation",
+        "sourceRef": "S5, S6",
+        "detail": "Uses 10 multi-stage playbooks with parallel fan-out and artifact handoffs rather than single-shot prompting, reflecting the gap between static skill and adaptive reasoning highlighted by ARC-AGI-3."
+      }
+    ],
+    "autonomyScale": [
+      { "level": 0, "name": "No AI", "shortDesc": "Manual human execution with zero AI involvement.", "allowedInRoster": true },
+      { "level": 1, "name": "AI as a Tool", "shortDesc": "Reactive sub-task utility fully steered step-by-step by a human.", "allowedInRoster": true },
+      { "level": 2, "name": "AI as a Consultant", "shortDesc": "Human leads workflow and requests drafts, plans, or advice (review-gated).", "allowedInRoster": true },
+      { "level": 3, "name": "AI as a Collaborator", "shortDesc": "Shared back-and-forth analysis, research, design, or threat modeling.", "allowedInRoster": true },
+      { "level": 4, "name": "AI as an Expert", "shortDesc": "Leads multi-step execution or code review; human approves milestones & side effects.", "allowedInRoster": true },
+      { "level": 5, "name": "AI as an Agent", "shortDesc": "Fully autonomous end-to-end execution. Disallowed in AgentRoster without policy change.", "allowedInRoster": false }
+    ],
+    "memoryTiers": [
+      { "tier": "Working Memory (Mw)", "location": "Active thread · runs/<id>/00-brief.md · run.json", "purpose": "Current goal, constraints, and active artifact paths for this run." },
+      { "tier": "Semantic Memory (Mlt)", "location": "team.json · agents/*.md · workflows.md · 01-agi-research.md", "purpose": "Stable facts, role contracts, verified sources, and routing topology." },
+      { "tier": "Episodic Memory (Mlt)", "location": "memory/episodic-log.md · runs/*", "purpose": "Dated records of real errors, incidents, fixes, and handoff outcomes." },
+      { "tier": "Procedural Memory (Mlt)", "location": "memory/procedural-lessons.md · scripts/* · templates/*", "purpose": "Distilled reusable engineering rules, validators, and checklists." }
+    ],
+    "researchSources": [
+      {
+        "id": "S1",
+        "title": "Levels of AGI for Operationalizing Progress on the Path to AGI",
+        "authors": "Morris, Legg, Sohl-Dickstein et al. (Google DeepMind)",
+        "year": "2023 (rev. 2024)",
+        "ref": "arXiv:2311.02462",
+        "url": "https://arxiv.org/abs/2311.02462",
+        "tier": 2,
+        "takeaway": "Decouples performance depth and generality from Table 2 Levels of Autonomy (0-5)."
+      },
+      {
+        "id": "S2",
+        "title": "Cognitive Architectures for Language Agents (CoALA)",
+        "authors": "Sumers, Yao, Narasimhan, Griffiths (Princeton / TMLR)",
+        "year": "2023",
+        "ref": "arXiv:2309.02427",
+        "url": "https://arxiv.org/abs/2309.02427",
+        "tier": 2,
+        "takeaway": "Defines Working/Episodic/Semantic/Procedural memory and Internal vs. External actions."
+      },
+      {
+        "id": "S3",
+        "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+        "authors": "Shinn, Cassano, Berman, Gopinath, Narasimhan, Yao (NeurIPS)",
+        "year": "2023",
+        "ref": "arXiv:2303.11366",
+        "url": "https://arxiv.org/abs/2303.11366",
+        "tier": 2,
+        "takeaway": "Uses episodic verbal self-critique as context across retries (91% HumanEval vs. ~80% GPT-4 baseline)."
+      },
+      {
+        "id": "S4",
+        "title": "Memory in the Age of AI Agents: A Survey — Forms, Functions and Dynamics",
+        "authors": "arXiv Survey",
+        "year": "2025",
+        "ref": "arXiv:2512.13564",
+        "url": "https://arxiv.org/abs/2512.13564",
+        "tier": 2,
+        "takeaway": "Motivates explicit curation, promotion, and pruning rules for persistent team memory."
+      },
+      {
+        "id": "S5",
+        "title": "On the Measure of Intelligence",
+        "authors": "François Chollet",
+        "year": "2019",
+        "ref": "arXiv:1911.01547",
+        "url": "https://arxiv.org/abs/1911.01547",
+        "tier": 2,
+        "takeaway": "Separates crystallized benchmark skill from skill-acquisition efficiency."
+      },
+      {
+        "id": "S6",
+        "title": "ARC-AGI-3 Interactive Reasoning Benchmark",
+        "authors": "ARC Prize Foundation",
+        "year": "2026-03-25",
+        "ref": "arcprize.org",
+        "url": "https://arcprize.org",
+        "tier": 1,
+        "takeaway": "Zero-instruction turn-based environments highlighting the gap between static scores and adaptive agency."
+      }
+    ],
+    "researchBriefPath": "runs/2026-12-29-agi-integration/01-agi-research.md"
   },
   "qualityGates": {
     "research": "Every material claim has a primary source URL/path, publication or access date, confidence rating, and contradiction check.",
@@ -149,6 +261,10 @@
         "report-writer"
       ],
       "deliverableFormat": "Working scoped code changes, real verification output, PR checklist, and handoff memo",
+      "autonomyLevel": 4,
+      "autonomyLabel": "AI as an Expert",
+      "cognitiveRole": "External Action & Build",
+      "agiCapabilities": ["tool-execution", "full-horizon-planning", "self-verification", "worktree-isolation"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "xhigh" }, "reason": "Primary cross-provider fallback when OpenCode hits free-tier limits" },
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Secondary fallback for complex implementation" }
@@ -206,6 +322,10 @@
         "devops-engineer"
       ],
       "deliverableFormat": "Prioritized Now/Next/Later execution plan, effort/dependency notes, drafts, and routing briefs",
+      "autonomyLevel": 2,
+      "autonomyLabel": "AI as a Consultant",
+      "cognitiveRole": "Working Memory & Triage",
+      "agiCapabilities": ["working-memory-triage", "dependency-sequencing", "approval-gated-drafts"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Fast cross-provider fallback for planning and triage" },
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6-luna", "options": { "reasoningEffort": "medium" }, "reason": "Secondary fallback for checklists and draft messages" }
@@ -259,6 +379,10 @@
         "security-engineer"
       ],
       "deliverableFormat": "Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict",
+      "autonomyLevel": 3,
+      "autonomyLabel": "AI as a Collaborator",
+      "cognitiveRole": "Planning & Reasoning",
+      "agiCapabilities": ["full-horizon-planning", "sensitivity-modeling", "contradiction-check"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Higher-capacity Gemini fallback" },
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Cross-provider fallback if Antigravity is unavailable" }
@@ -310,6 +434,10 @@
         "marketing-agent"
       ],
       "deliverableFormat": "Publication-ready cited report with BLUF summary, traceability matrix, and open caveats",
+      "autonomyLevel": 3,
+      "autonomyLabel": "AI as a Collaborator",
+      "cognitiveRole": "Memory Synthesis & Trace",
+      "agiCapabilities": ["memory-synthesis", "claim-traceability", "caveat-preservation"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Cross-provider synthesis fallback" },
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Alternate Codex synthesis model" }
@@ -350,6 +478,10 @@
         "personal-agent"
       ],
       "deliverableFormat": "Structured campaign kit, multi-angle copy variants, experiment matrix, and [VERIFY] proof log",
+      "autonomyLevel": 2,
+      "autonomyLabel": "AI as a Consultant",
+      "cognitiveRole": "Hypothesis & Variant Gen",
+      "agiCapabilities": ["hypothesis-generation", "variant-exploration", "verify-flagging"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "medium" }, "reason": "Fast cross-provider fallback when OpenCode hits limits" },
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6-luna", "options": { "reasoningEffort": "medium" }, "reason": "Secondary fallback for structured copy variants" }
@@ -404,6 +536,10 @@
         "devops-engineer"
       ],
       "deliverableFormat": "Triangulated evidence pack with tiered source log, verbatim excerpts, and contradiction register",
+      "autonomyLevel": 3,
+      "autonomyLabel": "AI as a Collaborator",
+      "cognitiveRole": "Semantic Memory Retrieval",
+      "agiCapabilities": ["source-triangulation", "semantic-retrieval", "episodic-lookup"],
       "fallbackTargets": [
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Same-provider deeper synthesis fallback" },
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Cross-provider research fallback" }
@@ -456,6 +592,10 @@
         "report-writer"
       ],
       "deliverableFormat": "P0-P3 review scorecard with file:line evidence, re-run checks, and ship verdict",
+      "autonomyLevel": 4,
+      "autonomyLabel": "AI as an Expert",
+      "cognitiveRole": "Internal Critique & Reflexion",
+      "agiCapabilities": ["cross-provider-verify", "verbal-reflexion", "regression-audit"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Cross-provider independent review fallback" },
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Alternate Codex review model" }
@@ -507,6 +647,10 @@
         "report-writer"
       ],
       "deliverableFormat": "Redacted security review / risk register with exploit paths, fixes, and readiness verdict",
+      "autonomyLevel": 3,
+      "autonomyLabel": "AI as a Collaborator",
+      "cognitiveRole": "Safety Gate & Threat Model",
+      "agiCapabilities": ["cross-provider-verify", "threat-modeling", "boundary-audit"],
       "fallbackTargets": [
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Cross-provider independent security fallback" },
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "xhigh" }, "reason": "Alternate Gemini security fallback" }
@@ -558,6 +702,10 @@
         "report-writer"
       ],
       "deliverableFormat": "Infra/deploy changes or runbook with exact verification results and rollback commands",
+      "autonomyLevel": 4,
+      "autonomyLabel": "AI as an Expert",
+      "cognitiveRole": "External Action & Infra",
+      "agiCapabilities": ["tool-execution", "deployment-hardening", "rollback-planning", "worktree-isolation"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Primary cross-provider fallback when OpenCode hits free-tier limits" },
         { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Secondary fallback for CI/deploy troubleshooting" }
@@ -612,6 +760,10 @@
         "report-writer"
       ],
       "deliverableFormat": "Token-ready UX/design spec or viewport-cited P0-P3 visual QA review",
+      "autonomyLevel": 3,
+      "autonomyLabel": "AI as a Collaborator",
+      "cognitiveRole": "Perception & Visual QA",
+      "agiCapabilities": ["visual-perception", "design-tokens", "accessibility-audit"],
       "fallbackTargets": [
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Multimodal cross-provider fallback when OpenCode hits limits" },
         { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Faster Gemini fallback for design specs and visual QA" }

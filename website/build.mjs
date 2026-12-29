@@ -626,6 +626,10 @@ function build() {
       handoffsTo: Array.isArray(agent.handoffsTo) ? agent.handoffsTo.filter((x) => agentIdSet.has(x)) : [],
       receivesFrom: [],
       deliverableFormat: nonEmptyString(agent.deliverableFormat) || '',
+      autonomyLevel: typeof agent.autonomyLevel === 'number' ? agent.autonomyLevel : null,
+      autonomyLabel: nonEmptyString(agent.autonomyLabel) || '',
+      cognitiveRole: nonEmptyString(agent.cognitiveRole) || '',
+      agiCapabilities: Array.isArray(agent.agiCapabilities) ? agent.agiCapabilities.map(String) : [],
       provider: {
         id: providerKey,
         displayName: nonEmptyString(provider?.displayName) || providerKey,
@@ -799,6 +803,63 @@ function build() {
     },
   };
 
+  /* ---- memory & AGI research docs ---- */
+
+  const agiFramework = team.agiFramework && typeof team.agiFramework === 'object' ? team.agiFramework : null;
+  const memDirRel = nonEmptyString(team.paths?.memoryDir) || 'memory';
+  const reflexionRel = nonEmptyString(team.templates?.reflexionLog) || 'templates/reflexion-log.md';
+  const researchBriefRel = nonEmptyString(agiFramework?.researchBriefPath) || '';
+
+  const memDocSpecs = [
+    {
+      id: 'procedural',
+      label: 'Procedural Lessons',
+      rel: `${memDirRel}/procedural-lessons.md`,
+      desc: 'Distilled engineering, caching, fallback, and honesty rules read before non-trivial runs.',
+    },
+    {
+      id: 'episodic',
+      label: 'Episodic Log',
+      rel: `${memDirRel}/episodic-log.md`,
+      desc: 'Chronological record of real observed failures, root causes, and verified fixes.',
+    },
+    {
+      id: 'contract',
+      label: 'Memory Contract',
+      rel: `${memDirRel}/README.md`,
+      desc: 'Maps CoALA Working / Semantic / Episodic / Procedural memory tiers to repository files.',
+    },
+    {
+      id: 'reflexion',
+      label: 'Reflexion Template',
+      rel: reflexionRel,
+      desc: 'Verbal reinforcement-learning critique template filled after build, test, or QA failures.',
+    },
+  ];
+  if (researchBriefRel) {
+    memDocSpecs.push({
+      id: 'research',
+      label: 'AGI Research Brief',
+      rel: researchBriefRel,
+      desc: 'Full cited research brief covering DeepMind Levels of AGI, CoALA, Reflexion, and ARC-AGI-3.',
+    });
+  }
+
+  const memoryDocs = memDocSpecs
+    .map((spec) => {
+      const raw = readTextIfExists(spec.rel);
+      if (raw === null) return null;
+      return {
+        id: spec.id,
+        label: spec.label,
+        path: spec.rel,
+        desc: spec.desc,
+        raw,
+        lines: raw.split('\n').length,
+      };
+    })
+    .filter(Boolean);
+
   const data = {
     meta,
     hero,
@@ -809,6 +870,8 @@ function build() {
     smokeTests,
     reasoningProfiles: team.reasoningProfiles && typeof team.reasoningProfiles === 'object' ? team.reasoningProfiles : {},
     fallbackPolicy: team.fallbackPolicy && typeof team.fallbackPolicy === 'object' ? team.fallbackPolicy : null,
+    agiFramework,
+    memoryDocs,
     templatesMap: team.templates && typeof team.templates === 'object' ? team.templates : {},
     teamJsonRaw: teamRaw,
     teamJsonPath: REL.team,
@@ -845,6 +908,7 @@ function main() {
   console.log(`  Providers:   ${meta.counts.providers}`);
   console.log(`  Playbooks:   ${meta.counts.playbooks} (${meta.counts.stages} stages)`);
   console.log(`  Smoke tests: ${passed}/${meta.counts.smokeTotal} PASS${meta.smokeDate ? ` (${meta.smokeDate})` : ''}`);
+  console.log(`  Memory docs: ${data.memoryDocs.length} (${data.agiFramework ? `AGI ceiling L${data.agiFramework.autonomyCeiling}` : 'no agiFramework'})`);
   console.log(`  Copy source: ${meta.copySource}`);
   if (meta.copyWarning) console.warn(`  Warning: ${meta.copyWarning}`);
   const missingSmoke = data.agents.filter((a) => !a.smoke.runId).map((a) => a.id);
