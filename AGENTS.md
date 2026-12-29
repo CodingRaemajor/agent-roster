@@ -21,7 +21,7 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
 
 ## Orchestration Rules
 
-1. **Check capabilities first.** Call `orchestrator_capabilities` once per thread before the first `delegate_task`. Confirm `opencode`, `antigravity`, and `codex` still expose the assigned models and option values. If a provider or model is unavailable, report it clearly instead of silently substituting another model.
+1. **Check capabilities first.** Call `orchestrator_capabilities` once per thread before the first `delegate_task`. Confirm `opencode`, `antigravity`, and `codex` still expose the assigned models and option values. If a provider or model hits a quota limit or is unavailable, report it clearly and offer the approved `fallbackTargets` from `team.json`—never silently substitute another model.
 2. **Use exact `team.json` targets.**
    - For `delegate_task`, pass `target.providerInstanceId`, `target.model`, and `target.options` verbatim (or apply an explicit `reasoningProfiles.<name>.overrides.<id>` entry). Always pass `options: {}` explicitly for `marketing-agent` so inherited options are cleared.
    - For top-level threads (`t3_thread_launch`, only when the user explicitly asks for separate threads), pass `modelSelection.instanceId`, `modelSelection.model`, and `modelSelection.options` verbatim.

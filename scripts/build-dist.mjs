@@ -9,7 +9,7 @@ const rootDir = path.resolve(__dirname, '..');
 const websiteDir = path.join(rootDir, 'website');
 const distDir = path.join(rootDir, 'dist');
 
-const PUBLIC_FILES = ['index.html', 'styles.css', 'theme-init.js', 'app.js', 'data.js'];
+const PUBLIC_FILES = ['index.html', 'styles.css', 'theme-init.js', 'app.js', 'data.js', 'og-image.png'];
 
 function shortHash(filePath) {
   return createHash('sha256').update(readFileSync(filePath)).digest('hex').slice(0, 8);

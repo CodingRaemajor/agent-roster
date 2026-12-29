@@ -108,6 +108,25 @@ foreach ($agent in $team.agents) {
             $errors.Add("[$($agent.id)] Extra option '$($selProp.Name)' in modelSelection.options not in target.options")
         }
     }
+
+    if ($null -ne $agent.fallbackTargets) {
+        $fbIndex = 0
+        foreach ($fb in $agent.fallbackTargets) {
+            $fbIndex += 1
+            if (-not ($team.providers.PSObject.Properties.Name -contains $fb.providerInstanceId)) {
+                $errors.Add("[$($agent.id)] fallbackTargets[$fbIndex] unknown providerInstanceId: $($fb.providerInstanceId)")
+            }
+            if ([string]::IsNullOrWhiteSpace($fb.model)) {
+                $errors.Add("[$($agent.id)] fallbackTargets[$fbIndex] missing model")
+            }
+            if ($null -eq $fb.options) {
+                $errors.Add("[$($agent.id)] fallbackTargets[$fbIndex] missing options object")
+            }
+            if ($fb.providerInstanceId -eq $agent.target.providerInstanceId -and $fb.model -eq $agent.target.model) {
+                $errors.Add("[$($agent.id)] fallbackTargets[$fbIndex] duplicates primary target $($fb.providerInstanceId)/$($fb.model)")
+            }
+        }
+    }
 }
 
 if ($null -ne $team.reasoningProfiles) {

@@ -611,6 +611,17 @@ function build() {
       },
       allowedOptions: Object.fromEntries(optionKeys.map((k) => [k, Array.isArray(allowedOptions[k]) ? allowedOptions[k].map(String) : []])),
       optionKeys,
+      fallbackTargets: Array.isArray(agent.fallbackTargets)
+        ? agent.fallbackTargets
+            .filter((fb) => fb && typeof fb === 'object' && fb.providerInstanceId && fb.model)
+            .map((fb) => ({
+              providerInstanceId: String(fb.providerInstanceId),
+              driverKind: nonEmptyString(fb.driverKind) || String(fb.providerInstanceId),
+              model: String(fb.model),
+              options: fb.options && typeof fb.options === 'object' && !Array.isArray(fb.options) ? { ...fb.options } : {},
+              reason: nonEmptyString(fb.reason) || '',
+            }))
+        : [],
       owns: Array.isArray(agent.owns) ? agent.owns.map(String) : [],
       handoffsTo: Array.isArray(agent.handoffsTo) ? agent.handoffsTo.filter((x) => agentIdSet.has(x)) : [],
       receivesFrom: [],
@@ -657,6 +668,9 @@ function build() {
       id: String(pb.id),
       index,
       name: nonEmptyString(pb.name) || titleCaseFromSlug(pb.id),
+      category: nonEmptyString(pb.category) || 'General',
+      defaultProfile: nonEmptyString(pb.defaultProfile) || 'deep',
+      recommendedTemplates: Array.isArray(pb.recommendedTemplates) ? pb.recommendedTemplates.map(String) : [],
       stages,
       stageCount: stages.length,
       agentCount: involved.length,
@@ -793,6 +807,9 @@ function build() {
     agents,
     playbooks,
     smokeTests,
+    reasoningProfiles: team.reasoningProfiles && typeof team.reasoningProfiles === 'object' ? team.reasoningProfiles : {},
+    fallbackPolicy: team.fallbackPolicy && typeof team.fallbackPolicy === 'object' ? team.fallbackPolicy : null,
+    templatesMap: team.templates && typeof team.templates === 'object' ? team.templates : {},
     teamJsonRaw: teamRaw,
     teamJsonPath: REL.team,
     handoffTemplate,

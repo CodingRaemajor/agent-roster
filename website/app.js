@@ -194,9 +194,17 @@
   var TAB_ICONS = { overview: 'layers', files: 'fileText', capabilities: 'sliders', playbooks: 'route', smoke: 'flask' };
   var TAB_LABELS = { overview: 'Overview', files: 'Files', capabilities: 'Capabilities', playbooks: 'Playbooks', smoke: 'Smoke Test' };
 
+  var PROFILE_ORDER = ['fast', 'balanced', 'deep'];
+  var SAVED_PROFILE = 'deep';
+  try {
+    var rawProf = localStorage.getItem('agentroster-profile');
+    if (PROFILE_ORDER.indexOf(rawProf) !== -1) SAVED_PROFILE = rawProf;
+  } catch (e) { /* storage unavailable */ }
+
   var state = {
     view: 'office',            // office | agents | playbooks | config
     mode: 'grid',              // grid | inspector
+    profile: SAVED_PROFILE,    // fast | balanced | deep
     classFilter: 'all',
     providerFilter: 'all',
     query: '',
@@ -207,6 +215,11 @@
     payloadMode: 'delegate_task', // delegate_task | t3_thread_launch
     smokeView: 'rendered',     // rendered | raw
     configGuide: 't3code',     // t3code | vscode | opencode | codex | gemini | other
+    builderPlaybookId: 'build-verify-ship',
+    builderSlug: 'my-feature',
+    builderGoal: '',
+    builderRepo: '',
+    builderTab: 'prompt',      // prompt | cli | json
     optionOverrides: {},       // { agentId: { optionKey: value } } — preview only
     officeSelectedId: 'full-stack-developer',
     officeRoomFilter: 'all',
@@ -214,6 +227,7 @@
     officeMotion: true,
     officeSim: {
       running: false,
+      paused: false,
       done: false,
       stageIndex: -1,
       stageCount: 0,
@@ -224,6 +238,8 @@
       arcs: []
     }
   };
+
+  var cmdkState = { open: false, query: '', activeIndex: 0, items: [], lastFocus: null };
 
   var officeSimTimer = null;
   var officeSimRaf = null;
@@ -292,11 +308,22 @@
     return (agent.optionKeys && agent.optionKeys.length) ? agent.optionKeys : Object.keys(agent.allowedOptions || {});
   }
 
+  function profileOptionsFor(agent, profileName) {
+    var profName = profileName || state.profile || 'deep';
+    var profiles = DATA.reasoningProfiles || {};
+    var prof = profiles[profName];
+    if (prof && prof.overrides && Object.prototype.hasOwnProperty.call(prof.overrides, agent.id)) {
+      return prof.overrides[agent.id] || {};
+    }
+    return agent.target.options || {};
+  }
+
   function getOptionValue(agent, key) {
     var overrides = state.optionOverrides[agent.id] || {};
     var allowed = (agent.allowedOptions && agent.allowedOptions[key]) || [];
     if (Object.prototype.hasOwnProperty.call(overrides, key)) return overrides[key];
-    var def = agent.target.options ? agent.target.options[key] : undefined;
+    var profOpts = profileOptionsFor(agent, state.profile);
+    var def = profOpts[key] !== undefined ? profOpts[key] : (agent.target.options ? agent.target.options[key] : undefined);
     if (def !== undefined && (allowed.length === 0 || allowed.indexOf(def) !== -1)) return def;
     if (allowed.length) return allowed[0];
     return def !== undefined ? def : '';
@@ -304,9 +331,28 @@
 
   function hasOverride(agent) {
     var overrides = state.optionOverrides[agent.id] || {};
+    var profOpts = profileOptionsFor(agent, state.profile);
     return Object.keys(overrides).some(function (k) {
-      var def = agent.target.options ? agent.target.options[k] : undefined;
+      var def = profOpts[k] !== undefined ? profOpts[k] : (agent.target.options ? agent.target.options[k] : undefined);
       return overrides[k] !== def;
+    });
+  }
+
+  function setGlobalProfile(profName) {
+    if (PROFILE_ORDER.indexOf(profName) === -1) return;
+    state.profile = profName;
+    try { localStorage.setItem('agentroster-profile', profName); } catch (e) { /* storage unavailable */ }
+    syncProfileSwitch();
+    if (state.view === 'office') renderOfficeView();
+    if (state.view === 'agents') renderAgentsView();
+    if (state.view === 'playbooks') renderPlaybooksView();
+    if (currentInspectorAgent()) renderInspector();
+    showToast('Reasoning profile set to ' + profName, 'ok');
+  }
+
+  function syncProfileSwitch() {
+    $$('#profile-switch .prof-btn').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.profile === state.profile));
     });
   }
 
@@ -703,6 +749,34 @@
         return DATA.meta.cli && DATA.meta.cli[id] ? { text: DATA.meta.cli[id], label: 'command: ' + DATA.meta.cli[id] } : null;
       case 'guide':
         return GUIDE_COPY[id] ? { text: GUIDE_COPY[id].text, label: GUIDE_COPY[id].label } : null;
+      case 'fallback': {
+        var fParts = id.split(':');
+        var fIdx = Number(fParts.pop());
+        var fAgent = agentById(fParts.join(':'));
+        var fb = fAgent && fAgent.fallbackTargets ? fAgent.fallbackTargets[fIdx] : null;
+        if (!fAgent || !fb) return null;
+        var fbPayload = {
+          title: fAgent.name + ': <task title> (fallback)',
+          role: fAgent.delegateRole,
+          mode: fAgent.defaultMode,
+          isolation: fAgent.defaultIsolation,
+          target: {
+            providerInstanceId: fb.providerInstanceId,
+            driverKind: fb.driverKind,
+            model: fb.model,
+            options: fb.options || {}
+          },
+          task: 'Read ' + fAgent.promptFile + ' and ' + DATA.handoffTemplatePath + '. <goal and output path>. Do not spawn nested subagents.'
+        };
+        return { text: JSON.stringify(fbPayload, null, 2), label: 'fallback delegate_task JSON (' + fb.model + ')' };
+      }
+      case 'builder': {
+        var out = buildComposerOutputs();
+        if (id === 'prompt') return { text: out.prompt, label: 'T3 Code playbook kickoff prompt' };
+        if (id === 'cli') return { text: out.cli, label: 'new-run.ps1 scaffold command' };
+        if (id === 'json') return { text: out.json, label: 'per-stage delegate_task JSON bundle' };
+        return null;
+      }
       default:
         return null;
     }
@@ -817,11 +891,12 @@
   function optionChipsHtml(agent) {
     var keys = optionKeyList(agent);
     if (!keys.length) {
-      return '<span class="spec-chip" title="No default options in team.json"><span class="k">options:</span> <span class="v">none</span></span>';
+      return '<span class="spec-chip" title="No configurable options for this model"><span class="k">options:</span> <span class="v">none</span></span>';
     }
+    var profOpts = profileOptionsFor(agent, state.profile);
     return keys.map(function (k) {
-      var val = agent.target.options && agent.target.options[k] !== undefined ? String(agent.target.options[k]) : 'default';
-      return '<span class="spec-chip" title="Default option in team.json"><span class="k">' + esc(k) + ':</span> <span class="v">' + esc(val) + '</span></span>';
+      var val = profOpts[k] !== undefined ? String(profOpts[k]) : (agent.target.options && agent.target.options[k] !== undefined ? String(agent.target.options[k]) : 'default');
+      return '<span class="spec-chip" title="Active ' + esc(state.profile) + ' profile option"><span class="k">' + esc(k) + ':</span> <span class="v">' + esc(val) + '</span></span>';
     }).join('');
   }
 
@@ -1063,6 +1138,10 @@
           '<div class="pb-trigger">' + icon('play') + '<div>' + renderInline(pb.trigger || 'No trigger documented in workflows.md.') + '</div>' +
             (pb.trigger ? copyButton('trigger:' + pb.id, 'Copy trigger', 'copy', 'copy-btn') : '') +
           '</div>' +
+          '<div class="pb-actions-row">' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-action="builder-load" data-playbook="' + esc(pb.id) + '">' + icon('sliders') + '<span>Load in Run Builder</span></button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="hq-sim-playbook" data-playbook="' + esc(pb.id) + '">' + icon('play') + '<span>Simulate in HQ</span></button>' +
+          '</div>' +
           (pb.artifacts.length
             ? '<div class="pb-block-title" style="margin-top:12px">' + icon('folder') + ' Artifacts passed between stages</div><div class="pb-artifacts">' +
               pb.artifacts.map(function (a) { return '<span class="pb-artifact">' + icon('fileText') + esc(a) + '</span>'; }).join('') + '</div>'
@@ -1083,6 +1162,108 @@
       '</article>';
   }
 
+  function sanitizeSlug(raw) {
+    return String(raw || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'new-run';
+  }
+
+  function buildComposerOutputs() {
+    var pb = playbookById(state.builderPlaybookId) || DATA.playbooks[0];
+    var prof = state.profile || 'deep';
+    var slug = sanitizeSlug(state.builderSlug);
+    var goal = (state.builderGoal || '').trim() || '<describe exact outcome and acceptance criteria>';
+    var repo = (state.builderRepo || '').trim();
+    var runDir = 'runs/YYYY-MM-DD-' + slug;
+    var stageLines = (pb ? pb.stages : []).map(function (st, i) {
+      var members = st.map(function (id) {
+        var a = agentById(id);
+        return a ? (hasDistinctCharName(a) ? charName(a) + ' (`' + id + '`)' : '`' + id + '`') : '`' + id + '`';
+      }).join(' + ');
+      return '  ' + (i + 1) + '. ' + members + (st.length > 1 ? ' [parallel]' : '');
+    }).join('\n');
+
+    var prompt = 'Using the team in `team.json` (profile: `' + prof + '`), run the `' + (pb ? pb.id : 'research-to-report') + '` playbook.\n' +
+      '- Goal: ' + goal + '\n' +
+      (repo ? '- Target repo / path: `' + repo + '`\n' : '') +
+      '- Run folder: `' + runDir + '/`\n' +
+      '- Stage plan:\n' + stageLines + '\n' +
+      '- Enforce `qualityGates` from `team.json` before advancing each stage, follow `templates/handoff.md` section 2, and do not push, deploy, or send external messages without explicit approval.';
+
+    var safeObj = goal.replace(/"/g, "'");
+    var cli = 'powershell -ExecutionPolicy Bypass -File .\\scripts\\new-run.ps1 -Playbook ' + (pb ? pb.id : 'research-to-report') +
+      ' -Slug ' + slug + ' -Profile ' + prof + ' -Objective "' + safeObj + '"';
+
+    var tasks = [];
+    if (pb) {
+      pb.stages.forEach(function (st, i) {
+        st.forEach(function (id) {
+          var a = agentById(id);
+          if (!a) return;
+          var profOpts = profileOptionsFor(a, prof);
+          tasks.push({
+            stage: i + 1,
+            parallel: st.length > 1,
+            title: (hasDistinctCharName(a) ? charName(a) + ' — ' : '') + a.name + ': ' + slug,
+            role: a.delegateRole,
+            mode: a.defaultMode,
+            isolation: a.defaultIsolation,
+            target: {
+              providerInstanceId: a.target.providerInstanceId,
+              driverKind: a.target.driverKind,
+              model: a.target.model,
+              options: profOpts
+            },
+            task: 'Read ' + a.promptFile + ' and ' + DATA.handoffTemplatePath + '. Goal: ' + goal + (repo ? ' Repo: ' + repo + '.' : '') + ' Write output to ' + runDir + '/0' + (i + 1) + '-' + a.id + '.md. Do not spawn nested subagents.'
+          });
+        });
+      });
+    }
+    return { prompt: prompt, cli: cli, json: JSON.stringify(tasks, null, 2), runDir: runDir, pb: pb, slug: slug };
+  }
+
+  function renderBuilderOutputInner() {
+    var out = buildComposerOutputs();
+    var tab = state.builderTab || 'prompt';
+    var content = tab === 'cli' ? out.cli : (tab === 'json' ? out.json : out.prompt);
+    var copyKey = 'builder:' + tab;
+    var label = tab === 'cli' ? 'Copy command' : (tab === 'json' ? 'Copy JSON array' : 'Copy prompt');
+    return '<div class="builder-out-head">' +
+        '<div class="builder-tabs" role="tablist" aria-label="Builder output format">' +
+          '<button type="button" class="guide-tab' + (tab === 'prompt' ? ' is-active' : '') + '" role="tab" aria-selected="' + (tab === 'prompt') + '" data-action="builder-tab" data-tab="prompt">T3 Code Prompt</button>' +
+          '<button type="button" class="guide-tab' + (tab === 'cli' ? ' is-active' : '') + '" role="tab" aria-selected="' + (tab === 'cli') + '" data-action="builder-tab" data-tab="cli">new-run.ps1</button>' +
+          '<button type="button" class="guide-tab' + (tab === 'json' ? ' is-active' : '') + '" role="tab" aria-selected="' + (tab === 'json') + '" data-action="builder-tab" data-tab="json">Stage JSONs</button>' +
+        '</div>' +
+        copyButton(copyKey, label, 'copy') +
+      '</div>' +
+      '<pre class="builder-pre" tabindex="0"><code>' + esc(content) + '</code></pre>';
+  }
+
+  function updateBuilderOutputOnly() {
+    var mount = $('#builder-output-mount');
+    if (mount) mount.innerHTML = renderBuilderOutputInner();
+  }
+
+  function renderRunBuilderHtml() {
+    var opts = DATA.playbooks.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === state.builderPlaybookId ? ' selected' : '') + '>' + esc(p.name) + ' (' + p.stageCount + ' stages)</option>';
+    }).join('');
+    return '<section class="builder-card" id="run-builder" aria-label="Playbook Prompt Composer">' +
+      '<div class="builder-head">' +
+        '<div>' +
+          '<h3 class="builder-title">' + icon('sliders') + ' Playbook Run Builder &amp; Prompt Composer</h3>' +
+          '<p class="builder-sub">Synced to active profile <code>' + esc(state.profile) + '</code>. Configure a run and copy the T3 Code kickoff prompt, PowerShell scaffold command, or per-stage <code>delegate_task</code> JSON bundle.</p>' +
+        '</div>' +
+        '<span class="guide-badge">profile: ' + esc(state.profile) + '</span>' +
+      '</div>' +
+      '<div class="builder-grid">' +
+        '<label class="builder-field"><span>Playbook</span><select id="builder-playbook" class="office-select builder-input">' + opts + '</select></label>' +
+        '<label class="builder-field"><span>Run slug</span><input id="builder-slug" class="builder-input" type="text" value="' + esc(state.builderSlug) + '" placeholder="my-feature"></label>' +
+        '<label class="builder-field builder-field--wide"><span>Goal / Objective</span><input id="builder-goal" class="builder-input" type="text" value="' + esc(state.builderGoal) + '" placeholder="e.g., Audit auth flow, ship fix, and prepare release notes"></label>' +
+        '<label class="builder-field builder-field--wide"><span>Target repo or input path (optional)</span><input id="builder-repo" class="builder-input" type="text" value="' + esc(state.builderRepo) + '" placeholder="e.g., ./src or https://github.com/org/repo"></label>' +
+      '</div>' +
+      '<div class="builder-out" id="builder-output-mount">' + renderBuilderOutputInner() + '</div>' +
+    '</section>';
+  }
+
   function renderPlaybooksView() {
     var root = $('#view-playbooks');
     if (!root) return;
@@ -1091,6 +1272,7 @@
         '<h2>Playbooks</h2>' +
         '<p>' + DATA.playbooks.length + ' orchestration pipelines from <code>' + esc(DATA.teamJsonPath) + '</code>, annotated with the parallel fan-out, trigger prompts, and notes in <code>' + esc(DATA.workflowsPath) + '</code>. Click any agent node to open its inspector.</p>' +
       '</div></div>' +
+      renderRunBuilderHtml() +
       '<div class="playbook-list">' + DATA.playbooks.map(function (pb, i) { return playbookCardHtml(pb, i); }).join('') + '</div>';
   }
 
@@ -1520,6 +1702,28 @@
       '</section>';
   }
 
+  function fallbackSectionHtml(agent) {
+    var fbs = agent.fallbackTargets || [];
+    if (!fbs.length) return '';
+    var policyNote = (DATA.fallbackPolicy && DATA.fallbackPolicy.note) || 'Explicit approval required before switching providers.';
+    var rows = fbs.map(function (fb, idx) {
+      var optStr = Object.keys(fb.options || {}).map(function (k) { return k + '=' + fb.options[k]; }).join(', ') || 'none';
+      return '<div class="fb-row">' +
+        '<span class="fb-rank">#' + (idx + 1) + '</span>' +
+        '<div class="fb-info">' +
+          '<div class="fb-model"><span class="provider-dot prov-' + esc(fb.providerInstanceId) + '" aria-hidden="true"></span><strong>' + esc(fb.providerInstanceId) + '</strong> / <code>' + esc(fb.model) + '</code> <span class="fb-opt">(' + esc(optStr) + ')</span></div>' +
+          (fb.reason ? '<div class="fb-reason">' + esc(fb.reason) + '</div>' : '') +
+        '</div>' +
+        copyButton('fallback:' + agent.id + ':' + idx, 'Copy JSON', 'copy') +
+      '</div>';
+    }).join('');
+    return '<section class="ins-section">' +
+      '<div class="ins-section-title">' + icon('shield') + ' Approved fallback models <span class="count">(explicit opt-in)</span></div>' +
+      '<p class="muted-text" style="margin-bottom:10px">' + esc(policyNote) + '</p>' +
+      '<div class="fb-list">' + rows + '</div>' +
+    '</section>';
+  }
+
   function overviewTabHtml(agent) {
     var sec = agent.sections || {};
     var resp = (sec.responsibilities && sec.responsibilities.length) ? sec.responsibilities : (agent.owns || []);
@@ -1536,6 +1740,7 @@
         '<ul class="bullet-list">' + resp.map(function (r) { return '<li>' + renderInline(r) + '</li>'; }).join('') + '</ul>' +
       '</section>' +
       tunerHtml(agent) +
+      fallbackSectionHtml(agent) +
       '<section class="ins-section">' +
         '<div class="ins-section-title">' + icon('route') + ' Handoff connections <span class="count">(derived from handoffsTo in team.json)</span></div>' +
         '<div class="handoff-grid">' +
@@ -2941,15 +3146,26 @@
       '</g>' +
     '</g>';
 
-    // Orthogonal corridor courier routes + packets
+    // Orthogonal corridor courier routes + packets + artifact labels
     var routesHtml = '';
     if (sim.arcs && sim.arcs.length) {
       routesHtml = '<g class="hq-routes" aria-hidden="true">' +
         sim.arcs.map(function (arc, idx) {
+          var labelTag = '';
+          if (arc.artifact && idx < 4) {
+            var lx = arc.labelX;
+            var ly = arc.labelY;
+            var lw = Math.max(82, arc.artifact.length * 5.8 + 16);
+            labelTag = '<g class="hq-artifact-tag" transform="translate(' + lx.toFixed(1) + ',' + ly.toFixed(1) + ')">' +
+              '<rect x="' + (-lw / 2).toFixed(1) + '" y="-10" width="' + lw.toFixed(1) + '" height="18" rx="9" stroke="' + arc.color + '" stroke-width="1.3"/>' +
+              '<text x="0" y="2.4" text-anchor="middle" font-family="monospace" font-size="8.4" font-weight="700">' + esc(arc.artifact) + '</text>' +
+            '</g>';
+          }
           return '<path class="hq-route-base" d="' + arc.d + '" stroke="' + arc.color + '"/>' +
             '<path id="hq-arc-' + idx + '" class="hq-route-line" d="' + arc.d + '" stroke="' + arc.color + '"/>' +
             '<circle class="hq-packet-halo office-packet-halo" data-arc-idx="' + idx + '" r="9" cx="' + arc.x1 + '" cy="' + arc.y1 + '" fill="' + arc.color + '"/>' +
-            '<circle class="office-packet-dot" data-arc-idx="' + idx + '" r="4.6" cx="' + arc.x1 + '" cy="' + arc.y1 + '" fill="#ffffff" stroke="' + arc.color + '" stroke-width="2" filter="url(#hq-filter-glow)"/>';
+            '<circle class="office-packet-dot" data-arc-idx="' + idx + '" r="4.6" cx="' + arc.x1 + '" cy="' + arc.y1 + '" fill="#ffffff" stroke="' + arc.color + '" stroke-width="2" filter="url(#hq-filter-glow)"/>' +
+            labelTag;
         }).join('') +
       '</g>';
     }
@@ -3075,8 +3291,17 @@
       return '<option value="' + esc(p.id) + '"' + (p.id === state.officePlaybookId ? ' selected' : '') + '>' + esc(p.name) + '</option>';
     }).join('');
 
+    var stageDotsHtml = '';
+    if (sim.stageCount > 0 && (sim.running || sim.paused || sim.done)) {
+      var dots = [];
+      for (var si = 0; si < sim.stageCount; si += 1) {
+        var dCls = 'hq-prog-dot' + (si < sim.stageIndex ? ' is-done' : (si === sim.stageIndex && !sim.done ? ' is-active' : (sim.done ? ' is-done' : '')));
+        dots.push('<span class="' + dCls + '" aria-hidden="true"></span>');
+      }
+      stageDotsHtml = '<span class="hq-prog-dots">' + dots.join('') + '</span>';
+    }
     var bannerHtml = sim.banner
-      ? '<div class="office-sim-banner" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span>' + esc(sim.banner) + '</span></div>'
+      ? '<div class="office-sim-banner" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span>' + stageDotsHtml + '<span>' + esc(sim.banner) + '</span></div>'
       : '';
 
     var detailHtml = '';
@@ -3096,7 +3321,7 @@
               (selRoom ? '<span class="hq-detail-zone" style="--zone:' + selRoom.color + '"><i aria-hidden="true"></i>' + esc(selRoom.code + ' · ' + selRoom.name) + '</span>' : '') +
               '<span class="class-badge ' + esc(selected.modelClass) + '">' + esc(selected.modelClassLabel) + '</span>' +
             '</div>' +
-            '<div class="office-detail-meta">' + esc(selected.target.providerInstanceId) + ' / <code>' + esc(selected.target.model) + '</code>' + (selected.officeActivity ? ' · ' + esc(selected.officeActivity) : '') + '</div>' +
+            '<div class="office-detail-meta">' + esc(selected.target.providerInstanceId) + ' / <code>' + esc(selected.target.model) + '</code> · profile: <code>' + esc(state.profile) + '</code>' + (selected.officeActivity ? ' · ' + esc(selected.officeActivity) : '') + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="office-detail-actions">' +
@@ -3125,7 +3350,9 @@
             '<div class="office-controls">' +
               '<label class="sr-only" for="office-playbook-select">Select playbook to simulate</label>' +
               '<select id="office-playbook-select" class="office-select" aria-label="Select playbook to simulate">' + playbookOptions + '</select>' +
-              '<button type="button" class="btn btn-primary btn-sm" data-action="office-sim-run">' + icon(sim.running ? 'rotate' : 'play') + '<span>' + (sim.running ? 'Restart' : (sim.done ? 'Replay' : 'Run Playbook')) + '</span></button>' +
+              '<button type="button" class="btn btn-primary btn-sm" data-action="office-sim-run">' + icon(sim.running && !sim.paused ? 'rotate' : 'play') + '<span>' + (sim.running ? (sim.paused ? 'Resume' : 'Pause') : (sim.done ? 'Replay' : 'Run Playbook')) + '</span></button>' +
+              ((sim.running || sim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-prev"' + (sim.stageIndex <= 0 ? ' disabled' : '') + ' aria-label="Previous stage"><span>Prev</span></button>' : '') +
+              ((sim.running || sim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-next"' + (sim.done || sim.stageIndex + 1 >= sim.stageCount ? ' disabled' : '') + ' aria-label="Next stage"><span>Next</span></button>' : '') +
               (simOn ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-reset"><span>Reset</span></button>' : '') +
               '<button type="button" class="btn btn-ghost btn-sm" data-action="office-motion-toggle" aria-pressed="' + state.officeMotion + '"><span>Motion: ' + (state.officeMotion ? 'On' : 'Off') + '</span></button>' +
             '</div>' +
@@ -3230,11 +3457,16 @@
         [seatB.cx, seatB.anchorY]
       ];
     }
+    var labelX = (seatA.cx + seatB.cx) / 2 + ((laneIdx || 0) % 3 - 1) * 96;
+    var labelY = roomA.id === roomB.id ? roomA.aisleY - 14 : HQ_CORRIDOR_Y - 1;
     return {
       x1: seatA.cx,
       y1: seatA.anchorY,
       x2: seatB.cx,
       y2: seatB.anchorY,
+      labelX: labelX,
+      labelY: labelY,
+      artifact: '',
       d: buildRoundedOrthPath(pts, 12),
       color: agentStyle(fromId).c1
     };
@@ -3249,7 +3481,7 @@
     var start = performance.now();
     var duration = 1650;
     function step(now) {
-      if (state.view !== 'office' || !state.officeSim.running) return;
+      if (state.view !== 'office' || !state.officeSim.running || state.officeSim.paused) return;
       var t = ((now - start) % duration) / duration;
       $$('.office-packet-dot').forEach(function (dot) {
         var idx = Number(dot.getAttribute('data-arc-idx'));
@@ -3272,82 +3504,102 @@
     officeSimRaf = requestAnimationFrame(step);
   }
 
-  function startOfficeSim() {
-    var pb = playbookById(state.officePlaybookId);
-    if (!pb || !pb.stages || !pb.stages.length) return;
-    clearOfficeTimers();
-    state.officeRoomFilter = 'all';
+  function renderSimStage(pb, idx, pausedFlag) {
     var allParticipants = [];
     pb.stages.forEach(function (st) {
       st.forEach(function (id) { if (allParticipants.indexOf(id) === -1) allParticipants.push(id); });
     });
-
-    function runStage(idx) {
-      if (state.view !== 'office') return;
-      var stage = pb.stages[idx];
-      var done = [];
-      for (var i = 0; i < idx; i += 1) {
-        pb.stages[i].forEach(function (id) { if (done.indexOf(id) === -1) done.push(id); });
-      }
-      var arcs = [];
-      if (idx + 1 < pb.stages.length) {
-        var lane = 0;
-        stage.forEach(function (fromId) {
-          pb.stages[idx + 1].forEach(function (toId) {
-            if (fromId === toId) return;
-            var arc = computeCorridorRoute(fromId, toId, lane);
-            lane += 1;
-            if (arc) arcs.push(arc);
-          });
-        });
-      }
-      var names = stage.map(function (id) {
-        var ag = agentById(id);
-        var seat = HQ_SEATS[id];
-        var roomLabel = seat && HQ_ROOM_MAP[seat.room] ? ' (' + HQ_ROOM_MAP[seat.room].short + ')' : '';
-        return (ag ? charName(ag) : id) + roomLabel;
-      }).join(' + ');
+    if (idx >= pb.stages.length) {
+      clearOfficeTimers();
       state.officeSim = {
-        running: true,
-        done: false,
-        stageIndex: idx,
-        stageCount: pb.stages.length,
-        banner: 'Stage ' + (idx + 1) + '/' + pb.stages.length + ' · ' + names,
-        activeIds: stage.slice(),
-        doneIds: done,
-        participatingIds: allParticipants,
-        arcs: arcs
+        running: false, paused: false, done: true,
+        stageIndex: pb.stages.length, stageCount: pb.stages.length,
+        banner: pb.name + ' complete · ' + allParticipants.length + ' stations verified · Click any desk to inspect',
+        activeIds: [], doneIds: allParticipants, participatingIds: allParticipants, arcs: []
       };
-      if (stage[0]) state.officeSelectedId = stage[0];
       renderOfficeView();
-
-      officeSimTimer = setTimeout(function () {
-        if (idx + 1 < pb.stages.length) {
-          runStage(idx + 1);
-        } else {
-          state.officeSim = {
-            running: false,
-            done: true,
-            stageIndex: pb.stages.length,
-            stageCount: pb.stages.length,
-            banner: pb.name + ' complete · ' + allParticipants.length + ' stations verified · Click any desk to inspect',
-            activeIds: [],
-            doneIds: allParticipants,
-            participatingIds: allParticipants,
-            arcs: []
-          };
-          renderOfficeView();
-        }
-      }, 2400);
+      return;
     }
+    var stage = pb.stages[idx];
+    var done = [];
+    for (var i = 0; i < idx; i += 1) {
+      pb.stages[i].forEach(function (id) { if (done.indexOf(id) === -1) done.push(id); });
+    }
+    var arcs = [];
+    if (idx + 1 < pb.stages.length) {
+      var lane = 0;
+      stage.forEach(function (fromId) {
+        pb.stages[idx + 1].forEach(function (toId) {
+          if (fromId === toId) return;
+          var arc = computeCorridorRoute(fromId, toId, lane);
+          if (arc) {
+            var matchedArt = (pb.artifacts || []).filter(function (art) {
+              return art.indexOf('0' + (idx + 1) + '-') === 0;
+            })[lane % Math.max(1, (pb.artifacts || []).length)];
+            arc.artifact = matchedArt || ('0' + (idx + 1) + '-' + fromId.split('-')[0] + '.md');
+            arcs.push(arc);
+          }
+          lane += 1;
+        });
+      });
+    }
+    var names = stage.map(function (id) {
+      var ag = agentById(id);
+      var seat = HQ_SEATS[id];
+      var roomLabel = seat && HQ_ROOM_MAP[seat.room] ? ' (' + HQ_ROOM_MAP[seat.room].short + ')' : '';
+      return (ag ? charName(ag) : id) + roomLabel;
+    }).join(' + ');
+    state.officeSim = {
+      running: true,
+      paused: !!pausedFlag,
+      done: false,
+      stageIndex: idx,
+      stageCount: pb.stages.length,
+      banner: (pausedFlag ? 'Paused · ' : '') + 'Stage ' + (idx + 1) + '/' + pb.stages.length + ' · ' + names,
+      activeIds: stage.slice(),
+      doneIds: done,
+      participatingIds: allParticipants,
+      arcs: arcs
+    };
+    if (stage[0]) state.officeSelectedId = stage[0];
+    renderOfficeView();
+    if (!pausedFlag) {
+      officeSimTimer = setTimeout(function () {
+        if (state.view === 'office' && state.officeSim.running && !state.officeSim.paused) {
+          renderSimStage(pb, idx + 1, false);
+        }
+      }, 2600);
+    }
+  }
 
-    runStage(0);
+  function startOfficeSim() {
+    var pb = playbookById(state.officePlaybookId);
+    if (!pb || !pb.stages || !pb.stages.length) return;
+    if (state.officeSim.running) {
+      // Toggle pause / resume when already running
+      clearOfficeTimers();
+      renderSimStage(pb, state.officeSim.stageIndex, !state.officeSim.paused);
+      return;
+    }
+    clearOfficeTimers();
+    state.officeRoomFilter = 'all';
+    renderSimStage(pb, 0, false);
+  }
+
+  function stepOfficeSim(delta) {
+    var pb = playbookById(state.officePlaybookId);
+    if (!pb || !pb.stages || !pb.stages.length) return;
+    clearOfficeTimers();
+    var nextIdx = state.officeSim.done
+      ? (delta < 0 ? pb.stages.length - 1 : pb.stages.length)
+      : Math.max(0, Math.min(pb.stages.length, state.officeSim.stageIndex + delta));
+    renderSimStage(pb, nextIdx, true);
   }
 
   function resetOfficeSim() {
     clearOfficeTimers();
     state.officeSim = {
-      running: false, done: false, stageIndex: -1, stageCount: 0,
+      running: false, paused: false, done: false, stageIndex: -1, stageCount: 0,
       banner: '', activeIds: [], doneIds: [], participatingIds: [], arcs: []
     };
     renderOfficeView();
@@ -3710,8 +3962,51 @@
       case 'office-sim-run':
         startOfficeSim();
         break;
+      case 'office-sim-prev':
+        stepOfficeSim(-1);
+        break;
+      case 'office-sim-next':
+        stepOfficeSim(1);
+        break;
       case 'office-sim-reset':
         resetOfficeSim();
+        break;
+      case 'hq-sim-playbook':
+        if (target.dataset.playbook) {
+          state.officePlaybookId = target.dataset.playbook;
+          state.view = 'office';
+          render();
+          syncHash(true);
+          startOfficeSim();
+        }
+        break;
+      case 'builder-load':
+        if (target.dataset.playbook) {
+          state.builderPlaybookId = target.dataset.playbook;
+          var pbSel = $('#builder-playbook');
+          if (pbSel) pbSel.value = target.dataset.playbook;
+          updateBuilderOutputOnly();
+          var bEl = $('#run-builder');
+          if (bEl) bEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+        }
+        break;
+      case 'builder-tab':
+        if (target.dataset.tab) {
+          state.builderTab = target.dataset.tab;
+          updateBuilderOutputOnly();
+        }
+        break;
+      case 'set-profile':
+        if (target.dataset.profile) setGlobalProfile(target.dataset.profile);
+        break;
+      case 'cmdk-open':
+        openCmdk();
+        break;
+      case 'cmdk-close':
+        closeCmdk();
+        break;
+      case 'cmdk-run':
+        runCmdkItem(Number(target.dataset.index));
         break;
       case 'office-motion-toggle':
         state.officeMotion = !state.officeMotion;
@@ -3748,7 +4043,175 @@
     }
   }
 
+  /* ---------------------------------------------------------------------- */
+  /* 17b. Global Command Palette (Ctrl+K / Cmd+K)                           */
+  /* ---------------------------------------------------------------------- */
+
+  function buildCmdkItems() {
+    var items = [];
+    DATA.agents.forEach(function (a) {
+      var label = hasDistinctCharName(a) ? charName(a) + ' · ' + a.name : a.name;
+      items.push({
+        group: 'Agents', icon: 'users', label: label,
+        meta: a.provider.id + ' · ' + a.target.model,
+        keywords: (a.id + ' ' + a.characterName + ' ' + a.name + ' ' + a.modelClass + ' ' + a.provider.id + ' ' + a.target.model).toLowerCase(),
+        run: function () { openInInspector(a.id); }
+      });
+    });
+    HQ_ROOMS.forEach(function (r) {
+      items.push({
+        group: 'HQ Rooms', icon: 'office', label: r.code + ' · ' + r.name,
+        meta: 'Spotlight room in Agent HQ',
+        keywords: (r.id + ' ' + r.code + ' ' + r.name + ' ' + r.short + ' room floor').toLowerCase(),
+        run: function () {
+          state.view = 'office';
+          state.officeRoomFilter = r.id;
+          if (r.agents.length) state.officeSelectedId = r.agents[0];
+          render();
+          syncHash(true);
+        }
+      });
+    });
+    DATA.playbooks.forEach(function (p) {
+      items.push({
+        group: 'Playbooks', icon: 'play', label: 'Simulate: ' + p.name,
+        meta: p.id + ' · ' + p.stageCount + ' stages',
+        keywords: ('simulate playbook ' + p.id + ' ' + p.name + ' ' + (p.category || '')).toLowerCase(),
+        run: function () {
+          state.officePlaybookId = p.id;
+          state.view = 'office';
+          render();
+          syncHash(true);
+          startOfficeSim();
+        }
+      });
+    });
+    SETUP_GUIDES.forEach(function (g) {
+      items.push({
+        group: 'Setup Guides', icon: 'terminal', label: 'Guide: ' + g.label,
+        meta: g.badge,
+        keywords: ('guide setup ' + g.id + ' ' + g.label + ' ' + g.title).toLowerCase(),
+        run: function () {
+          state.configGuide = g.id;
+          navigate('config');
+        }
+      });
+    });
+    PROFILE_ORDER.forEach(function (p) {
+      items.push({
+        group: 'Actions', icon: 'sliders', label: 'Switch reasoning profile: ' + p,
+        meta: state.profile === p ? 'Active' : 'Apply globally',
+        keywords: ('profile reasoning ' + p).toLowerCase(),
+        run: function () { setGlobalProfile(p); }
+      });
+    });
+    items.push({
+      group: 'Actions', icon: 'sun', label: 'Toggle Daylight / Night Shift theme',
+      meta: 'Dark / Light',
+      keywords: 'theme dark light daylight night shift mode',
+      run: function () { toggleTheme(); }
+    });
+    items.push({
+      group: 'Actions', icon: 'copy', label: 'Copy validate-team.ps1 command',
+      meta: 'CLI',
+      keywords: 'validate script powershell copy cli',
+      run: function () {
+        var cmd = DATA.meta.cli && DATA.meta.cli.validate ? DATA.meta.cli.validate : 'npm run validate';
+        copyToClipboard(cmd).then(function () { showToast('Copied validate command', 'ok'); });
+      }
+    });
+    return items;
+  }
+
+  function renderCmdkList() {
+    var list = $('#cmdk-list');
+    if (!list) return;
+    var q = cmdkState.query.trim().toLowerCase();
+    var all = buildCmdkItems();
+    var filtered = q
+      ? all.filter(function (it) { return (it.label + ' ' + it.meta + ' ' + it.keywords).toLowerCase().indexOf(q) !== -1; })
+      : all;
+    cmdkState.items = filtered;
+    if (cmdkState.activeIndex >= filtered.length) cmdkState.activeIndex = 0;
+    if (!filtered.length) {
+      list.innerHTML = '<div class="cmdk-empty">No matching commands for "' + esc(cmdkState.query) + '"</div>';
+      return;
+    }
+    var lastGroup = '';
+    list.innerHTML = filtered.map(function (it, idx) {
+      var hdr = it.group !== lastGroup ? '<div class="cmdk-group">' + esc(it.group) + '</div>' : '';
+      lastGroup = it.group;
+      var active = idx === cmdkState.activeIndex;
+      return hdr + '<button type="button" class="cmdk-item' + (active ? ' is-active' : '') + '" role="option" aria-selected="' + active + '" data-action="cmdk-run" data-index="' + idx + '">' +
+        '<span class="cmdk-item-ico">' + icon(it.icon) + '</span>' +
+        '<span class="cmdk-item-label">' + esc(it.label) + '</span>' +
+        '<span class="cmdk-item-meta">' + esc(it.meta) + '</span>' +
+      '</button>';
+    }).join('');
+    var activeEl = $('.cmdk-item.is-active', list);
+    if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  function openCmdk() {
+    var bd = $('#cmdk-backdrop');
+    var inp = $('#cmdk-input');
+    if (!bd || !inp) return;
+    cmdkState.lastFocus = document.activeElement;
+    cmdkState.open = true;
+    cmdkState.query = '';
+    cmdkState.activeIndex = 0;
+    inp.value = '';
+    bd.hidden = false;
+    renderCmdkList();
+    setTimeout(function () { inp.focus(); }, 10);
+  }
+
+  function closeCmdk() {
+    var bd = $('#cmdk-backdrop');
+    if (!bd || !cmdkState.open) return;
+    cmdkState.open = false;
+    bd.hidden = true;
+    if (cmdkState.lastFocus && typeof cmdkState.lastFocus.focus === 'function') {
+      cmdkState.lastFocus.focus({ preventScroll: true });
+    }
+    cmdkState.lastFocus = null;
+  }
+
+  function runCmdkItem(idx) {
+    var it = cmdkState.items[idx];
+    if (!it) return;
+    closeCmdk();
+    it.run();
+  }
+
   function onDocumentKeydown(e) {
+    if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdkState.open) closeCmdk();
+      else openCmdk();
+      return;
+    }
+    if (cmdkState.open) {
+      if (e.key === 'Escape') { e.preventDefault(); closeCmdk(); return; }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (cmdkState.items.length) cmdkState.activeIndex = (cmdkState.activeIndex + 1) % cmdkState.items.length;
+        renderCmdkList();
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (cmdkState.items.length) cmdkState.activeIndex = (cmdkState.activeIndex - 1 + cmdkState.items.length) % cmdkState.items.length;
+        renderCmdkList();
+        return;
+      }
+      if (e.key === 'Enter' && e.target && e.target.id === 'cmdk-input') {
+        e.preventDefault();
+        runCmdkItem(cmdkState.activeIndex);
+        return;
+      }
+      return;
+    }
     var t = e.target;
     if (!t || !t.closest) return;
     var key = e.key;
@@ -3820,11 +4283,40 @@
     });
 
     document.addEventListener('change', function (e) {
-      if (e.target && e.target.id === 'office-playbook-select') {
+      if (!e.target) return;
+      if (e.target.id === 'office-playbook-select') {
         state.officePlaybookId = e.target.value;
         resetOfficeSim();
+      } else if (e.target.id === 'builder-playbook') {
+        state.builderPlaybookId = e.target.value;
+        updateBuilderOutputOnly();
       }
     });
+
+    document.addEventListener('input', function (e) {
+      if (!e.target) return;
+      if (e.target.id === 'cmdk-input') {
+        cmdkState.query = e.target.value;
+        cmdkState.activeIndex = 0;
+        renderCmdkList();
+      } else if (e.target.id === 'builder-slug') {
+        state.builderSlug = e.target.value;
+        updateBuilderOutputOnly();
+      } else if (e.target.id === 'builder-goal') {
+        state.builderGoal = e.target.value;
+        updateBuilderOutputOnly();
+      } else if (e.target.id === 'builder-repo') {
+        state.builderRepo = e.target.value;
+        updateBuilderOutputOnly();
+      }
+    });
+
+    var cmdkBd = $('#cmdk-backdrop');
+    if (cmdkBd) {
+      cmdkBd.addEventListener('click', function (e) {
+        if (e.target === cmdkBd) closeCmdk();
+      });
+    }
   }
 
   /* ---------------------------------------------------------------------- */
@@ -3834,6 +4326,7 @@
   function init() {
     hydrateStaticIcons();
     applyStaticText();
+    syncProfileSwitch();
     renderStats();
     renderFilterPills();
     renderPlaybooksView();

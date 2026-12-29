@@ -32,7 +32,8 @@ Switch between `fast`, `balanced`, and `deep` profiles via `reasoningProfiles` i
   - [handoff.md](./templates/handoff.md), [engineering-spec.md](./templates/engineering-spec.md), [pr-checklist.md](./templates/pr-checklist.md), [research-brief.md](./templates/research-brief.md), [campaign-brief.md](./templates/campaign-brief.md), [qa-review.md](./templates/qa-review.md), [incident-postmortem.md](./templates/incident-postmortem.md), [architecture-rfc.md](./templates/architecture-rfc.md)
 - [workflows.md](./workflows.md) — Ten professional multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`, `adversarial-review`, `build-verify-ship`, `incident-response`, `architecture-rfc`, `due-diligence`, `gtm-growth-sprint`, `security-compliance-audit`).
 - [website/](./website/) — OpenClaw-inspired static directory & Control UI (`index.html`, `styles.css`, `app.js`, `data.js`, `build.mjs`, `serve.mjs`).
-- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.3), prompt sections, templates, reasoning profiles, handoffs, and hardcoded local paths.
+- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.4), prompt sections, templates, reasoning profiles, `fallbackTargets`, handoffs, and hardcoded local paths.
+- [LICENSE](./LICENSE) — MIT License.
 - [scripts/new-run.ps1](./scripts/new-run.ps1) — Scaffolds `runs/<yyyy-mm-dd>-<slug>/` with `00-brief.md` and `run.json` for any playbook and reasoning profile.
 - [scripts/build-dist.mjs](./scripts/build-dist.mjs) — Rebuilds `website/data.js` and outputs the 4 public files into `dist/` for Vercel.
 - [vercel.json](./vercel.json) & [package.json](./package.json) — Deployment config and helper scripts.

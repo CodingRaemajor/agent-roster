@@ -1,8 +1,12 @@
 {
-  "schemaVersion": "1.3",
+  "schemaVersion": "1.4",
   "teamName": "Ten-Agent Team",
   "updatedAt": "2026-12-28",
-  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with independent QA, security, DevOps/SRE, and UI/UX specialists, eight templates, and ten professional playbooks.",
+  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with approved fallback models, QA/security/DevOps/UI specialists, eight templates, and ten professional playbooks.",
+  "fallbackPolicy": {
+    "explicitApprovalRequired": true,
+    "note": "Never silently switch providers or models. When a primary target hits a quota limit or outage, report the error clearly and offer the listed fallbackTargets in priority order."
+  },
   "paths": {
     "coordinatorInstructions": "AGENTS.md",
     "handoffTemplate": "templates/handoff.md",
@@ -144,7 +148,11 @@
         "researcher",
         "report-writer"
       ],
-      "deliverableFormat": "Working scoped code changes, real verification output, PR checklist, and handoff memo"
+      "deliverableFormat": "Working scoped code changes, real verification output, PR checklist, and handoff memo",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "xhigh" }, "reason": "Primary cross-provider fallback when OpenCode hits free-tier limits" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Secondary fallback for complex implementation" }
+      ]
     },
     {
       "id": "personal-agent",
@@ -197,7 +205,11 @@
         "ui-ux-designer",
         "devops-engineer"
       ],
-      "deliverableFormat": "Prioritized Now/Next/Later execution plan, effort/dependency notes, drafts, and routing briefs"
+      "deliverableFormat": "Prioritized Now/Next/Later execution plan, effort/dependency notes, drafts, and routing briefs",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Fast cross-provider fallback for planning and triage" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6-luna", "options": { "reasoningEffort": "medium" }, "reason": "Secondary fallback for checklists and draft messages" }
+      ]
     },
     {
       "id": "analyst",
@@ -246,7 +258,11 @@
         "qa-reviewer",
         "security-engineer"
       ],
-      "deliverableFormat": "Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict"
+      "deliverableFormat": "Decision-ready memo with formulas, tables, confidence labels, sensitivity checks, and verdict",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Higher-capacity Gemini fallback" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Cross-provider fallback if Antigravity is unavailable" }
+      ]
     },
     {
       "id": "report-writer",
@@ -293,7 +309,11 @@
         "personal-agent",
         "marketing-agent"
       ],
-      "deliverableFormat": "Publication-ready cited report with BLUF summary, traceability matrix, and open caveats"
+      "deliverableFormat": "Publication-ready cited report with BLUF summary, traceability matrix, and open caveats",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Cross-provider synthesis fallback" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Alternate Codex synthesis model" }
+      ]
     },
     {
       "id": "marketing-agent",
@@ -329,7 +349,11 @@
         "report-writer",
         "personal-agent"
       ],
-      "deliverableFormat": "Structured campaign kit, multi-angle copy variants, experiment matrix, and [VERIFY] proof log"
+      "deliverableFormat": "Structured campaign kit, multi-angle copy variants, experiment matrix, and [VERIFY] proof log",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "medium" }, "reason": "Fast cross-provider fallback when OpenCode hits limits" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6-luna", "options": { "reasoningEffort": "medium" }, "reason": "Secondary fallback for structured copy variants" }
+      ]
     },
     {
       "id": "researcher",
@@ -379,7 +403,11 @@
         "full-stack-developer",
         "devops-engineer"
       ],
-      "deliverableFormat": "Triangulated evidence pack with tiered source log, verbatim excerpts, and contradiction register"
+      "deliverableFormat": "Triangulated evidence pack with tiered source log, verbatim excerpts, and contradiction register",
+      "fallbackTargets": [
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Same-provider deeper synthesis fallback" },
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Cross-provider research fallback" }
+      ]
     },
     {
       "id": "qa-reviewer",
@@ -427,7 +455,11 @@
         "devops-engineer",
         "report-writer"
       ],
-      "deliverableFormat": "P0-P3 review scorecard with file:line evidence, re-run checks, and ship verdict"
+      "deliverableFormat": "P0-P3 review scorecard with file:line evidence, re-run checks, and ship verdict",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Cross-provider independent review fallback" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Alternate Codex review model" }
+      ]
     },
     {
       "id": "security-engineer",
@@ -474,7 +506,11 @@
         "analyst",
         "report-writer"
       ],
-      "deliverableFormat": "Redacted security review / risk register with exploit paths, fixes, and readiness verdict"
+      "deliverableFormat": "Redacted security review / risk register with exploit paths, fixes, and readiness verdict",
+      "fallbackTargets": [
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Cross-provider independent security fallback" },
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "xhigh" }, "reason": "Alternate Gemini security fallback" }
+      ]
     },
     {
       "id": "devops-engineer",
@@ -521,7 +557,11 @@
         "analyst",
         "report-writer"
       ],
-      "deliverableFormat": "Infra/deploy changes or runbook with exact verification results and rollback commands"
+      "deliverableFormat": "Infra/deploy changes or runbook with exact verification results and rollback commands",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Primary cross-provider fallback when OpenCode hits free-tier limits" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Secondary fallback for CI/deploy troubleshooting" }
+      ]
     },
     {
       "id": "ui-ux-designer",
@@ -571,7 +611,11 @@
         "marketing-agent",
         "report-writer"
       ],
-      "deliverableFormat": "Token-ready UX/design spec or viewport-cited P0-P3 visual QA review"
+      "deliverableFormat": "Token-ready UX/design spec or viewport-cited P0-P3 visual QA review",
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Multimodal cross-provider fallback when OpenCode hits limits" },
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Faster Gemini fallback for design specs and visual QA" }
+      ]
     }
   ],
   "playbooks": [

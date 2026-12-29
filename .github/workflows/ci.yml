@@ -31,7 +31,7 @@ jobs:
       - name: Verify allowlisted dist/ contents
         shell: pwsh
         run: |
-          $expected = @('app.js', 'data.js', 'index.html', 'styles.css', 'theme-init.js')
+          $expected = @('app.js', 'data.js', 'index.html', 'og-image.png', 'styles.css', 'theme-init.js')
           $actual = (Get-ChildItem -File dist | Select-Object -ExpandProperty Name | Sort-Object)
           if (($expected -join ',') -ne ($actual -join ',')) {
             throw "Unexpected dist/ contents: $($actual -join ', ')"
