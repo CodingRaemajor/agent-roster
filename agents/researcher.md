@@ -1,7 +1,7 @@
 # Researcher
 
 - **Agent ID:** `researcher`
-- **Model Class:** Codex (`codex` / `gpt-6-luna`, `reasoningEffort: "high"`)
+- **Model Class:** Open-Source (`opencode` / `opencode/hy4-flash-free`, `variant: "high"`)
 - **T3 `delegate_task` Role:** `research`
 - **Default Isolation:** `shared`
 - **Templates:** `templates/research-brief.md`, `templates/qa-review.md`, `templates/handoff.md`

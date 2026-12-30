@@ -1,0 +1,11 @@
+{
+  "name": "simpulse-stock-mvp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SimPulse - zero-dependency mock stock market app (simulated paper trading only; not real prices or financial advice).",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node serve.mjs",
+    "check": "node --check mock-data.js && node --check app.js && node --check serve.mjs"
+  }
+}

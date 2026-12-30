@@ -1,7 +1,7 @@
 # QA & Code Reviewer
 
 - **Agent ID:** `qa-reviewer`
-- **Model Class:** Codex (`codex` / `gpt-6.2-sol`, `reasoningEffort: "high"`)
+- **Model Class:** Open-Source (`opencode` / `opencode/mimo-v2.6-flash-free`, `options: {}`)
 - **T3 `delegate_task` Role:** `review`
 - **Default Isolation:** `shared`
 - **Templates:** `templates/qa-review.md`, `templates/pr-checklist.md`, `templates/handoff.md`

@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.6",
-  "teamName": "Ten-Agent Team",
+  "schemaVersion": "1.8",
+  "teamName": "Eleven-Agent Team",
   "updatedAt": "2026-12-29",
-  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with approved fallback models, QA/security/DevOps/UI specialists, CoALA-inspired team memory, Reflexion logs, DeepMind autonomy caps (max Level 4), CEO final approval gate, ten templates, and ten professional playbooks.",
+  "description": "High-rigor T3 Code eleven-agent team led by an automated CTO orchestrator (Gemini Helium XHigh) driving eight OpenCode free open-weight specialists and two Gemini specialists, with approved fallback models, QA/security/DevOps/UI gates, CoALA-inspired memory, Reflexion logs, DeepMind autonomy caps (max Level 4), CEO final approval gate, ten templates, and ten professional playbooks.",
   "fallbackPolicy": {
     "explicitApprovalRequired": true,
     "note": "Never silently switch providers or models. When a primary target hits a quota limit or outage, report the error clearly and offer the listed fallbackTargets in priority order."
@@ -155,19 +155,21 @@
     "qaReview": "Cross-provider reviewer assigns PASS / PASS WITH NOTES / FAIL using templates/qa-review.md with P0-P3 severity and cited file:line evidence.",
     "security": "Threat/exposure check across auth, injection, headers, deps, and secrets/paths (redacted) with P0-P3 severities and legal-disclaimer caveat.",
     "devops": "Reproducible build/deploy boundaries, only public artifacts exposed, rollback path documented, zero orphan processes, and env var names only.",
-    "design": "Coherent hierarchy, tokens, responsive states (desktop/tablet/mobile), accessibility checklist, and screenshot-backed P0-P3 visual QA."
+    "design": "Coherent hierarchy, tokens, responsive states (desktop/tablet/mobile), accessibility checklist, and screenshot-backed P0-P3 visual QA.",
+    "cto": "Runs end-to-end orchestration automatically from a single starter prompt: updates runs/live-office.json, verifies all stage QA gates, handles up to 2 Reflexion retries on P0/P1 failures, never silently switches models, and delivers one final pending 99-ceo-approval.md package."
   },
   "reasoningProfiles": {
     "fast": {
       "description": "Lowest latency and cost for triage, quick edits, and drafts.",
       "overrides": {
+        "cto": { "thought_level": "medium" },
         "full-stack-developer": { "variant": "low" },
         "personal-agent": { "variant": "low" },
         "analyst": { "thought_level": "medium" },
-        "report-writer": { "reasoningEffort": "low" },
+        "report-writer": { "variant": "low" },
         "marketing-agent": {},
-        "researcher": { "reasoningEffort": "low" },
-        "qa-reviewer": { "reasoningEffort": "low" },
+        "researcher": { "variant": "none" },
+        "qa-reviewer": {},
         "security-engineer": { "thought_level": "low" },
         "devops-engineer": { "variant": "low" },
         "ui-ux-designer": { "variant": "low" }
@@ -176,13 +178,14 @@
     "balanced": {
       "description": "Standard everyday depth for routine multi-agent tasks.",
       "overrides": {
+        "cto": { "thought_level": "high" },
         "full-stack-developer": { "variant": "high" },
         "personal-agent": { "variant": "medium" },
         "analyst": { "thought_level": "high" },
-        "report-writer": { "reasoningEffort": "medium" },
+        "report-writer": { "variant": "medium" },
         "marketing-agent": {},
-        "researcher": { "reasoningEffort": "medium" },
-        "qa-reviewer": { "reasoningEffort": "medium" },
+        "researcher": { "variant": "high" },
+        "qa-reviewer": {},
         "security-engineer": { "thought_level": "medium" },
         "devops-engineer": { "variant": "high" },
         "ui-ux-designer": { "variant": "medium" }
@@ -191,13 +194,14 @@
     "deep": {
       "description": "Default high-power profile for complex engineering, security, QA, research, and decisions.",
       "overrides": {
+        "cto": { "thought_level": "xhigh" },
         "full-stack-developer": { "variant": "max" },
         "personal-agent": { "variant": "high" },
         "analyst": { "thought_level": "xhigh" },
-        "report-writer": { "reasoningEffort": "high" },
+        "report-writer": { "variant": "high" },
         "marketing-agent": {},
-        "researcher": { "reasoningEffort": "high" },
-        "qa-reviewer": { "reasoningEffort": "high" },
+        "researcher": { "variant": "high" },
+        "qa-reviewer": {},
         "security-engineer": { "thought_level": "high" },
         "devops-engineer": { "variant": "max" },
         "ui-ux-designer": { "variant": "high" }
@@ -208,20 +212,81 @@
     "opencode": {
       "displayName": "OpenCode",
       "driverKind": "opencode",
-      "usedFor": "Open-weight / open-source implementation, ops, design, personal, and marketing roles"
+      "usedFor": "Open-weight / open-source implementation, ops, design, personal, marketing, research, report writing, and QA roles"
     },
     "antigravity": {
       "displayName": "Antigravity",
       "driverKind": "antigravity",
-      "usedFor": "Gemini analyst and independent security engineer roles"
+      "usedFor": "Gemini analyst and independent security engineer roles (plus primary cross-provider fallback)"
     },
     "codex": {
       "displayName": "Codex",
       "driverKind": "codex",
-      "usedFor": "Independent QA/code reviewer, report writer, and researcher roles"
+      "usedFor": "Standby secondary fallback provider (migrated primary roles off Codex in v1.7 due to quota limits)"
     }
   },
   "agents": [
+    {
+      "id": "cto",
+      "name": "CTO & Automation Orchestrator",
+      "characterName": "Aria",
+      "modelClass": "gemini",
+      "modelLabel": "Gemini Helium",
+      "promptFile": "agents/cto.md",
+      "delegateRole": "general",
+      "defaultMode": "async",
+      "defaultIsolation": "shared",
+      "nonGitIsolation": "shared",
+      "target": {
+        "providerInstanceId": "antigravity",
+        "driverKind": "antigravity",
+        "model": "gemini-helium",
+        "options": {
+          "thought_level": "xhigh"
+        }
+      },
+      "modelSelection": {
+        "instanceId": "antigravity",
+        "model": "gemini-helium",
+        "options": {
+          "thought_level": "xhigh"
+        }
+      },
+      "allowedOptions": {
+        "thought_level": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "owns": [
+        "Single-prompt autonomous orchestration across all 10 specialist agents and playbooks",
+        "Live office telemetry (runs/live-office.json), stage QA gates, and bounded Reflexion retries",
+        "End-to-end delivery packaging into one final CEO Approval Desk submission"
+      ],
+      "handoffsTo": [
+        "researcher",
+        "analyst",
+        "ui-ux-designer",
+        "marketing-agent",
+        "personal-agent",
+        "full-stack-developer",
+        "qa-reviewer",
+        "security-engineer",
+        "devops-engineer",
+        "report-writer"
+      ],
+      "deliverableFormat": "Automated end-to-end run artifacts, live office updates, verified preview, and pending 99-ceo-approval.md package",
+      "autonomyLevel": 4,
+      "autonomyLabel": "AI as an Expert",
+      "cognitiveRole": "Executive Orchestration & Automation",
+      "agiCapabilities": ["single-prompt-orchestration", "autonomous-stage-gating", "reflexion-retry-control"],
+      "fallbackTargets": [
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "xhigh" }, "reason": "Fast Gemini fallback for multi-stage orchestration" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.3-astra", "options": { "reasoningEffort": "high" }, "reason": "Secondary cross-provider fallback if Antigravity hits limits" }
+      ]
+    },
     {
       "id": "full-stack-developer",
       "name": "Full-Stack Developer",
@@ -402,36 +467,37 @@
       "id": "report-writer",
       "name": "Report Writer",
       "characterName": "Nora",
-      "modelClass": "codex",
-      "modelLabel": "GPT-6.1 Terra",
+      "modelClass": "open-source",
+      "modelLabel": "Muse Ember 1.1 Free",
       "promptFile": "agents/report-writer.md",
       "delegateRole": "general",
       "defaultMode": "async",
       "defaultIsolation": "shared",
       "nonGitIsolation": "shared",
       "target": {
-        "providerInstanceId": "codex",
-        "driverKind": "codex",
-        "model": "gpt-6.1-terra",
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/muse-ember-1.1-free",
         "options": {
-          "reasoningEffort": "high"
+          "variant": "high"
         }
       },
       "modelSelection": {
-        "instanceId": "codex",
-        "model": "gpt-6.1-terra",
+        "instanceId": "opencode",
+        "model": "opencode/muse-ember-1.1-free",
         "options": {
-          "reasoningEffort": "high"
+          "variant": "high"
         }
       },
       "allowedOptions": {
-        "reasoningEffort": [
+        "variant": [
+          "t3:default",
+          "minimal",
           "low",
           "medium",
           "high",
           "xhigh",
-          "max",
-          "ultra"
+          "max"
         ]
       },
       "owns": [
@@ -449,8 +515,8 @@
       "cognitiveRole": "Memory Synthesis & Trace",
       "agiCapabilities": ["memory-synthesis", "claim-traceability", "caveat-preservation"],
       "fallbackTargets": [
-        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Cross-provider synthesis fallback" },
-        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Alternate Codex synthesis model" }
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Primary cross-provider synthesis fallback when OpenCode hits limits" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Optional secondary Codex synthesis fallback" }
       ]
     },
     {
@@ -501,35 +567,33 @@
       "id": "researcher",
       "name": "Researcher",
       "characterName": "Eli",
-      "modelClass": "codex",
-      "modelLabel": "GPT-6 Luna",
+      "modelClass": "open-source",
+      "modelLabel": "Hy4.1 Flash Free",
       "promptFile": "agents/researcher.md",
       "delegateRole": "research",
       "defaultMode": "async",
       "defaultIsolation": "shared",
       "nonGitIsolation": "shared",
       "target": {
-        "providerInstanceId": "codex",
-        "driverKind": "codex",
-        "model": "gpt-6-luna",
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/hy4-flash-free",
         "options": {
-          "reasoningEffort": "high"
+          "variant": "high"
         }
       },
       "modelSelection": {
-        "instanceId": "codex",
-        "model": "gpt-6-luna",
+        "instanceId": "opencode",
+        "model": "opencode/hy4-flash-free",
         "options": {
-          "reasoningEffort": "high"
+          "variant": "high"
         }
       },
       "allowedOptions": {
-        "reasoningEffort": [
-          "low",
-          "medium",
-          "high",
-          "xhigh",
-          "max"
+        "variant": [
+          "t3:default",
+          "none",
+          "high"
         ]
       },
       "owns": [
@@ -551,46 +615,33 @@
       "cognitiveRole": "Semantic Memory Retrieval",
       "agiCapabilities": ["source-triangulation", "semantic-retrieval", "episodic-lookup"],
       "fallbackTargets": [
-        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Same-provider deeper synthesis fallback" },
-        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Cross-provider research fallback" }
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-4-hydrogen", "options": { "thought_level": "high" }, "reason": "Primary cross-provider research fallback when OpenCode hits limits" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6-luna", "options": { "reasoningEffort": "high" }, "reason": "Optional secondary Codex research fallback" }
       ]
     },
     {
       "id": "qa-reviewer",
       "name": "QA & Code Reviewer",
       "characterName": "Milo",
-      "modelClass": "codex",
-      "modelLabel": "GPT-6.2 Sol",
+      "modelClass": "open-source",
+      "modelLabel": "MiMo-V2.6-Flash Free",
       "promptFile": "agents/qa-reviewer.md",
       "delegateRole": "review",
       "defaultMode": "async",
       "defaultIsolation": "shared",
       "nonGitIsolation": "shared",
       "target": {
-        "providerInstanceId": "codex",
-        "driverKind": "codex",
-        "model": "gpt-6.2-sol",
-        "options": {
-          "reasoningEffort": "high"
-        }
+        "providerInstanceId": "opencode",
+        "driverKind": "opencode",
+        "model": "opencode/mimo-v2.6-flash-free",
+        "options": {}
       },
       "modelSelection": {
-        "instanceId": "codex",
-        "model": "gpt-6.2-sol",
-        "options": {
-          "reasoningEffort": "high"
-        }
+        "instanceId": "opencode",
+        "model": "opencode/mimo-v2.6-flash-free",
+        "options": {}
       },
-      "allowedOptions": {
-        "reasoningEffort": [
-          "low",
-          "medium",
-          "high",
-          "xhigh",
-          "max",
-          "ultra"
-        ]
-      },
+      "allowedOptions": {},
       "owns": [
         "Independent cross-provider code review and regression-risk audits",
         "Verifying acceptance criteria, edge cases, error paths, and PR checklists",
@@ -607,8 +658,8 @@
       "cognitiveRole": "Internal Critique & Reflexion",
       "agiCapabilities": ["cross-provider-verify", "verbal-reflexion", "regression-audit"],
       "fallbackTargets": [
-        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Cross-provider independent review fallback" },
-        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.1-terra", "options": { "reasoningEffort": "high" }, "reason": "Alternate Codex review model" }
+        { "providerInstanceId": "antigravity", "driverKind": "antigravity", "model": "gemini-helium", "options": { "thought_level": "high" }, "reason": "Primary cross-provider independent review fallback" },
+        { "providerInstanceId": "codex", "driverKind": "codex", "model": "gpt-6.2-sol", "options": { "reasoningEffort": "high" }, "reason": "Optional secondary Codex review fallback" }
       ]
     },
     {

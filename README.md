@@ -12,10 +12,10 @@ A reusable ten-agent team configuration mapped to live T3 Code providers (`openc
 | **Full-Stack Developer** | `full-stack-developer` | OpenCode (`opencode`) | `opencode/deepseek-v4.1-flash-free` (DeepSeek V4.1 Flash 1214 Free) | `variant: "max"` |
 | **Personal Agent** | `personal-agent` | OpenCode (`opencode`) | `opencode/nemotron-3.5-super-vl-free` (Nemotron 3.5 Super VL Free) | `variant: "high"` |
 | **Analyst** | `analyst` | Antigravity (`antigravity`) | `gemini-4-hydrogen` (Gemini Hydrogen) | `thought_level: "xhigh"` |
-| **Report Writer** | `report-writer` | Codex (`codex`) | `gpt-6.1-terra` (GPT-6.1 Terra) | `reasoningEffort: "high"` |
+| **Report Writer** | `report-writer` | OpenCode (`opencode`) | `opencode/muse-ember-1.1-free` (Muse Ember 1.1 Free) | `variant: "high"` |
 | **Marketing Agent** | `marketing-agent` | OpenCode (`opencode`) | `opencode/nemotron-3.5-lightning-free` (Nemotron 3.5 Lightning Free) | *(none)* |
-| **Researcher** | `researcher` | Codex (`codex`) | `gpt-6-luna` (GPT-6 Luna) | `reasoningEffort: "high"` |
-| **QA & Code Reviewer** | `qa-reviewer` | Codex (`codex`) | `gpt-6.2-sol` (GPT-6.2 Sol) | `reasoningEffort: "high"` |
+| **Researcher** | `researcher` | OpenCode (`opencode`) | `opencode/hy4-flash-free` (Hy4.1 Flash Free) | `variant: "high"` |
+| **QA & Code Reviewer** | `qa-reviewer` | OpenCode (`opencode`) | `opencode/mimo-v2.6-flash-free` (MiMo-V2.6-Flash Free) | *(none)* |
 | **Security & Privacy Engineer** | `security-engineer` | Antigravity (`antigravity`) | `gemini-helium` (Gemini Helium) | `thought_level: "high"` |
 | **DevOps / SRE Engineer** | `devops-engineer` | OpenCode (`opencode`) | `opencode/deepseek-v4.1-flash-free` (DeepSeek V4.1 Flash 1214 Free) | `variant: "max"` |
 | **UI/UX Designer & Visual QA** | `ui-ux-designer` | OpenCode (`opencode`) | `opencode/nemotron-3.5-super-vl-free` (Nemotron 3.5 Super VL Free) | `variant: "high"` |
@@ -34,7 +34,7 @@ Switch between `fast`, `balanced`, and `deep` profiles via `reasoningProfiles` i
 - [runs/2026-12-29-agi-integration/01-agi-research.md](./runs/2026-12-29-agi-integration/01-agi-research.md) — Verified AGI taxonomy, CoALA, Reflexion, memory survey, and ARC-AGI-3 research brief.
 - [workflows.md](./workflows.md) — Ten professional multi-agent playbooks (`research-to-report`, `product-launch`, `personal-ops`, `adversarial-review`, `build-verify-ship`, `incident-response`, `architecture-rfc`, `due-diligence`, `gtm-growth-sprint`, `security-compliance-audit`).
 - [website/](./website/) — Static directory, `Agent HQ · Floor 01` floor plan, `CEO Approval Desk`, `AGI & Memory` explorer & Control UI (`index.html`, `styles.css`, `theme-init.js`, `app.js`, `data.js`, `og-image.png`, `build.mjs`, `serve.mjs`).
-- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.6), prompt sections, templates, `ceoGate`, `memory/` files, `agiFramework` & autonomy caps (0–4, rejecting Level 5), reasoning profiles, `fallbackTargets`, handoffs, and hardcoded local paths.
+- [scripts/validate-team.ps1](./scripts/validate-team.ps1) — PowerShell validator checking `team.json` (schema v1.7), prompt sections, templates, `ceoGate`, `memory/` files, `agiFramework` & autonomy caps (0–4, rejecting Level 5), reasoning profiles, `fallbackTargets`, handoffs, and hardcoded local paths.
 - [LICENSE](./LICENSE) — MIT License.
 - [scripts/new-run.ps1](./scripts/new-run.ps1) — Scaffolds `runs/<yyyy-mm-dd>-<slug>/` with `00-brief.md` and `run.json` for any playbook and reasoning profile.
 - [scripts/build-dist.mjs](./scripts/build-dist.mjs) — Rebuilds `website/data.js`, rewrites asset URLs with SHA-256 `?v=` cache-busting hashes, and outputs the 6 allowlisted public files into `dist/` for Vercel.

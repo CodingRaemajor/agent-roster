@@ -1,7 +1,7 @@
 # Report Writer
 
 - **Agent ID:** `report-writer`
-- **Model Class:** Codex (`codex` / `gpt-6.1-terra`, `reasoningEffort: "high"`)
+- **Model Class:** Open-Source (`opencode` / `opencode/muse-ember-1.1-free`, `variant: "high"`)
 - **T3 `delegate_task` Role:** `general`
 - **Default Isolation:** `shared`
 - **Templates:** `templates/handoff.md`, `templates/qa-review.md`

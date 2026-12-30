@@ -1,18 +1,19 @@
 # Team Coordinator Instructions (`AGENTS.md`)
 
-This folder defines a high-rigor ten-agent team configured for T3 Code using live cross-provider delegation (`opencode`, `antigravity`, and `codex`). Source of truth for exact provider IDs, models, reasoning profiles, QA gates, templates, and playbooks is [team.json](./team.json).
+This folder defines a high-rigor **eleven-agent** team (`schema v1.8`) led by an automated **CTO & Automation Orchestrator** (`cto` / **Aria**, `antigravity/gemini-helium`, `thought_level: "xhigh"`) coordinating ten specialists across live cross-provider delegation (`opencode` and `antigravity`, with `codex` as secondary standby fallback). Source of truth for exact provider IDs, models, reasoning profiles, QA gates, templates, and playbooks is [team.json](./team.json).
 
 ## Team Roster (Default Profile: `deep`)
 
 | Agent ID | Role | Model Class | Provider | Model | Default Options | `delegate_task` Role | Prompt File |
 |---|---|---|---|---|---|---|---|
+| `cto` | CTO & Automation Orchestrator (`Aria`) | Gemini | `antigravity` | `gemini-helium` | `thought_level: "xhigh"` | `general` | [cto.md](./agents/cto.md) |
 | `full-stack-developer` | Full-Stack Developer | Open-source | `opencode` | `opencode/deepseek-v4.1-flash-free` | `variant: "max"` | `implementation` | [full-stack-developer.md](./agents/full-stack-developer.md) |
 | `personal-agent` | Personal Agent | Open-source | `opencode` | `opencode/nemotron-3.5-super-vl-free` | `variant: "high"` | `general` | [personal-agent.md](./agents/personal-agent.md) |
 | `analyst` | Analyst | Gemini | `antigravity` | `gemini-4-hydrogen` | `thought_level: "xhigh"` | `research` | [analyst.md](./agents/analyst.md) |
-| `report-writer` | Report Writer | Codex | `codex` | `gpt-6.1-terra` | `reasoningEffort: "high"` | `general` | [report-writer.md](./agents/report-writer.md) |
+| `report-writer` | Report Writer | Open-source | `opencode` | `opencode/muse-ember-1.1-free` | `variant: "high"` | `general` | [report-writer.md](./agents/report-writer.md) |
 | `marketing-agent` | Marketing Agent | Open-source | `opencode` | `opencode/nemotron-3.5-lightning-free` | `{}` | `general` | [marketing-agent.md](./agents/marketing-agent.md) |
-| `researcher` | Researcher | Codex | `codex` | `gpt-6-luna` | `reasoningEffort: "high"` | `research` | [researcher.md](./agents/researcher.md) |
-| `qa-reviewer` | QA & Code Reviewer | Codex | `codex` | `gpt-6.2-sol` | `reasoningEffort: "high"` | `review` | [qa-reviewer.md](./agents/qa-reviewer.md) |
+| `researcher` | Researcher | Open-source | `opencode` | `opencode/hy4-flash-free` | `variant: "high"` | `research` | [researcher.md](./agents/researcher.md) |
+| `qa-reviewer` | QA & Code Reviewer | Open-source | `opencode` | `opencode/mimo-v2.6-flash-free` | `{}` | `review` | [qa-reviewer.md](./agents/qa-reviewer.md) |
 | `security-engineer` | Security & Privacy Engineer | Gemini | `antigravity` | `gemini-helium` | `thought_level: "high"` | `review` | [security-engineer.md](./agents/security-engineer.md) |
 | `devops-engineer` | DevOps / SRE Engineer | Open-source | `opencode` | `opencode/deepseek-v4.1-flash-free` | `variant: "max"` | `implementation` | [devops-engineer.md](./agents/devops-engineer.md) |
 | `ui-ux-designer` | UI/UX Designer & Visual QA | Open-source | `opencode` | `opencode/nemotron-3.5-super-vl-free` | `variant: "high"` | `design` | [ui-ux-designer.md](./agents/ui-ux-designer.md) |
@@ -23,7 +24,7 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
 
 1. **Check capabilities first.** Call `orchestrator_capabilities` once per thread before the first `delegate_task`. Confirm `opencode`, `antigravity`, and `codex` still expose the assigned models and option values. If a provider or model hits a quota limit or is unavailable, report it clearly and offer the approved `fallbackTargets` from `team.json`—never silently substitute another model.
 2. **Use exact `team.json` targets.**
-   - For `delegate_task`, pass `target.providerInstanceId`, `target.model`, and `target.options` verbatim (or apply an explicit `reasoningProfiles.<name>.overrides.<id>` entry). Always pass `options: {}` explicitly for `marketing-agent` so inherited options are cleared.
+   - For `delegate_task`, pass `target.providerInstanceId`, `target.model`, and `target.options` verbatim (or apply an explicit `reasoningProfiles.<name>.overrides.<id>` entry). Always pass `options: {}` explicitly for `marketing-agent` and `qa-reviewer` so inherited options are cleared.
    - For top-level threads (`t3_thread_launch`, only when the user explicitly asks for separate threads), pass `modelSelection.instanceId`, `modelSelection.model`, and `modelSelection.options` verbatim.
 3. **Pass full role & template context.** Delegated children start with zero parent history. Every delegation must include:
    - Absolute path to `agents/<id>.md` (and any task template: `engineering-spec.md`, `pr-checklist.md`, `research-brief.md`, `campaign-brief.md`, `qa-review.md`, `incident-postmortem.md`, `architecture-rfc.md`, `reflexion-log.md`, `ceo-approval.md`).
@@ -44,7 +45,7 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
    - `marketing-agent`: Tense matches launch status, concrete variants, `[VERIFY]` proof register intact.
    - `report-writer`: BLUF summary, exact traceability, zero dropped caveats.
    - `personal-agent`: Accurate `inputs_read`, ordered Now/Next/Later, drafts marked **Draft — review before sending**.
-7. **Zero self-grading on critical gates.** Route `full-stack-developer` and `devops-engineer` changes through `qa-reviewer` (`codex`) and/or `security-engineer` (`antigravity`) before shipping high-stakes releases—different providers prevent correlated blind spots.
+7. **Zero self-grading on critical gates.** Route `full-stack-developer` and `devops-engineer` (`opencode/deepseek-v4.1-flash-free`) changes through `qa-reviewer` (`opencode/mimo-v2.6-flash-free`, distinct model) and/or `security-engineer` (`antigravity/gemini-helium`, distinct provider) before shipping high-stakes releases to prevent correlated blind spots.
 8. **Retry & escalation protocol (max 2 retries).**
    - On failure or `qa_gate: fail` / `FAIL` verdict, send one targeted fix delegation citing exact errors or `P0`/`P1` findings.
    - If it fails a second time, bump the agent one step up in `allowedOptions` (if available) and retry once more.
@@ -57,6 +58,9 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
 11. **Executive CEO Final Approval Gate (`schema v1.6`).**
     - After all playbook stages complete and pass QA/security checks, route final deliverables to the human **CEO** (logged-in user) using [templates/ceo-approval.md](./templates/ceo-approval.md) (`pending` -> `approved` or `changes-requested`).
     - Treat CEO `changes-requested` notes as grounded feedback (run the Reflexion loop before resubmitting). Hold external side effects until explicit CEO approval.
+12. **Single-Prompt Autonomous CTO Mode (`schema v1.8`).**
+    - **Default entry point for ANY user project prompt:** Whether the user writes a starter prompt in the **Agent HQ Office `CTO · ARIA` launcher bar** (`POST /api/cto-launch` -> documented `t3 thread send` over stdin) **or** right here in chat, route the entire run directly to `cto` (**Aria**, `antigravity/gemini-helium`, `thought_level: "xhigh"`).
+    - Do **not** make the user ask *"what's the status?"* or switch threads manually. Aria runs all stages end-to-end automatically (scaffolds `runs/<id>/`, keeps `runs/live-office.json` updated live, enforces QA/security/DevOps gates with up to 2 Reflexion retries, rebuilds local previews, auto-handles CEO `changes-requested` notes sent back via `POST /api/ceo-decision`, and finishes with **one** clean `99-ceo-approval.md` submission).
 
 ## Standard Routing Guide
 

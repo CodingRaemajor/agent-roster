@@ -151,6 +151,7 @@
   /* ---------------------------------------------------------------------- */
 
   var AGENT_STYLES = {
+    'cto': { c1: '#fbbf24', c2: '#b45309', glyph: 'sparkles' },
     'full-stack-developer': { c1: '#38bdf8', c2: '#2563eb', glyph: 'code' },
     'personal-agent': { c1: '#2dd4bf', c2: '#0d9488', glyph: 'clipboard' },
     'analyst': { c1: '#a78bfa', c2: '#6366f1', glyph: 'chart' },
@@ -231,6 +232,10 @@
     officeRoomFilter: 'all',
     officePlaybookId: 'product-launch',
     officeMotion: true,
+    officeLiveFollow: true,
+    officeLive: null,
+    ctoPromptDraft: '',
+    ctoLaunching: false,
     officeSim: {
       running: false,
       paused: false,
@@ -266,6 +271,8 @@
 
   var officeSimTimer = null;
   var officeSimRaf = null;
+  var officeLiveTimer = null;
+  var lastLiveJson = '';
 
   var lastFocusedBeforeDrawer = null;
   var drawerCloseTimer = null;
@@ -1908,7 +1915,16 @@
       return initial;
     }
     var parsed = readJsonStorage(CEO_STORAGE_APPROVALS, []);
-    return Array.isArray(parsed) ? parsed : seedApprovalsList();
+    if (!Array.isArray(parsed)) return seedApprovalsList();
+    // Auto-merge newly added repo runs (e.g. from npm run build) without overwriting prior CEO decisions.
+    var seen = {};
+    parsed.forEach(function (item) { if (item && item.id) seen[item.id] = true; });
+    var missing = seedApprovalsList().filter(function (item) { return item && item.id && !seen[item.id]; });
+    if (missing.length) {
+      parsed = missing.concat(parsed);
+      writeJsonStorage(CEO_STORAGE_APPROVALS, parsed);
+    }
+    return parsed;
   }
 
   function saveApprovals(list) {
@@ -2006,6 +2022,16 @@
     });
     delete state.ceoDraftNotes[approvalId];
     saveApprovals(list);
+    // Sync CEO decision back to runs/<runId>/99-ceo-approval.md + runs/live-office.json when running locally.
+    if (location.protocol.indexOf('http') === 0 && (location.hostname === 'localhost' || location.hostname === '127.0.0.1') && target.runId) {
+      try {
+        fetch('/api/ceo-decision', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ runId: target.runId, decision: decision, decidedBy: ceo.name, decidedAt: now, note: trimmed })
+        }).catch(function () { /* local server optional */ });
+      } catch (e) { /* local server optional */ }
+    }
     syncCeoTopbar();
     renderCeoView();
     if (state.view === 'office') renderOfficeView();
@@ -2380,7 +2406,7 @@
       '<section class="intro-office-section" id="intro-office-section" aria-label="Interactive Agent HQ Office Preview">' +
         '<div class="intro-section-head">' +
           '<div>' +
-            '<span class="intro-kicker">LIVE INTERACTIVE PREVIEW · 6 ZONES · 10 WORKSTATIONS</span>' +
+            '<span class="intro-kicker">LIVE INTERACTIVE PREVIEW · 6 ZONES · 11 WORKSTATIONS</span>' +
             '<h2>Agent HQ · Floor 01</h2>' +
             '<p>Click any room or resident to explore the studio, toggle Daylight / Night Shift, or hit <strong>Run Playbook</strong> to watch courier handoffs travel through the glass corridor. Sign up or log in to unlock full agent profiles, prompts, and CEO approvals.</p>' +
           '</div>' +
@@ -2425,7 +2451,7 @@
       '<section class="intro-bottom-cta" aria-label="Get started">' +
         '<div>' +
           '<h2>Ready to take the CEO seat?</h2>' +
-          '<p>Create your local CEO profile in seconds to unlock all 10 agents, prompt inspectors, playbooks, AGI &amp; Memory explorer, setup guides, and your approval inbox.</p>' +
+          '<p>Create your local CEO profile in seconds to unlock the automated CTO, all 10 specialists, prompt inspectors, playbooks, AGI &amp; Memory explorer, setup guides, and your approval inbox.</p>' +
           '<p class="intro-honesty-note">' + icon('info') + '<span>Honest note: AgentRoster is a human-supervised harness (not AGI). Accounts run locally in this browser via Web Crypto PBKDF2-SHA256 in <code>localStorage</code>.</span></p>' +
         '</div>' +
         '<div class="intro-cta-row">' +
@@ -2581,7 +2607,7 @@
     root.innerHTML =
       '<div class="section-head"><div>' +
         '<h2>CEO Profile &amp; Final Approval Desk</h2>' +
-        '<p>Every completed playbook run routes here after the 10-agent team finishes QA and security gates. Only the signed-in CEO can issue final approval or request revisions.</p>' +
+        '<p>Every completed playbook run routes here automatically after the CTO and 10-agent team finish QA and security gates. Only the signed-in CEO can issue final approval or request revisions.</p>' +
       '</div></div>' +
       profileCardHtml +
       kpisHtml +
@@ -3308,11 +3334,11 @@
       agents: ['full-stack-developer', 'qa-reviewer']
     },
     {
-      id: 'hq-hub', code: 'C2', dept: 'HQ Hub', short: 'HQ Hub', name: 'HQ Hub & Espresso Lounge',
-      plate: 'C2 · HQ & LOUNGE', color: '#2dd4bf',
+      id: 'hq-hub', code: 'C2', dept: 'HQ Hub', short: 'HQ Hub', name: 'HQ Executive Hub & Lounge',
+      plate: 'C2 · EXECUTIVE HUB', color: '#fbbf24',
       x: 804, y: 400, w: 350, h: 272, doorX: 979, doorY: 396, dir: 's', aisleY: 446,
-      plaqueX: 816, plaqueY: 408, plaqueW: 118,
-      agents: ['personal-agent']
+      plaqueX: 814, plaqueY: 408, plaqueW: 126,
+      agents: ['personal-agent', 'cto']
     }
   ];
 
@@ -3329,12 +3355,14 @@
     'marketing-agent':      { room: 'creative',     cx: 302, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.5s', roleTag: 'BRAND' },
     'full-stack-developer': { room: 'engineering',  cx: 508, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.1s', roleTag: 'FULL-STACK' },
     'qa-reviewer':          { room: 'engineering',  cx: 692, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '1.5s', roleTag: 'QA REVIEW' },
-    'personal-agent':       { room: 'hq-hub',       cx: 894, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.7s', roleTag: 'CONCIERGE' }
+    'personal-agent':       { room: 'hq-hub',       cx: 878, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.7s', roleTag: 'CONCIERGE' },
+    'cto':                  { room: 'hq-hub',       cx: 1018, headY: 496, deskY: 524, tagY: 582, anchorY: 468, delay: '0.3s', roleTag: 'CTO · AUTO' }
   };
 
   var HQ_CORRIDOR_Y = 360;
 
   var CHAR_LOOKS = {
+    'cto':                  { skin: '#f1c7a5', skinDark: '#cf9b74', hair: '#271e30', hairStyle: 'bob',      top: '#fbbf24', topShade: '#b45309', acc: 'glasses' },
     'full-stack-developer': { skin: '#edc09a', skinDark: '#cf976d', hair: '#252636', hairStyle: 'curly',    top: '#38bdf8', topShade: '#0284c7', acc: 'headphones' },
     'personal-agent':       { skin: '#f2ccad', skinDark: '#d4a079', hair: '#7c4330', hairStyle: 'bun',      top: '#2dd4bf', topShade: '#0f766e', acc: 'none' },
     'analyst':              { skin: '#e6b48f', skinDark: '#c58c64', hair: '#232838', hairStyle: 'sidepart', top: '#a78bfa', topShade: '#6d28d9', acc: 'glasses' },
@@ -3721,6 +3749,27 @@
       '</g>';
     }
 
+    if (agentId === 'cto') {
+      // Gold-framed Executive CTO Orchestration Command Desk
+      return '<g>' +
+        '<rect x="' + (cx - 60) + '" y="' + (dy + 4) + '" width="120" height="44" rx="10" fill="rgba(0,0,0,0.22)"/>' +
+        '<rect x="' + (cx - 60) + '" y="' + dy + '" width="120" height="40" rx="8" fill="var(--hq-wood-dark)" stroke="#fbbf24" stroke-width="1.6"/>' +
+        '<rect x="' + (cx - 52) + '" y="' + (dy + 6) + '" width="104" height="28" rx="5" fill="none" stroke="rgba(251,191,36,0.34)" stroke-width="1"/>' +
+        // Dual panoramic command screens showing live automation pipeline
+        '<rect x="' + (cx - 46) + '" y="' + (dy + 11) + '" width="44" height="18" rx="2.5" fill="#091322" stroke="#fbbf24" stroke-width="1.2"/>' +
+        '<circle cx="' + (cx - 38) + '" cy="' + (dy + 20) + '" r="2.2" fill="#34d399"/>' +
+        '<line x1="' + (cx - 35) + '" y1="' + (dy + 20) + '" x2="' + (cx - 25) + '" y2="' + (dy + 20) + '" stroke="#fbbf24" stroke-width="1.4"/>' +
+        '<circle cx="' + (cx - 22) + '" cy="' + (dy + 20) + '" r="2.2" fill="#38bdf8"/>' +
+        '<line x1="' + (cx - 19) + '" y1="' + (dy + 20) + '" x2="' + (cx - 11) + '" y2="' + (dy + 20) + '" stroke="#fbbf24" stroke-width="1.4"/>' +
+        '<circle cx="' + (cx - 8) + '" cy="' + (dy + 20) + '" r="2.2" fill="#a78bfa"/>' +
+        '<rect x="' + (cx + 2) + '" y="' + (dy + 11) + '" width="44" height="18" rx="2.5" fill="#091322" stroke="#22d3ee" stroke-width="1.1"/>' +
+        '<rect x="' + (cx + 6) + '" y="' + (dy + 15) + '" width="18" height="2" rx="1" fill="#fbbf24"/>' +
+        '<rect x="' + (cx + 6) + '" y="' + (dy + 19.5) + '" width="30" height="1.8" rx="0.9" fill="#34d399"/>' +
+        '<rect x="' + (cx + 6) + '" y="' + (dy + 23.5) + '" width="24" height="1.8" rx="0.9" fill="#38bdf8"/>' +
+        hands +
+      '</g>';
+    }
+
     // personal-agent (Maya) — curved cream & birch concierge HQ desk overlooking the glass hallway
     return '<g>' +
       '<rect x="' + (cx - 60) + '" y="' + (dy + 4) + '" width="120" height="44" rx="18" fill="rgba(0,0,0,0.16)"/>' +
@@ -3912,56 +3961,29 @@
       '</g>';
     }
 
-    // hq-hub: terracotta & sage rug, espresso bar w/ steam, curved cream sofa, ceiling fan, planner wallboard, monstera
+    // hq-hub: Executive Hub with Maya (Concierge) + Aria (CTO Command), compact espresso bar & status rail
     return '<g aria-hidden="true">' +
-      // Terracotta & sage geometric area rug
-      '<rect x="962" y="492" width="176" height="148" rx="10" fill="var(--hq-rug-hub)" opacity="0.65"/>' +
-      '<rect x="974" y="504" width="152" height="124" rx="6" fill="var(--hq-rug-hub-in)" opacity="0.62"/>' +
-      '<line x1="974" y1="566" x2="1126" y2="566" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" stroke-dasharray="6 4"/>' +
-      // Espresso bar counter along east wall
-      '<rect x="1082" y="422" width="60" height="114" rx="5" fill="var(--hq-wood-dark)" stroke="var(--hq-wood-dark-edge)" stroke-width="1.4"/>' +
-      // Brushed-steel espresso machine + grinder
-      '<rect x="1096" y="436" width="32" height="28" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/>' +
-      '<rect x="1102" y="442" width="20" height="10" rx="1.5" fill="#1e293b"/>' +
-      '<circle cx="1112" cy="482" r="7" fill="#1e293b" stroke="#64748b" stroke-width="1"/>' +
-      // Rising steam wisps from espresso bar
-      '<path class="hq-steam" d="M1105 436c-2-5 2-8 0-14"/>' +
-      '<path class="hq-steam" style="animation-delay:1.1s" d="M1115 435c2-5-2-9 0-14"/>' +
-      '<path class="hq-steam" style="animation-delay:2.1s" d="M1124 437c-1.5-4 1.5-8 0-12"/>' +
-      // Stacked ceramic espresso cups & pastry dome
-      '<circle cx="1104" cy="508" r="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>' +
-      '<circle cx="1118" cy="506" r="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>' +
-      '<circle cx="1111" cy="522" r="8" fill="rgba(255,255,255,0.34)" stroke="#cbd5e1" stroke-width="1"/>' +
-      // Round walnut coffee table
-      '<circle cx="1046" cy="554" r="20" fill="rgba(0,0,0,0.16)"/>' +
-      '<circle cx="1046" cy="552" r="19" fill="var(--hq-wood-mid)" stroke="var(--hq-wood-mid-edge)" stroke-width="1.3"/>' +
-      '<circle cx="1041" cy="548" r="4.2" fill="#f8fafc"/><circle cx="1041" cy="548" r="2.6" fill="#5c3a21"/>' +
-      // Curved cream bouclé sofa + sage/terracotta pillows
-      '<path d="M982 598 q64-12 128 0 v26 q0 10-10 10 h-108 q-10 0-10-10 z" fill="var(--hq-sofa)" stroke="var(--hq-cream-edge)" stroke-width="1.4"/>' +
-      '<path d="M990 618 q56-8 112 0 v12 q0 4-4 4 h-104 q-4 0-4-4 z" fill="var(--hq-sofa-shade)"/>' +
-      '<rect x="992" y="596" width="22" height="16" rx="4" transform="rotate(-8 1003 604)" fill="#7a9e8b"/>' +
-      '<rect x="1080" y="596" width="22" height="16" rx="4" transform="rotate(8 1091 604)" fill="#d48063"/>' +
-      // Daily planner wallboard on south wall
-      '<rect x="822" y="636" width="132" height="24" rx="4" fill="var(--hq-plaque-bg)" stroke="var(--hq-plaque-stroke)" stroke-width="1.1"/>' +
-      '<rect x="830" y="641" width="34" height="14" rx="2" fill="rgba(45,212,191,0.34)"/>' +
-      '<rect x="870" y="641" width="34" height="14" rx="2" fill="rgba(251,191,36,0.34)"/>' +
-      '<rect x="910" y="641" width="34" height="14" rx="2" fill="rgba(56,189,248,0.32)"/>' +
-      // Lush monstera plants
-      renderPlant(824, 444, 0.92) +
-      renderPlant(1126, 634, 0.95) +
-      // Subtle slow-rotating architectural ceiling fan centered above lounge
-      '<g transform="translate(1038,510)" opacity="0.72">' +
-        '<g class="hq-fan-spin">' +
-          '<rect x="-3" y="-34" width="6" height="26" rx="3" fill="var(--hq-fan)"/>' +
-          '<rect x="-3" y="8" width="6" height="26" rx="3" fill="var(--hq-fan)"/>' +
-          '<rect x="-34" y="-3" width="26" height="6" rx="3" fill="var(--hq-fan)"/>' +
-          '<rect x="8" y="-3" width="26" height="6" rx="3" fill="var(--hq-fan)"/>' +
-        '</g>' +
-        '<circle r="6" fill="var(--hq-wood-mid)" stroke="var(--hq-wood-dark-edge)" stroke-width="1"/>' +
+      '<rect x="814" y="476" width="272" height="142" rx="10" fill="var(--hq-rug-hub-in)" opacity="0.28"/>' +
+      '<rect x="822" y="484" width="256" height="126" rx="7" fill="none" stroke="rgba(251,191,36,0.28)" stroke-width="1" stroke-dasharray="5 3"/>' +
+      '<rect x="1096" y="424" width="48" height="128" rx="5" fill="var(--hq-wood-dark)" stroke="var(--hq-wood-dark-edge)" stroke-width="1.3"/>' +
+      '<rect x="1105" y="438" width="30" height="26" rx="3" fill="#94a3b8" stroke="#334155" stroke-width="1.1"/>' +
+      '<rect x="1111" y="444" width="18" height="9" rx="1.5" fill="#1e293b"/>' +
+      '<circle cx="1120" cy="482" r="6" fill="#1e293b" stroke="#64748b" stroke-width="1"/>' +
+      '<path class="hq-steam" d="M1113 438c-2-5 2-8 0-14"/>' +
+      '<path class="hq-steam" style="animation-delay:1.2s" d="M1125 437c2-5-2-9 0-14"/>' +
+      '<circle cx="1112" cy="508" r="4.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>' +
+      '<circle cx="1126" cy="507" r="4.5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>' +
+      '<rect x="822" y="636" width="268" height="24" rx="4" fill="#0d1524" stroke="rgba(251,191,36,0.45)" stroke-width="1.2"/>' +
+      '<g font-family="monospace" font-size="8" font-weight="700">' +
+        '<circle cx="842" cy="648" r="3" fill="#fbbf24"/><text x="850" y="651" fill="#fde68a">AUTO CTO</text>' +
+        '<circle cx="920" cy="648" r="3" fill="#10b981"/><text x="928" y="651" fill="#e2e8f0">1-PROMPT</text>' +
+        '<circle cx="998" cy="648" r="3" fill="#38bdf8"/><text x="1006" y="651" fill="#e2e8f0">LIVE HQ</text>' +
+        '<text x="1078" y="651" text-anchor="end" fill="#fbbf24">v1.8</text>' +
       '</g>' +
-      // Night Shift warm pendant light glow over lounge & concierge desk
-      '<circle class="hq-night-glow" cx="1044" cy="554" r="108" fill="url(#hq-grad-lamp-warm)"/>' +
-      '<circle class="hq-night-glow" cx="894" cy="542" r="78" fill="url(#hq-grad-screen-teal)"/>' +
+      renderPlant(824, 444, 0.85) +
+      renderPlant(1126, 634, 0.9) +
+      '<circle class="hq-night-glow" cx="878" cy="542" r="78" fill="url(#hq-grad-screen-teal)"/>' +
+      '<circle class="hq-night-glow" cx="1018" cy="542" r="90" fill="url(#hq-grad-lamp-warm)"/>' +
     '</g>';
   }
 
@@ -4156,10 +4178,16 @@
         var ringW = agentId === 'analyst' ? 182
           : (agentId === 'ui-ux-designer' ? 136
           : (agentId === 'marketing-agent' ? 128
-          : (agentId === 'security-engineer' || agentId === 'devops-engineer' ? 128
+          : (agentId === 'security-engineer' || agentId === 'devops-engineer' || agentId === 'personal-agent' || agentId === 'cto' ? 128
           : (agentId === 'full-stack-developer' ? 160 : 154))));
+        var workLayers = af.isActive
+          ? '<rect class="hq-work-aura" x="' + (seat.cx - ringW / 2 - 4) + '" y="' + (ringTop - 4) + '" width="' + (ringW + 8) + '" height="112" rx="18" fill="' + st.c1 + '"/>' +
+            '<rect class="hq-work-sonar" x="' + (seat.cx - ringW / 2) + '" y="' + ringTop + '" width="' + ringW + '" height="104" rx="14" stroke="' + st.c1 + '"/>' +
+            '<rect class="hq-work-sonar is-delayed" x="' + (seat.cx - ringW / 2) + '" y="' + ringTop + '" width="' + ringW + '" height="104" rx="14" stroke="' + st.c1 + '"/>'
+          : '';
         return '<g class="' + sCls + '" style="--agent:' + st.c1 + '" data-action="office-select" data-agent="' + esc(agentId) + '" role="button" tabindex="0" aria-label="' + esc(aria) + '">' +
           '<title>' + esc(aria + (agent.officeActivity ? ' — ' + agent.officeActivity : '')) + '</title>' +
+          workLayers +
           '<rect class="hq-station-ring" x="' + (seat.cx - ringW / 2) + '" y="' + ringTop + '" width="' + ringW + '" height="104" rx="14"/>' +
           renderFigurineSvg(agent, seat) +
           renderStationDeskSvg(agentId, seat) +
@@ -4167,10 +4195,14 @@
       }).join('');
 
       // Architectural room plaque badge (clickable to spotlight the room!)
+      var plaqueDot = rf.isSimActive
+        ? '<circle class="hq-plaque-live" cx="' + (room.plaqueX + room.plaqueW - 9) + '" cy="' + (room.plaqueY + 10) + '" r="3.2" fill="' + room.color + '"/>'
+        : '';
       var plaque = '<g data-action="office-room-filter" data-room="' + esc(room.id) + '" style="cursor:pointer" role="button" tabindex="0" aria-label="Spotlight ' + esc(room.name) + '">' +
         '<rect class="hq-plaque-rect" x="' + room.plaqueX + '" y="' + room.plaqueY + '" width="' + room.plaqueW + '" height="20" rx="4"/>' +
         '<rect x="' + (room.plaqueX + 5) + '" y="' + (room.plaqueY + 6) + '" width="5" height="8" rx="1.2" fill="' + room.color + '"/>' +
         '<text class="hq-plaque-text" x="' + (room.plaqueX + 14) + '" y="' + (room.plaqueY + 13.2) + '">' + esc(room.plate) + '</text>' +
+        plaqueDot +
       '</g>';
 
       return '<g class="' + rCls + '" data-room-id="' + esc(room.id) + '" style="--zone:' + room.color + '">' +
@@ -4286,6 +4318,40 @@
       return renderHqNameTag(a, seat, agentFlags(a.id));
     }).join('') + '</g>';
 
+    // Floating status bubbles above working / completed desks during active runs
+    var bubblesHtml = '';
+    if (simOn) {
+      bubblesHtml = '<g class="hq-status-bubbles" aria-hidden="true">' + DATA.agents.map(function (a) {
+        var seat = HQ_SEATS[a.id];
+        if (!seat) return '';
+        var af = agentFlags(a.id);
+        var st = agentStyle(a.id);
+        var isRow1 = HQ_ROOM_MAP[seat.room] && HQ_ROOM_MAP[seat.room].dir === 'n';
+        var by = isRow1 ? 99 : 444;
+        if (af.isActive) {
+          var bw = 68;
+          var bx = seat.cx - bw / 2;
+          return '<g class="hq-work-bubble" style="--agent:' + st.c1 + '">' +
+            '<rect class="hq-work-bubble-bg" x="' + bx.toFixed(1) + '" y="' + by + '" width="' + bw + '" height="20" rx="10" stroke="' + st.c1 + '"/>' +
+            '<text class="hq-work-bubble-text" x="' + (bx + 9).toFixed(1) + '" y="' + (by + 13) + '" fill="' + st.c1 + '">LIVE</text>' +
+            '<circle class="hq-typing-dot d1" cx="' + (bx + 43).toFixed(1) + '" cy="' + (by + 10) + '" r="2.2" fill="' + st.c1 + '"/>' +
+            '<circle class="hq-typing-dot d2" cx="' + (bx + 51).toFixed(1) + '" cy="' + (by + 10) + '" r="2.2" fill="' + st.c1 + '"/>' +
+            '<circle class="hq-typing-dot d3" cx="' + (bx + 59).toFixed(1) + '" cy="' + (by + 10) + '" r="2.2" fill="' + st.c1 + '"/>' +
+          '</g>';
+        }
+        if (af.isDone) {
+          var dw = 54;
+          var dx = seat.cx - dw / 2;
+          return '<g class="hq-done-bubble">' +
+            '<rect class="hq-done-bubble-bg" x="' + dx.toFixed(1) + '" y="' + by + '" width="' + dw + '" height="18" rx="9"/>' +
+            '<path d="M' + (dx + 9).toFixed(1) + ' ' + (by + 9) + 'l2.3 2.3 4.2-4.6" fill="none" stroke="#10b981" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<text class="hq-done-bubble-text" x="' + (dx + 20).toFixed(1) + '" y="' + (by + 12) + '">DONE</text>' +
+          '</g>';
+        }
+        return '';
+      }).join('') + '</g>';
+    }
+
     // Blueprint ruler ticks & scale footer
     var chrome = '<g aria-hidden="true">' +
       '<line x1="46" y1="28" x2="1154" y2="28" stroke="var(--hq-tick)" stroke-width="0.6" opacity="0.45"/>' +
@@ -4303,7 +4369,7 @@
       '<line x1="23" y1="672" x2="33" y2="672" stroke="var(--hq-tick)" stroke-width="0.9"/>' +
       '<text class="hq-ruler-text" x="16" y="188" text-anchor="middle">1</text>' +
       '<text class="hq-ruler-text" x="16" y="540" text-anchor="middle">2</text>' +
-      '<text class="hq-scale-text" x="46" y="704">AGENT HQ · FLOOR 01 · 6 PURPOSE-BUILT ZONES · 10 WORKSTATIONS</text>' +
+      '<text class="hq-scale-text" x="46" y="704">AGENT HQ · FLOOR 01 · 6 PURPOSE-BUILT ZONES · 11 WORKSTATIONS</text>' +
       '<g transform="translate(1134,699)">' +
         '<text class="hq-scale-text" x="-16" y="4" text-anchor="end">SCALE 1:100</text>' +
         '<circle cx="10" cy="0" r="9" fill="none" stroke="var(--hq-tick)" stroke-width="1"/>' +
@@ -4311,7 +4377,7 @@
       '</g>' +
     '</g>';
 
-    return '<svg class="hq-svg" viewBox="0 0 1200 720" role="group" aria-label="Agent HQ Floor 01 architectural floor plan with 6 rooms and 10 workstations">' +
+    return '<svg class="hq-svg" viewBox="0 0 1200 720" role="group" aria-label="Agent HQ Floor 01 architectural floor plan with 6 rooms and 11 workstations">' +
       defs +
       '<rect width="1200" height="720" fill="var(--hq-canvas)"/>' +
       '<rect width="1200" height="720" fill="url(#hq-pat-grid)"/>' +
@@ -4321,6 +4387,7 @@
       '</g>' +
       routesHtml +
       tagsHtml +
+      bubblesHtml +
       chrome +
     '</svg>';
   }
@@ -4354,6 +4421,59 @@
     }
 
     var sim = state.officeSim;
+    var liveOn = !sim.running && !sim.done && state.officeLiveFollow && state.officeLive && state.officeLive.active;
+    if (liveOn) {
+      var lv = state.officeLive;
+      var lvActiveIds = Array.isArray(lv.activeIds) ? lv.activeIds : [];
+      var lvDoneIds = Array.isArray(lv.doneIds) ? lv.doneIds : [];
+      var lvArcs = Array.isArray(lv.handoffs) ? lv.handoffs.map(function (h, i) {
+        var arc = computeCorridorRoute(h.from, h.to, i);
+        if (arc) arc.artifact = h.artifact || '';
+        return arc;
+      }).filter(Boolean) : [];
+      // Even before handoffs begin (e.g. Stage 1 parallel kickoff), pulse live telemetry uplinks from the spine into active desks.
+      if (!lvArcs.length && lvActiveIds.length) {
+        lvArcs = lvActiveIds.map(function (agentId, i) {
+          var seat = HQ_SEATS[agentId];
+          var room = seat ? HQ_ROOM_MAP[seat.room] : null;
+          if (!seat || !room) return null;
+          var st = agentStyle(agentId);
+          var laneY = HQ_CORRIDOR_Y + ((i % 5) - 2) * 3.5;
+          var d = buildRoundedOrthPath([
+            [600, laneY],
+            [room.doorX, laneY],
+            [room.doorX, room.aisleY],
+            [seat.cx, room.aisleY],
+            [seat.cx, seat.anchorY]
+          ], 10);
+          return {
+            from: 'hub',
+            to: agentId,
+            color: st.c1,
+            artifact: '',
+            d: d,
+            x1: 600,
+            y1: laneY,
+            labelX: room.doorX,
+            labelY: laneY
+          };
+        }).filter(Boolean);
+      }
+      sim = {
+        running: !lv.done,
+        paused: false,
+        done: Boolean(lv.done),
+        isLiveFeed: true,
+        stageIndex: Number(lv.stageIndex || 0),
+        stageCount: Number(lv.stageCount || 4),
+        banner: 'LIVE · ' + (lv.title || lv.runId || 'Run') + ' — ' + (lv.label || 'Agents working') +
+          ' (' + lvActiveIds.length + ' working · ' + lvDoneIds.length + ' done)',
+        activeIds: lvActiveIds,
+        doneIds: lvDoneIds,
+        participatingIds: Array.isArray(lv.participatingIds) ? lv.participatingIds : DATA.agents.map(function (a) { return a.id; }),
+        arcs: lvArcs
+      };
+    }
     var simOn = sim.running || sim.done;
     var roomFilter = simOn ? 'all' : (state.officeRoomFilter || 'all');
     var selected = agentById(state.officeSelectedId) || DATA.agents[0];
@@ -4422,7 +4542,7 @@
       stageDotsHtml = '<span class="hq-prog-dots">' + dots.join('') + '</span>';
     }
     var bannerHtml = sim.banner
-      ? '<div class="office-sim-banner" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span>' + stageDotsHtml + '<span>' + esc(sim.banner) + '</span></div>'
+      ? '<div class="office-sim-banner' + (sim.isLiveFeed && !sim.done ? ' is-live-feed' : '') + '" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span>' + stageDotsHtml + '<span>' + esc(sim.banner) + '</span></div>'
       : '';
 
     var detailHtml = '';
@@ -4465,6 +4585,18 @@
       '<span class="hq-ceo-badge' + (pendingCount > 0 ? ' has-pending' : '') + '">' + (pendingCount > 0 ? pendingCount + ' due' : 'Clear') + '</span>' +
     '</button>';
 
+    var isLocalHost = location.protocol.indexOf('http') === 0 && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    var ctoBarHtml = (!isPreview && isLocalHost)
+      ? '<form class="hq-cto-bar" id="cto-launch-form" novalidate>' +
+          '<span class="hq-cto-tag">' + icon('sparkles') + '<span>CTO · ARIA</span></span>' +
+          '<label class="sr-only" for="cto-prompt-input">Starter prompt for automated CTO</label>' +
+          '<input type="text" id="cto-prompt-input" class="hq-cto-input" placeholder="Write one prompt — Aria (CTO) runs the whole team automatically..." value="' + esc(state.ctoPromptDraft || '') + '" maxlength="3000" autocomplete="off">' +
+          '<button type="submit" class="btn btn-primary btn-sm hq-cto-submit"' + (state.ctoLaunching ? ' disabled' : '') + '>' +
+            icon('play') + '<span>' + (state.ctoLaunching ? 'Launching...' : 'Run with CTO') + '</span>' +
+          '</button>' +
+        '</form>'
+      : '';
+
     host.innerHTML =
       '<div class="office-shell">' +
         '<aside class="office-sidebar" aria-label="Floor directory by department">' +
@@ -4476,20 +4608,26 @@
           '<div class="office-roster">' + rosterHtml + '</div>' +
         '</aside>' +
         '<section class="office-main" aria-label="Agent HQ Floor 01">' +
+          ctoBarHtml +
           '<div class="office-toolbar">' +
             '<div class="office-toolbar-left">' +
               '<h1 class="hq-blueprint-badge"><span>FLOOR 01</span> · AGENT HQ</h1>' +
-              '<span class="office-live-pill' + (sim.running ? ' is-simulating' : '') + '"><span class="live-dot" aria-hidden="true"></span>' + (sim.running ? 'Simulating' : (sim.done ? 'CEO Review' : DATA.meta.counts.smokePassed + '/' + DATA.meta.counts.smokeTotal + ' Ready')) + '</span>' +
+              '<span class="office-live-pill' + (sim.running ? ' is-simulating' : '') + '"><span class="live-dot" aria-hidden="true"></span>' + (sim.isLiveFeed ? 'LIVE RUN' : (sim.running ? 'Simulating' : (sim.done ? 'CEO Review' : DATA.meta.counts.smokePassed + '/' + DATA.meta.counts.smokeTotal + ' Ready'))) + '</span>' +
               '<button type="button" id="hq-mode-chip" class="hq-mode-chip" data-action="theme-toggle" title="' + (isLight ? 'Daylight studio — click to switch to Night Shift' : 'Night Shift studio — click to switch to Daylight') + '">' + icon(isLight ? 'sun' : 'moon') + '<span>' + (isLight ? 'Daylight' : 'Night Shift') + '</span></button>' +
             '</div>' +
             '<div class="office-controls">' +
+              (sim.isLiveFeed
+                ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-live-toggle" aria-pressed="' + state.officeLiveFollow + '"><span>Pause Live</span></button>'
+                : (state.officeLive && state.officeLive.active && !state.officeLiveFollow && !state.officeSim.running && !state.officeSim.done
+                  ? '<button type="button" class="btn btn-primary btn-sm" data-action="office-live-toggle"><span>Follow Live</span></button>'
+                  : '')) +
               '<label class="sr-only" for="office-playbook-select">Select playbook to simulate</label>' +
               '<select id="office-playbook-select" class="office-select" aria-label="Select playbook to simulate">' + playbookOptions + '</select>' +
-              '<button type="button" class="btn btn-primary btn-sm" data-action="office-sim-run">' + icon(sim.running && !sim.paused ? 'rotate' : 'play') + '<span>' + (sim.running ? (sim.paused ? 'Resume' : 'Pause') : (sim.done ? 'Replay' : 'Run Playbook')) + '</span></button>' +
-              (sim.done ? '<button type="button" class="btn btn-secondary btn-sm" data-action="ceo-review-latest">' + icon('shield') + '<span>CEO Review</span></button>' : '') +
-              ((sim.running || sim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-prev"' + (sim.stageIndex <= 0 ? ' disabled' : '') + ' aria-label="Previous stage"><span>Prev</span></button>' : '') +
-              ((sim.running || sim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-next"' + (sim.done ? ' disabled' : '') + ' aria-label="' + (!sim.done && sim.stageIndex + 1 === sim.stageCount ? 'Finish and send to CEO' : 'Next stage') + '"><span>' + (!sim.done && sim.stageIndex + 1 === sim.stageCount ? 'Send to CEO' : 'Next') + '</span></button>' : '') +
-              (simOn ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-reset"><span>Reset</span></button>' : '') +
+              '<button type="button" class="btn ' + (sim.isLiveFeed ? 'btn-ghost' : 'btn-primary') + ' btn-sm" data-action="office-sim-run">' + icon(state.officeSim.running && !state.officeSim.paused ? 'rotate' : 'play') + '<span>' + (state.officeSim.running ? (state.officeSim.paused ? 'Resume' : 'Pause') : (state.officeSim.done ? 'Replay' : 'Run Playbook')) + '</span></button>' +
+              (state.officeSim.done ? '<button type="button" class="btn btn-secondary btn-sm" data-action="ceo-review-latest">' + icon('shield') + '<span>CEO Review</span></button>' : '') +
+              ((state.officeSim.running || state.officeSim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-prev"' + (state.officeSim.stageIndex <= 0 ? ' disabled' : '') + ' aria-label="Previous stage"><span>Prev</span></button>' : '') +
+              ((state.officeSim.running || state.officeSim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-next"' + (state.officeSim.done ? ' disabled' : '') + ' aria-label="' + (!state.officeSim.done && state.officeSim.stageIndex + 1 === state.officeSim.stageCount ? 'Finish and send to CEO' : 'Next stage') + '"><span>' + (!state.officeSim.done && state.officeSim.stageIndex + 1 === state.officeSim.stageCount ? 'Send to CEO' : 'Next') + '</span></button>' : '') +
+              ((state.officeSim.running || state.officeSim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-reset"><span>Reset</span></button>' : '') +
               '<button type="button" class="btn btn-ghost btn-sm" data-action="office-motion-toggle" aria-pressed="' + state.officeMotion + '"><span>Motion: ' + (state.officeMotion ? 'On' : 'Off') + '</span></button>' +
             '</div>' +
           '</div>' +
@@ -5204,6 +5342,10 @@
         state.officeMotion = !state.officeMotion;
         renderOfficeView();
         break;
+      case 'office-live-toggle':
+        state.officeLiveFollow = !state.officeLiveFollow;
+        renderOfficeView();
+        break;
       case 'goto-playbooks':
         navigate('playbooks');
         break;
@@ -5657,11 +5799,92 @@
         if (e.target === cmdkBd) closeCmdk();
       });
     }
+
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'cto-prompt-input') {
+        state.ctoPromptDraft = e.target.value;
+      }
+    });
+
+    document.addEventListener('submit', function (e) {
+      if (e.target && e.target.id === 'cto-launch-form') {
+        e.preventDefault();
+        submitCtoStarterPrompt();
+      }
+    });
   }
 
   /* ---------------------------------------------------------------------- */
   /* 19. Init                                                               */
   /* ---------------------------------------------------------------------- */
+
+  function submitCtoStarterPrompt() {
+    if (state.ctoLaunching) return;
+    var input = $('#cto-prompt-input');
+    var prompt = String(input ? input.value : state.ctoPromptDraft || '').trim();
+    if (prompt.length < 5) {
+      showToast('Enter at least a short sentence describing what you want built or researched.', 'err');
+      if (input) input.focus();
+      return;
+    }
+    var ceo = currentCeo();
+    state.ctoLaunching = true;
+    state.ctoPromptDraft = prompt;
+    renderOfficeView();
+    fetch('/api/cto-launch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: prompt, ceoName: ceo ? ceo.name : 'CEO' })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        state.ctoLaunching = false;
+        if (res && res.ok) {
+          state.ctoPromptDraft = '';
+          state.officeLiveFollow = true;
+          lastLiveJson = '';
+          showToast(res.dispatched
+            ? 'Sent to CTO (Aria) — watch live progress below!'
+            : 'Brief saved (' + res.runId + '), but T3 CLI dispatch failed: ' + (res.dispatchError || 'check server log'),
+            res.dispatched ? 'ok' : 'err');
+          startLiveOfficePoller();
+        } else {
+          showToast((res && res.error) ? res.error : 'Could not launch CTO run.', 'err');
+        }
+        renderOfficeView();
+      })
+      .catch(function () {
+        state.ctoLaunching = false;
+        showToast('Local Agent HQ server unreachable — start node website/serve.mjs.', 'err');
+        renderOfficeView();
+      });
+  }
+
+  function startLiveOfficePoller() {
+    if (officeLiveTimer) return;
+    if (location.protocol.indexOf('http') !== 0) return;
+    var host = location.hostname;
+    if (host !== 'localhost' && host !== '127.0.0.1') return;
+    var poll = function () {
+      fetch('/api/live-office', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : null; })
+        .then(function (txt) {
+          if (!txt || txt === lastLiveJson) return;
+          lastLiveJson = txt;
+          var parsed = null;
+          try { parsed = JSON.parse(txt); } catch (e) { parsed = null; }
+          state.officeLive = (parsed && parsed.active) ? parsed : null;
+          if ((state.view === 'office' || state.view === 'intro') && !state.officeSim.running && !state.officeSim.done) {
+            var activeEl = document.activeElement;
+            if (activeEl && activeEl.id === 'cto-prompt-input') return;
+            renderOfficeView();
+          }
+        })
+        .catch(function () { /* local server offline */ });
+    };
+    poll();
+    officeLiveTimer = setInterval(poll, 2000);
+  }
 
   function init() {
     hydrateStaticIcons();
@@ -5679,6 +5902,7 @@
     var initialTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
     applyTheme(initialTheme, false);
     applyRouteFromHash();
+    startLiveOfficePoller();
   }
 
   init();

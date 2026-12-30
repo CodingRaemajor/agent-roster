@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="SimPulse — a zero-dependency mock stock market app for simulated paper trading with synthetic tickers. Not real prices or financial advice.">
+  <title>SimPulse — Mock Stock Market Simulator (Paper Trading)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0C10'/%3E%3Cpath d='M8 38h12l6-14 8 24 7-18 5 8h10' fill='none' stroke='%2338BDF8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='56' cy='38' r='4' fill='%2310B981'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- Persistent simulation disclaimer: always above all content, never dismissible -->
+  <div class="top-banner" role="note" aria-label="Simulation disclaimer">
+    <span class="top-banner-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16" focusable="false" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Zm0 6.2v4.6m0 2.6v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <p><strong>SIMULATED PAPER TRADING — NOT REAL PRICES OR FINANCIAL ADVICE</strong></p>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="36" height="36" focusable="false" aria-hidden="true">
+            <rect width="64" height="64" rx="14" fill="var(--brand-mark-bg)"/>
+            <path d="M8 38h12l6-14 8 24 7-18 5 8h10" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="56" cy="38" r="4" fill="var(--gain)"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>SimPulse</h1>
+          <p class="brand-sub">Synthetic market data for learning, practice, and portfolio simulation.</p>
+        </div>
+      </div>
+
+      <div class="header-actions" role="group" aria-label="Simulation controls">
+        <div class="tick-controls" role="group" aria-label="Simulated price ticks">
+          <span id="tick-status" class="tick-status" title="Simulated market tick">Tick 24</span>
+          <button type="button" id="tick-toggle" class="btn btn-ghost">Pause Ticks</button>
+          <button type="button" id="tick-step" class="btn btn-ghost" title="Advance the simulated market by one tick">+1 Tick</button>
+        </div>
+        <button type="button" id="theme-toggle" class="btn btn-ghost theme-toggle" aria-label="Switch to light theme">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" width="16" height="16" focusable="false" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" width="16" height="16" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span id="theme-toggle-label">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="storage-notice" class="notice" role="status" hidden></div>
+
+    <noscript>
+      <div class="notice notice-error">SimPulse needs JavaScript to run the simulated market and order ticket. Enable JavaScript and reload this page.</div>
+    </noscript>
+
+    <main id="main" class="app-grid" tabindex="-1">
+      <!-- Column 1: Watchlist -->
+      <aside class="col-watchlist" aria-label="Watchlist">
+        <section class="card watchlist-card" aria-labelledby="watchlist-title">
+          <div class="card-head">
+            <h2 id="watchlist-title">Watchlist</h2>
+            <span id="watchlist-count" class="pill pill-muted">8 synthetic</span>
+          </div>
+          <div class="search-field">
+            <label class="sr-only" for="watchlist-search">Filter synthetic tickers</label>
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input type="search" id="watchlist-search" placeholder="Filter tickers…" autocomplete="off" spellcheck="false" aria-controls="watchlist">
+          </div>
+          <ul id="watchlist" class="watchlist" role="list"></ul>
+          <div id="watchlist-empty" class="empty-state" hidden>
+            <p id="watchlist-empty-text">No synthetic tickers match your filter.</p>
+            <button type="button" id="watchlist-clear" class="btn btn-ghost btn-sm">Clear filter</button>
+          </div>
+          <p class="card-foot">8 synthetic tickers · deterministic mock feed</p>
+        </section>
+      </aside>
+
+      <!-- Column 2: Chart + Portfolio + Holdings + Ledger -->
+      <section class="col-main" aria-label="Chart and portfolio">
+        <section class="card chart-card" aria-labelledby="chart-title">
+          <div class="chart-head">
+            <div class="chart-id">
+              <div class="chart-title-row">
+                <h2 id="chart-title">NOVA</h2>
+                <span id="chart-sector" class="pill pill-muted">Cloud</span>
+              </div>
+              <p id="chart-name" class="chart-name">NovaGrid Cloud Corp (Mock)</p>
+            </div>
+            <div class="chart-quote">
+              <span id="chart-price" class="chart-price num">$189.69</span>
+              <span class="chart-change-row">
+                <span id="chart-change" class="badge gain"><span class="badge-arrow" aria-hidden="true">▲</span><span id="chart-change-text">+2.81%</span></span>
+                <span id="chart-change-abs" class="muted small num">+$5.19 today</span>
+              </span>
+            </div>
+          </div>
+
+          <dl class="stat-strip" aria-label="Selected ticker statistics">
+            <div class="stat"><dt>Open</dt><dd id="stat-open" class="num">—</dd></div>
+            <div class="stat"><dt>High</dt><dd id="stat-high" class="num">—</dd></div>
+            <div class="stat"><dt>Low</dt><dd id="stat-low" class="num">—</dd></div>
+            <div class="stat"><dt>Current</dt><dd id="stat-current" class="num">—</dd></div>
+          </dl>
+
+          <div class="chart-toolbar">
+            <div class="chart-tabs" role="tablist" aria-label="Chart timeframe">
+              <button type="button" class="chart-tab" role="tab" id="tab-1D" data-tf="1D" aria-selected="true" aria-controls="price-chart-panel" tabindex="0">1D</button>
+              <button type="button" class="chart-tab" role="tab" id="tab-1W" data-tf="1W" aria-selected="false" aria-controls="price-chart-panel" tabindex="-1">1W</button>
+              <button type="button" class="chart-tab" role="tab" id="tab-1M" data-tf="1M" aria-selected="false" aria-controls="price-chart-panel" tabindex="-1">1M</button>
+              <button type="button" class="chart-tab" role="tab" id="tab-1Y" data-tf="1Y" aria-selected="false" aria-controls="price-chart-panel" tabindex="-1">1Y</button>
+            </div>
+            <p id="chart-meta" class="chart-meta">1D · 25 simulated points</p>
+          </div>
+
+          <div id="price-chart-panel" role="tabpanel" aria-labelledby="tab-1D" class="chart-panel">
+            <div id="price-chart" class="chart-wrap" tabindex="0" role="group" aria-label="Price chart. Use Left and Right arrow keys to move the crosshair.">
+              <svg id="price-chart-svg" class="price-svg" viewBox="0 0 720 320" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"></svg>
+              <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+            </div>
+            <p id="chart-sr-summary" class="sr-only" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="card portfolio-card" aria-labelledby="portfolio-title">
+          <div class="card-head">
+            <h2 id="portfolio-title">Paper Portfolio</h2>
+            <button type="button" id="reset-btn" class="btn btn-danger-ghost btn-sm" aria-expanded="false" aria-controls="reset-confirm">Reset $100,000 Account</button>
+          </div>
+
+          <div id="reset-confirm" class="confirm-box" role="group" aria-label="Confirm account reset" hidden>
+            <p class="confirm-text">Reset this paper account? Positions, open limit orders, the trade ledger, and the equity curve are cleared, and the simulated market restarts at tick 24 with <strong>$100,000.00</strong> paper cash.</p>
+            <div class="confirm-actions">
+              <button type="button" id="reset-confirm-yes" class="btn btn-danger btn-sm">Yes, reset to $100,000</button>
+              <button type="button" id="reset-confirm-cancel" class="btn btn-ghost btn-sm">Keep my account</button>
+            </div>
+          </div>
+
+          <dl class="summary-strip" aria-label="Portfolio summary">
+            <div class="summary-tile">
+              <dt>Portfolio Equity</dt>
+              <dd id="sum-equity" class="num">$100,000.00</dd>
+            </div>
+            <div class="summary-tile">
+              <dt>Available Cash</dt>
+              <dd id="sum-avail-cash" class="num">$100,000.00</dd>
+              <dd id="sum-avail-sub" class="summary-sub num">$0.00 reserved</dd>
+            </div>
+            <div class="summary-tile">
+              <dt>Total Return</dt>
+              <dd id="sum-total-return" class="num neutral">$0.00</dd>
+              <dd id="sum-total-return-pct" class="summary-sub num neutral">± 0.00%</dd>
+            </div>
+            <div class="summary-tile">
+              <dt>Realized P&amp;L</dt>
+              <dd id="sum-realized" class="num neutral">$0.00</dd>
+            </div>
+            <div class="summary-tile">
+              <dt>Unrealized P&amp;L</dt>
+              <dd id="sum-unrealized" class="num neutral">$0.00</dd>
+              <dd id="sum-unrealized-sub" class="summary-sub num">on open positions</dd>
+            </div>
+          </dl>
+
+          <div class="alloc-block">
+            <div class="alloc-head">
+              <h3 id="alloc-title">Allocation</h3>
+              <span id="alloc-total" class="muted small num">Cash 100.00%</span>
+            </div>
+            <div id="alloc-bar" class="alloc-bar" role="img" aria-label="Portfolio allocation: 100.00% cash"></div>
+            <ul id="alloc-legend" class="alloc-legend" aria-label="Allocation legend"></ul>
+          </div>
+
+          <div class="equity-block">
+            <div class="alloc-head">
+              <h3 id="equity-title">Equity Curve</h3>
+              <span id="equity-meta" class="muted small num">1 / 120 points</span>
+            </div>
+            <div id="equity-chart" class="equity-wrap"></div>
+          </div>
+        </section>
+
+        <section class="card table-card" aria-labelledby="holdings-title">
+          <div class="card-head">
+            <h2 id="holdings-title">Holdings</h2>
+            <span id="holdings-count" class="pill pill-muted">0 positions</span>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-labelledby="holdings-title">
+            <table class="data-table" id="holdings-table">
+              <thead>
+                <tr>
+                  <th scope="col">Ticker</th>
+                  <th scope="col" class="num-col">Qty</th>
+                  <th scope="col" class="num-col">Avg Cost</th>
+                  <th scope="col" class="num-col">Mkt Value</th>
+                  <th scope="col" class="num-col">Unrealized P&amp;L</th>
+                  <th scope="col" class="num-col">Alloc %</th>
+                </tr>
+              </thead>
+              <tbody id="holdings-body">
+                <tr class="empty-row"><td colspan="6"><span class="empty-msg">No holdings yet. Start by adding a position to track your simulated portfolio.</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card table-card" aria-labelledby="ledger-title">
+          <div class="card-head">
+            <h2 id="ledger-title">Trade Ledger</h2>
+            <span id="ledger-count" class="pill pill-muted">0 fills</span>
+          </div>
+          <div class="table-scroll table-scroll-tall" tabindex="0" role="region" aria-labelledby="ledger-title">
+            <table class="data-table" id="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">Order ID</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Ticker</th>
+                  <th scope="col">Side</th>
+                  <th scope="col">Type</th>
+                  <th scope="col" class="num-col">Qty</th>
+                  <th scope="col" class="num-col">Fill Price</th>
+                  <th scope="col" class="num-col">Total</th>
+                  <th scope="col" class="num-col">Realized P&amp;L</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body">
+                <tr class="empty-row"><td colspan="9"><span class="empty-msg">No trades yet. Use the buy/sell ticket to enter your first simulated position.</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- Column 3: Order Ticket + Open Limit Orders -->
+      <section class="col-ticket" aria-label="Order ticket and open orders">
+        <section class="card ticket-card" aria-labelledby="ticket-title">
+          <div class="card-head">
+            <h2 id="ticket-title">Order Ticket</h2>
+            <span class="pill pill-accent">Paper</span>
+          </div>
+          <p class="ticket-sub">Trading <strong id="ticket-ticker">NOVA</strong> <span class="muted">at</span> <strong id="ticket-price" class="num">$189.69</strong> <span class="muted small">simulated</span></p>
+
+          <form id="order-form" novalidate autocomplete="off">
+            <fieldset class="seg-fieldset">
+              <legend>Side</legend>
+              <div class="seg-control seg-two">
+                <input type="radio" name="side" id="side-buy" value="BUY" checked>
+                <label for="side-buy" class="seg-label seg-buy">Buy</label>
+                <input type="radio" name="side" id="side-sell" value="SELL">
+                <label for="side-sell" class="seg-label seg-sell">Sell</label>
+              </div>
+            </fieldset>
+
+            <fieldset class="seg-fieldset">
+              <legend>Order type</legend>
+              <div class="seg-control seg-two">
+                <input type="radio" name="type" id="type-market" value="MARKET" checked>
+                <label for="type-market" class="seg-label">Market</label>
+                <input type="radio" name="type" id="type-limit" value="LIMIT">
+                <label for="type-limit" class="seg-label">Limit</label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="qty-input">Quantity (shares)</label>
+                <span id="qty-avail-hint" class="muted small num">Available: 0 NOVA</span>
+              </div>
+              <input type="text" id="qty-input" name="qty" inputmode="decimal" autocomplete="off" spellcheck="false" value="10" aria-describedby="qty-hint qty-error">
+              <p id="qty-hint" class="hint">Fractional shares allowed (minimum 0.01).</p>
+              <p id="qty-error" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <div class="preset-group" role="group" aria-label="Share quantity presets">
+              <span class="preset-label" aria-hidden="true">Shares</span>
+              <button type="button" class="chip" data-qty="1">1</button>
+              <button type="button" class="chip" data-qty="5">5</button>
+              <button type="button" class="chip" data-qty="10">10</button>
+              <button type="button" class="chip" data-qty="25">25</button>
+            </div>
+            <div class="preset-group" role="group" aria-label="Percentage presets" id="pct-presets">
+              <span class="preset-label" aria-hidden="true">Amount</span>
+              <button type="button" class="chip" data-pct="25" title="25% of available cash">25%</button>
+              <button type="button" class="chip" data-pct="50" title="50% of available cash">50%</button>
+              <button type="button" class="chip" data-pct="75" title="75% of available cash">75%</button>
+              <button type="button" class="chip" data-pct="100" title="100% of available cash">Max</button>
+            </div>
+
+            <div class="field" id="limit-field" hidden>
+              <label for="limit-input">Limit price ($)</label>
+              <input type="text" id="limit-input" name="limit" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0.00" aria-describedby="limit-hint limit-error">
+              <p id="limit-hint" class="hint">Buy limit fills at or below your limit; sell limit fills at or above it. Unfilled limits rest in the open orders queue.</p>
+              <p id="limit-error" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <dl class="ticket-readout" aria-label="Order estimate and buying power">
+              <div>
+                <dt id="est-label">Estimated cost</dt>
+                <dd id="est-total" class="num">$1,896.90</dd>
+              </div>
+              <div>
+                <dt>Available cash</dt>
+                <dd id="ticket-avail-cash" class="num">$100,000.00</dd>
+              </div>
+              <div>
+                <dt>Available shares</dt>
+                <dd id="ticket-avail-qty" class="num">0 NOVA</dd>
+              </div>
+            </dl>
+            <p id="est-note" class="hint est-note">10 shares × $189.69 market price · zero commissions.</p>
+            <p id="ticket-reserved-note" class="hint" hidden></p>
+            <p id="form-error" class="field-error form-error" role="alert" hidden></p>
+
+            <button type="submit" id="submit-order" class="btn btn-primary btn-block">Buy 10 NOVA</button>
+          </form>
+
+          <div id="order-feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+        </section>
+
+        <section class="card orders-card" aria-labelledby="orders-title">
+          <div class="card-head">
+            <h2 id="orders-title" tabindex="-1">Open Limit Orders</h2>
+            <span id="orders-count" class="pill pill-muted">0 open</span>
+          </div>
+          <div id="orders-list" class="orders-list" aria-live="off"></div>
+          <p id="orders-empty" class="empty-state empty-state-sm">No open limit orders. Limit orders that don't fill immediately wait here and reserve cash or shares until filled or canceled.</p>
+        </section>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p class="footer-caveat">Educational simulation only — no live market feed, brokerage execution, slippage, regulatory fees, dividends, or SIPC/FDIC protection; past simulated performance does not guarantee future results.</p>
+      <p class="footer-meta">SimPulse paper-trades 8 synthetic tickers with deterministic mock data and a $100,000.00 simulated cash balance. Not affiliated with any real exchange, broker, or public company.</p>
+    </footer>
+  </div>
+
+  <script src="mock-data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

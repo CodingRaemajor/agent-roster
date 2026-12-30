@@ -1,0 +1,39 @@
+{
+  "active": true,
+  "done": true,
+  "approved": true,
+  "runId": "2026-12-29-stock-mvp",
+  "title": "Stock Market Mock App MVP (SimPulse)",
+  "stageIndex": 4,
+  "stageCount": 4,
+  "label": "Approved by CEO (Parth) · All 11 agents complete",
+  "activeIds": [],
+  "doneIds": [
+    "cto",
+    "researcher",
+    "analyst",
+    "ui-ux-designer",
+    "marketing-agent",
+    "personal-agent",
+    "full-stack-developer",
+    "qa-reviewer",
+    "security-engineer",
+    "devops-engineer",
+    "report-writer"
+  ],
+  "participatingIds": [
+    "cto",
+    "researcher",
+    "analyst",
+    "ui-ux-designer",
+    "marketing-agent",
+    "personal-agent",
+    "full-stack-developer",
+    "qa-reviewer",
+    "security-engineer",
+    "devops-engineer",
+    "report-writer"
+  ],
+  "handoffs": [],
+  "updatedAt": "2026-12-30T04:39:30.383Z"
+}

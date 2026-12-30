@@ -1,10 +1,19 @@
 {
   "brandName": "AgentRoster",
-  "heroEyebrow": "Ten-Agent Team Directory",
+  "heroEyebrow": "Eleven-Agent Team Directory",
   "heroTitle": "Agent Directory & Control UI",
-  "heroSubtitle": "Ten specialized agents across OpenCode, Antigravity (Gemini), and Codex—searchable directory, live config snippets, ten playbooks, and independent QA, security, ops, and UI/UX gates.",
+  "heroSubtitle": "Automated CTO orchestrator (Gemini Helium XHigh) leading ten specialists across OpenCode and Antigravity (Gemini)—single-prompt runs, live Agent HQ animations, ten playbooks, and independent QA, security, ops, and UI/UX gates.",
   "searchPlaceholder": "Search agents, models, providers, or responsibilities...",
   "agents": {
+    "cto": {
+      "handle": "@team/cto",
+      "characterName": "Aria",
+      "officeActivity": "Auto-orchestrating runs & live QA gates",
+      "tagline": "Single-prompt autonomous end-to-end orchestration",
+      "description": "Takes one starter prompt from the CEO, selects the playbook, dispatches all specialists automatically, updates the live Agent HQ Office, handles retries, and delivers one final CEO approval package.",
+      "whenToInvoke": "Invoke with one plain-English goal whenever you want the whole team orchestrated automatically end-to-end without checking status.",
+      "category": "Executive & Automation"
+    },
     "full-stack-developer": {
       "handle": "@team/full-stack-developer",
       "characterName": "Sam",
