@@ -74,6 +74,11 @@
         <span class="live-badge" id="live-badge" title="Smoke-test status computed from runs/2026-12-28-smoke-test/*.md">
           <span class="live-dot" aria-hidden="true"></span><span id="live-badge-text">Smoke-Tested</span>
         </span>
+        <button type="button" class="ceo-top-btn" id="ceo-top-btn" data-action="ceo-top-click" aria-label="Sign in or open CEO Profile">
+          <span class="ceo-top-ico" data-icon="shield" aria-hidden="true"></span>
+          <span class="ceo-top-label" id="ceo-top-label">Sign in</span>
+          <span class="ceo-top-count" id="ceo-top-count" hidden>0</span>
+        </button>
         <button type="button" class="icon-btn theme-toggle" id="theme-toggle" data-action="theme-toggle" aria-label="Switch to light theme" title="Toggle dark / light theme">
           <span class="theme-ico theme-ico-sun" data-icon="sun" aria-hidden="true"></span>
           <span class="theme-ico theme-ico-moon" data-icon="moon" aria-hidden="true"></span>
@@ -161,6 +166,7 @@
     <div id="view-playbooks" class="view" role="tabpanel" aria-labelledby="nav-playbooks" hidden></div>
     <div id="view-agi" class="view" role="tabpanel" aria-labelledby="nav-agi" hidden></div>
     <div id="view-config" class="view" role="tabpanel" aria-labelledby="nav-config" hidden></div>
+    <div id="view-ceo" class="view" role="tabpanel" aria-label="CEO Profile and Approval Desk" hidden></div>
   </main>
 
   <footer class="footer">
@@ -188,6 +194,32 @@
         <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
         <span><kbd>Enter</kbd> Select</span>
         <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CEO Log In / Sign Up Modal -->
+  <div class="auth-backdrop" id="auth-backdrop" hidden>
+    <div class="auth-dialog" id="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-dialog-title">
+      <div class="auth-head">
+        <div>
+          <div class="auth-eyebrow">EXECUTIVE ACCESS · CEO GATE</div>
+          <h2 id="auth-dialog-title">CEO Sign In</h2>
+        </div>
+        <button type="button" class="icon-btn" data-action="auth-close" aria-label="Close sign in dialog" title="Close (Esc)">
+          <span data-icon="x" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="auth-subtitle" id="auth-subtitle">Sign in or create your CEO profile to approve completed team work and manage the approval queue.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button type="button" class="auth-tab" role="tab" id="auth-tab-login" data-action="auth-mode" data-mode="login" aria-selected="true">Log In</button>
+        <button type="button" class="auth-tab" role="tab" id="auth-tab-signup" data-action="auth-mode" data-mode="signup" aria-selected="false">Sign Up as CEO</button>
+      </div>
+      <div class="auth-error" id="auth-error" role="alert" hidden></div>
+      <div id="auth-form-mount"></div>
+      <div class="auth-notice" id="auth-notice">
+        <span data-icon="lock" aria-hidden="true"></span>
+        <span>Local browser session · passwords hashed with Web Crypto <strong>PBKDF2-SHA256</strong> (100k iterations, random salt) in <code>localStorage</code>. Accounts stay on this device — not multi-device cloud auth.</span>
       </div>
     </div>
   </div>

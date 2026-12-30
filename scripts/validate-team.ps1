@@ -174,6 +174,28 @@ if ($null -eq $team.agiFramework) {
     }
 }
 
+if ($null -eq $team.ceoGate) {
+    $errors.Add("Missing top-level ceoGate object")
+} else {
+    if ([string]::IsNullOrWhiteSpace($team.ceoGate.role)) {
+        $errors.Add("ceoGate.role is missing or empty")
+    }
+    if ([string]::IsNullOrWhiteSpace($team.ceoGate.approvalTemplate)) {
+        $errors.Add("ceoGate.approvalTemplate is missing or empty")
+    } else {
+        $ceoTplFull = Join-Path $Root $team.ceoGate.approvalTemplate
+        if (-not (Test-Path -LiteralPath $ceoTplFull)) {
+            $errors.Add("ceoGate.approvalTemplate missing file: $($team.ceoGate.approvalTemplate)")
+        }
+    }
+    $decisions = @($team.ceoGate.decisions)
+    foreach ($reqDec in @('pending', 'approved', 'changes-requested')) {
+        if ($decisions -notcontains $reqDec) {
+            $errors.Add("ceoGate.decisions missing required value: $reqDec")
+        }
+    }
+}
+
 if ($null -ne $team.reasoningProfiles) {
     foreach ($profProp in $team.reasoningProfiles.PSObject.Properties) {
         $profName = $profProp.Name

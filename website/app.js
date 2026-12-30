@@ -203,7 +203,7 @@
   } catch (e) { /* storage unavailable */ }
 
   var state = {
-    view: 'office',            // office | agents | playbooks | agi | config
+    view: 'office',            // office | agents | playbooks | agi | config | ceo
     mode: 'grid',              // grid | inspector
     profile: SAVED_PROFILE,    // fast | balanced | deep
     classFilter: 'all',
@@ -223,6 +223,9 @@
     builderGoal: '',
     builderRepo: '',
     builderTab: 'prompt',      // prompt | cli | json
+    ceoFilter: 'pending',      // pending | approved | changes-requested | all
+    ceoEditOpen: false,
+    ceoDraftNotes: {},
     optionOverrides: {},       // { agentId: { optionKey: value } } — preview only
     officeSelectedId: 'full-stack-developer',
     officeRoomFilter: 'all',
@@ -243,6 +246,7 @@
   };
 
   var cmdkState = { open: false, query: '', activeIndex: 0, items: [], lastFocus: null };
+  var authState = { open: false, mode: 'login', signupColor: '#f59e0b', subtitle: '', pendingCallback: null, lastFocus: null };
 
   var officeSimTimer = null;
   var officeSimRaf = null;
@@ -752,6 +756,12 @@
         var mdList = Array.isArray(DATA.memoryDocs) ? DATA.memoryDocs : [];
         var md = mdList.filter(function (d) { return d.id === id; })[0];
         return md ? { text: md.raw, label: md.path } : null;
+      }
+      case 'ceo-template':
+        return DATA.ceoApprovalTemplate ? { text: DATA.ceoApprovalTemplate, label: DATA.ceoApprovalTemplatePath || 'templates/ceo-approval.md' } : null;
+      case 'ceo-signoff': {
+        var item = getApprovalById(id);
+        return item ? { text: buildCeoSignoffMarkdown(item), label: '99-ceo-approval.md for ' + item.runId } : null;
       }
       case 'cmd':
         return DATA.meta.cli && DATA.meta.cli[id] ? { text: DATA.meta.cli[id], label: 'command: ' + DATA.meta.cli[id] } : null;
@@ -1725,6 +1735,721 @@
           '<tbody>' + sourcesHtml + '</tbody>' +
         '</table></div>' +
       '</section>';
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* 12c. CEO Profile, Local PBKDF2 Auth & Final Approval Gate              */
+  /* ---------------------------------------------------------------------- */
+
+  var CEO_STORAGE_USERS = 'agentroster-ceo-users';
+  var CEO_STORAGE_SESSION = 'agentroster-ceo-session';
+  var CEO_STORAGE_APPROVALS = 'agentroster-approvals';
+  var CEO_AVATAR_COLORS = ['#f59e0b', '#38bdf8', '#10b981', '#a78bfa', '#f472b6', '#22d3ee'];
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  function readJsonStorage(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var parsed = JSON.parse(raw);
+      return parsed === null || parsed === undefined ? fallback : parsed;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeJsonStorage(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function sanitizeCeoColor(color) {
+    return CEO_AVATAR_COLORS.indexOf(color) !== -1 ? color : '#f59e0b';
+  }
+
+  function ceoInitials(name) {
+    var parts = String(name || 'CEO').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'CE';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function bytesToHex(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i += 1) {
+      out += bytes[i].toString(16).padStart(2, '0');
+    }
+    return out;
+  }
+
+  function hexToBytes(hex) {
+    var clean = String(hex || '');
+    var out = new Uint8Array(Math.floor(clean.length / 2));
+    for (var i = 0; i < out.length; i += 1) {
+      out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16) || 0;
+    }
+    return out;
+  }
+
+  function safeHexEqual(a, b) {
+    var sa = String(a || '');
+    var sb = String(b || '');
+    if (sa.length !== sb.length || !sa.length) return false;
+    var diff = 0;
+    for (var i = 0; i < sa.length; i += 1) {
+      diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+    }
+    return diff === 0;
+  }
+
+  function hashPassword(password, saltHex) {
+    if (!window.crypto || !window.crypto.subtle || typeof window.TextEncoder !== 'function') {
+      return Promise.reject(new Error('Web Crypto PBKDF2 is unavailable in this context. Open the site over https:// or http://127.0.0.1 to create or verify password-hashed accounts.'));
+    }
+    var saltBytes;
+    if (saltHex) {
+      saltBytes = hexToBytes(saltHex);
+    } else {
+      saltBytes = new Uint8Array(16);
+      window.crypto.getRandomValues(saltBytes);
+    }
+    var enc = new TextEncoder().encode(String(password));
+    return window.crypto.subtle.importKey('raw', enc, { name: 'PBKDF2' }, false, ['deriveBits'])
+      .then(function (key) {
+        return window.crypto.subtle.deriveBits({
+          name: 'PBKDF2',
+          salt: saltBytes,
+          iterations: 100000,
+          hash: 'SHA-256'
+        }, key, 256);
+      })
+      .then(function (bits) {
+        return {
+          saltHex: bytesToHex(saltBytes),
+          hashHex: bytesToHex(new Uint8Array(bits))
+        };
+      });
+  }
+
+  function loadCeoUsers() {
+    var arr = readJsonStorage(CEO_STORAGE_USERS, []);
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function saveCeoUsers(users) {
+    return writeJsonStorage(CEO_STORAGE_USERS, users);
+  }
+
+  function currentCeo() {
+    var sess = readJsonStorage(CEO_STORAGE_SESSION, null);
+    if (!sess || !sess.userId) return null;
+    var users = loadCeoUsers();
+    for (var i = 0; i < users.length; i += 1) {
+      if (users[i] && users[i].id === sess.userId) return users[i];
+    }
+    return null;
+  }
+
+  function seedApprovalsList() {
+    var seeds = Array.isArray(DATA.ceoSeedRuns) ? DATA.ceoSeedRuns : [];
+    return seeds.map(function (s) {
+      return {
+        id: s.id,
+        runId: s.runId,
+        title: s.title,
+        playbookId: s.playbookId || 'custom-run',
+        summary: s.summary || '',
+        artifacts: Array.isArray(s.artifacts) ? s.artifacts.slice() : [],
+        submittedBy: s.submittedBy || 'team',
+        submittedAt: s.submittedAt || new Date().toISOString(),
+        qaGate: s.qaGate || 'complete',
+        source: s.source || 'repo-run',
+        status: 'pending',
+        decisionBy: '',
+        decisionEmail: '',
+        decisionAt: '',
+        note: '',
+        history: [{
+          action: 'submitted',
+          by: s.submittedBy || 'team',
+          at: s.submittedAt || new Date().toISOString(),
+          note: 'Routed to CEO Approval Desk after team run completion.'
+        }]
+      };
+    });
+  }
+
+  function loadApprovals() {
+    var raw = null;
+    try { raw = localStorage.getItem(CEO_STORAGE_APPROVALS); } catch (e) { raw = null; }
+    if (!raw) {
+      var initial = seedApprovalsList();
+      writeJsonStorage(CEO_STORAGE_APPROVALS, initial);
+      return initial;
+    }
+    var parsed = readJsonStorage(CEO_STORAGE_APPROVALS, []);
+    return Array.isArray(parsed) ? parsed : seedApprovalsList();
+  }
+
+  function saveApprovals(list) {
+    return writeJsonStorage(CEO_STORAGE_APPROVALS, list);
+  }
+
+  function getApprovalById(id) {
+    var list = loadApprovals();
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function pendingApprovalsCount() {
+    return loadApprovals().filter(function (a) { return a.status === 'pending'; }).length;
+  }
+
+  function submitPlaybookToCeoQueue(pb, participants) {
+    var list = loadApprovals();
+    var now = new Date().toISOString();
+    var slug = String(pb.id || 'playbook') + '-' + now.slice(0, 10);
+    var artifacts = (pb.artifacts || []).slice();
+    if (!artifacts.length) {
+      pb.stages.forEach(function (st, si) {
+        st.forEach(function (aid) {
+          artifacts.push('runs/' + slug + '/0' + (si + 1) + '-' + aid + '.md');
+        });
+      });
+    }
+    var lastStage = pb.stages[pb.stages.length - 1] || [];
+    var entry = {
+      id: 'sim-' + pb.id + '-' + Date.now(),
+      runId: slug,
+      title: pb.name + ' (HQ Simulation)',
+      playbookId: pb.id,
+      summary: 'Completed all ' + pb.stages.length + ' stages across ' + participants.length + ' agents in Agent HQ. Routed automatically to the CEO for final sign-off.',
+      artifacts: artifacts,
+      submittedBy: lastStage.join(', ') || 'team',
+      submittedAt: now,
+      qaGate: 'simulated-pass',
+      source: 'hq-simulation',
+      status: 'pending',
+      decisionBy: '',
+      decisionEmail: '',
+      decisionAt: '',
+      note: '',
+      history: [{
+        action: 'submitted',
+        by: lastStage.join(', ') || 'team',
+        at: now,
+        note: 'All ' + pb.stages.length + ' playbook stages finished and routed to CEO desk.'
+      }]
+    };
+    list.unshift(entry);
+    saveApprovals(list);
+    syncCeoTopbar();
+    return entry;
+  }
+
+  function recordCeoDecision(approvalId, decision, noteText) {
+    var ceo = currentCeo();
+    if (!ceo) {
+      openAuthModal('login', 'Sign in or create your CEO account to sign off on team work.', function () {
+        renderCeoView();
+        renderOfficeView();
+      });
+      return;
+    }
+    var trimmed = String(noteText || '').trim();
+    if (decision === 'changes-requested' && !trimmed) {
+      showToast('Add revision feedback before requesting changes.', 'err');
+      var ta = document.querySelector('textarea[data-approval-note="' + approvalId + '"]');
+      if (ta) ta.focus();
+      return;
+    }
+    var list = loadApprovals();
+    var target = null;
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === approvalId) { target = list[i]; break; }
+    }
+    if (!target) return;
+    var now = new Date().toISOString();
+    target.status = decision;
+    target.decisionBy = ceo.name;
+    target.decisionEmail = ceo.email;
+    target.decisionAt = now;
+    target.note = trimmed;
+    if (!Array.isArray(target.history)) target.history = [];
+    target.history.push({
+      action: decision,
+      by: ceo.name + ' (' + (ceo.title || 'CEO') + ')',
+      at: now,
+      note: trimmed || (decision === 'approved' ? 'Approved for next step / release.' : 'Reopened for review.')
+    });
+    delete state.ceoDraftNotes[approvalId];
+    saveApprovals(list);
+    syncCeoTopbar();
+    renderCeoView();
+    if (state.view === 'office') renderOfficeView();
+    var msg = decision === 'approved'
+      ? 'Approved by ' + ceo.name
+      : decision === 'changes-requested'
+        ? 'Changes requested — sent feedback to team'
+        : 'Reopened for CEO review';
+    showToast(msg, 'ok');
+  }
+
+  function buildCeoSignoffMarkdown(item) {
+    var approvedMark = item.status === 'approved' ? 'x' : ' ';
+    var changesMark = item.status === 'changes-requested' ? 'x' : ' ';
+    var ceo = currentCeo();
+    var cName = item.decisionBy || (ceo ? ceo.name : '<CEO Full Name>');
+    var cTitle = ceo ? (ceo.title || 'Founder & CEO') : 'Founder & CEO';
+    var cEmail = item.decisionEmail || (ceo ? ceo.email : '<ceo@example.com>');
+    var arts = (item.artifacts || []).map(function (a) { return '  - `' + a + '`'; }).join('\n') || '  - *(none listed)*';
+    return [
+      '# Executive CEO Sign-Off — ' + item.runId,
+      '',
+      '```yaml',
+      'run_id: ' + item.runId,
+      'playbook: ' + (item.playbookId || 'custom-run'),
+      'submitted_at: ' + (item.submittedAt || ''),
+      'submitted_by: ' + (item.submittedBy || 'team'),
+      'ceo_name: ' + cName,
+      'ceo_title: ' + cTitle,
+      'ceo_email: ' + cEmail,
+      'decision: ' + (item.status || 'pending'),
+      'decided_at: ' + (item.decisionAt || 'null'),
+      'qa_security_gate: ' + (item.qaGate || 'complete'),
+      '```',
+      '',
+      '## 1. Deliverable Summary',
+      '- **Title:** ' + item.title,
+      '- **Outcome:** ' + (item.summary || '—'),
+      '- **Artifacts Reviewed:**',
+      arts,
+      '',
+      '## 2. Executive Decision & Release Gate',
+      '- [' + approvedMark + '] **Approved** — Cleared for next step / explicitly authorized side effects.',
+      '- [' + changesMark + '] **Changes Requested** — Return to team with feedback below (use `templates/reflexion-log.md`).',
+      '',
+      '## 3. CEO Feedback / Conditions',
+      '- ' + (item.note || 'None recorded.')
+    ].join('\n');
+  }
+
+  function syncCeoTopbar() {
+    var btn = $('#ceo-top-btn');
+    var label = $('#ceo-top-label');
+    var badge = $('#ceo-top-count');
+    if (!btn || !label || !badge) return;
+    var ceo = currentCeo();
+    var pending = pendingApprovalsCount();
+    if (ceo) {
+      var firstName = String(ceo.name || 'CEO').trim().split(/\s+/)[0];
+      btn.classList.add('is-signed-in');
+      btn.style.setProperty('--ceo-accent', sanitizeCeoColor(ceo.color));
+      label.textContent = firstName + ' · CEO';
+      btn.setAttribute('aria-label', 'Open CEO Profile for ' + ceo.name + ' (' + pending + ' pending approvals)');
+      btn.title = ceo.name + ' — ' + (ceo.title || 'CEO') + ' (' + pending + ' pending)';
+    } else {
+      btn.classList.remove('is-signed-in');
+      btn.style.removeProperty('--ceo-accent');
+      label.textContent = 'Sign in';
+      btn.setAttribute('aria-label', 'Sign in or sign up as CEO (' + pending + ' pending approvals)');
+      btn.title = 'Sign in or create your CEO account';
+    }
+    if (pending > 0) {
+      badge.textContent = String(pending);
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
+
+  function renderAuthForm() {
+    var mount = $('#auth-form-mount');
+    var title = $('#auth-dialog-title');
+    var sub = $('#auth-subtitle');
+    var loginTab = $('#auth-tab-login');
+    var signupTab = $('#auth-tab-signup');
+    var err = $('#auth-error');
+    if (!mount) return;
+    if (err) { err.hidden = true; err.textContent = ''; }
+    var isSignup = authState.mode === 'signup';
+    if (title) title.textContent = isSignup ? 'Create CEO Profile' : 'CEO Sign In';
+    if (sub) sub.textContent = authState.subtitle || (isSignup
+      ? 'Set up your executive profile. All completed team deliverables will route to you for approval.'
+      : 'Sign in with your CEO account to approve or request changes on completed team work.');
+    if (loginTab) loginTab.setAttribute('aria-selected', String(!isSignup));
+    if (signupTab) signupTab.setAttribute('aria-selected', String(isSignup));
+
+    if (!isSignup) {
+      var hasUsers = loadCeoUsers().length > 0;
+      mount.innerHTML =
+        '<form class="auth-form" id="auth-form" novalidate>' +
+          '<label class="auth-field"><span>Email</span><input type="email" id="auth-email" name="email" autocomplete="email" placeholder="ceo@company.com" required></label>' +
+          '<label class="auth-field"><span>Password</span><input type="password" id="auth-password" name="password" autocomplete="current-password" placeholder="Enter password" required></label>' +
+          '<button type="submit" class="btn btn-primary auth-submit">' + icon('lock') + '<span>Log In as CEO</span></button>' +
+          (!hasUsers ? '<p class="auth-hint">No CEO account exists in this browser yet — switch to <button type="button" class="auth-inline-link" data-action="auth-mode" data-mode="signup">Sign Up as CEO</button> to create yours.</p>' : '') +
+        '</form>';
+      return;
+    }
+
+    var swatches = CEO_AVATAR_COLORS.map(function (hex) {
+      var selected = hex === authState.signupColor;
+      return '<button type="button" class="color-swatch' + (selected ? ' is-selected' : '') + '" data-action="auth-color" data-color="' + hex + '" style="--sw:' + hex + '" aria-label="Accent color ' + hex + '" aria-pressed="' + selected + '"></button>';
+    }).join('');
+
+    mount.innerHTML =
+      '<form class="auth-form" id="auth-form" novalidate>' +
+        '<div class="auth-grid-2">' +
+          '<label class="auth-field"><span>Full Name</span><input type="text" id="auth-name" name="name" autocomplete="name" placeholder="Alex Rivera" required></label>' +
+          '<label class="auth-field"><span>Title</span><input type="text" id="auth-title" name="title" placeholder="Founder & CEO" value="Founder & CEO"></label>' +
+        '</div>' +
+        '<div class="auth-grid-2">' +
+          '<label class="auth-field"><span>Email</span><input type="email" id="auth-email" name="email" autocomplete="email" placeholder="alex@company.com" required></label>' +
+          '<label class="auth-field"><span>Company / Workspace</span><input type="text" id="auth-company" name="company" placeholder="AgentRoster HQ" value="AgentRoster HQ"></label>' +
+        '</div>' +
+        '<div class="auth-grid-2">' +
+          '<label class="auth-field"><span>Password (min 8 chars)</span><input type="password" id="auth-password" name="password" autocomplete="new-password" placeholder="At least 8 characters" required></label>' +
+          '<label class="auth-field"><span>Confirm Password</span><input type="password" id="auth-confirm" name="confirm" autocomplete="new-password" placeholder="Repeat password" required></label>' +
+        '</div>' +
+        '<div class="auth-field"><span>Executive Accent</span><div class="swatch-row" role="group" aria-label="Choose avatar accent color">' + swatches + '</div></div>' +
+        '<button type="submit" class="btn btn-primary auth-submit">' + icon('shield') + '<span>Create CEO Account &amp; Sign In</span></button>' +
+      '</form>';
+  }
+
+  function showAuthError(message) {
+    var err = $('#auth-error');
+    if (!err) return;
+    err.textContent = message;
+    err.hidden = false;
+  }
+
+  function openAuthModal(mode, subtitle, afterLogin) {
+    var bd = $('#auth-backdrop');
+    if (!bd) return;
+    authState.lastFocus = document.activeElement;
+    authState.open = true;
+    authState.mode = mode === 'signup' ? 'signup' : (loadCeoUsers().length === 0 ? 'signup' : 'login');
+    authState.subtitle = subtitle || '';
+    authState.pendingCallback = typeof afterLogin === 'function' ? afterLogin : null;
+    bd.hidden = false;
+    renderAuthForm();
+    setTimeout(function () {
+      var first = $('#auth-name') || $('#auth-email');
+      if (first) first.focus();
+    }, 10);
+  }
+
+  function closeAuthModal() {
+    var bd = $('#auth-backdrop');
+    if (!bd || !authState.open) return;
+    authState.open = false;
+    authState.pendingCallback = null;
+    authState.subtitle = '';
+    bd.hidden = true;
+    if (authState.lastFocus && typeof authState.lastFocus.focus === 'function') {
+      authState.lastFocus.focus({ preventScroll: true });
+    }
+    authState.lastFocus = null;
+  }
+
+  function finishAuthSuccess(user, toastMsg) {
+    writeJsonStorage(CEO_STORAGE_SESSION, { userId: user.id, signedInAt: new Date().toISOString() });
+    var cb = authState.pendingCallback;
+    closeAuthModal();
+    syncCeoTopbar();
+    renderCeoView();
+    if (state.view === 'office') renderOfficeView();
+    showToast(toastMsg, 'ok');
+    if (cb) cb(user);
+  }
+
+  function handleAuthSubmit(form) {
+    var submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    var restore = function () { if (submitBtn) submitBtn.disabled = false; };
+
+    if (authState.mode === 'signup') {
+      var name = String(($('#auth-name') || {}).value || '').trim();
+      var title = String(($('#auth-title') || {}).value || 'Founder & CEO').trim() || 'Founder & CEO';
+      var email = String(($('#auth-email') || {}).value || '').trim().toLowerCase();
+      var company = String(($('#auth-company') || {}).value || 'AgentRoster HQ').trim() || 'AgentRoster HQ';
+      var password = String(($('#auth-password') || {}).value || '');
+      var confirm = String(($('#auth-confirm') || {}).value || '');
+
+      if (name.length < 2) { showAuthError('Please enter your full name (at least 2 characters).'); restore(); return; }
+      if (!EMAIL_RE.test(email)) { showAuthError('Please enter a valid email address.'); restore(); return; }
+      if (password.length < 8) { showAuthError('Password must be at least 8 characters long.'); restore(); return; }
+      if (password !== confirm) { showAuthError('Passwords do not match.'); restore(); return; }
+
+      var users = loadCeoUsers();
+      if (users.some(function (u) { return u.email === email; })) {
+        showAuthError('An account with that email already exists in this browser. Switch to Log In.');
+        restore();
+        return;
+      }
+      hashPassword(password, '').then(function (hashed) {
+        var now = new Date().toISOString();
+        var user = {
+          id: 'ceo-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+          name: name,
+          email: email,
+          title: title,
+          company: company,
+          color: sanitizeCeoColor(authState.signupColor),
+          saltHex: hashed.saltHex,
+          hashHex: hashed.hashHex,
+          createdAt: now,
+          updatedAt: now
+        };
+        users.push(user);
+        saveCeoUsers(users);
+        finishAuthSuccess(user, 'Welcome, ' + user.name + ' — CEO profile created');
+      }).catch(function (err) {
+        showAuthError(err && err.message ? err.message : 'Unable to hash password.');
+        restore();
+      });
+      return;
+    }
+
+    var loginEmail = String(($('#auth-email') || {}).value || '').trim().toLowerCase();
+    var loginPass = String(($('#auth-password') || {}).value || '');
+    if (!EMAIL_RE.test(loginEmail) || !loginPass) {
+      showAuthError('Enter your email and password.');
+      restore();
+      return;
+    }
+    var allUsers = loadCeoUsers();
+    var matched = null;
+    for (var i = 0; i < allUsers.length; i += 1) {
+      if (allUsers[i].email === loginEmail) { matched = allUsers[i]; break; }
+    }
+    if (!matched) {
+      showAuthError('Invalid email or password.');
+      restore();
+      return;
+    }
+    hashPassword(loginPass, matched.saltHex).then(function (hashed) {
+      if (!safeHexEqual(hashed.hashHex, matched.hashHex)) {
+        showAuthError('Invalid email or password.');
+        restore();
+        return;
+      }
+      finishAuthSuccess(matched, 'Signed in as ' + matched.name + ' (CEO)');
+    }).catch(function (err) {
+      showAuthError(err && err.message ? err.message : 'Unable to verify password.');
+      restore();
+    });
+  }
+
+  function handleCeoProfileSubmit() {
+    var ceo = currentCeo();
+    if (!ceo) return;
+    var name = String(($('#ceo-edit-name') || {}).value || '').trim();
+    var title = String(($('#ceo-edit-title') || {}).value || 'Founder & CEO').trim() || 'Founder & CEO';
+    var company = String(($('#ceo-edit-company') || {}).value || 'AgentRoster HQ').trim() || 'AgentRoster HQ';
+    if (name.length < 2) {
+      showToast('Name must be at least 2 characters.', 'err');
+      return;
+    }
+    var users = loadCeoUsers();
+    for (var i = 0; i < users.length; i += 1) {
+      if (users[i].id === ceo.id) {
+        users[i].name = name;
+        users[i].title = title;
+        users[i].company = company;
+        users[i].color = sanitizeCeoColor(authState.signupColor || users[i].color);
+        users[i].updatedAt = new Date().toISOString();
+        break;
+      }
+    }
+    saveCeoUsers(users);
+    state.ceoEditOpen = false;
+    syncCeoTopbar();
+    renderCeoView();
+    if (state.view === 'office') renderOfficeView();
+    showToast('CEO profile updated', 'ok');
+  }
+
+  function logoutCeo() {
+    try { localStorage.removeItem(CEO_STORAGE_SESSION); } catch (e) { /* ignore */ }
+    state.ceoEditOpen = false;
+    syncCeoTopbar();
+    renderCeoView();
+    if (state.view === 'office') renderOfficeView();
+    showToast('Signed out of CEO session', 'ok');
+  }
+
+  function renderCeoView() {
+    var root = $('#view-ceo');
+    if (!root) return;
+    var ceo = currentCeo();
+    var all = loadApprovals();
+    var pending = all.filter(function (a) { return a.status === 'pending'; });
+    var approved = all.filter(function (a) { return a.status === 'approved'; });
+    var changes = all.filter(function (a) { return a.status === 'changes-requested'; });
+    var filter = state.ceoFilter || 'pending';
+    var visible = filter === 'all' ? all : all.filter(function (a) { return a.status === filter; });
+    var gate = DATA.ceoGate || {};
+
+    var profileCardHtml = '';
+    if (ceo) {
+      var color = sanitizeCeoColor(ceo.color);
+      var editSwatches = CEO_AVATAR_COLORS.map(function (hex) {
+        var sel = hex === sanitizeCeoColor(authState.signupColor || ceo.color);
+        return '<button type="button" class="color-swatch' + (sel ? ' is-selected' : '') + '" data-action="ceo-edit-color" data-color="' + hex + '" style="--sw:' + hex + '" aria-pressed="' + sel + '" aria-label="Accent color ' + hex + '"></button>';
+      }).join('');
+      var editHtml = state.ceoEditOpen
+        ? '<form class="ceo-edit-form" id="ceo-edit-form" novalidate>' +
+            '<div class="auth-grid-2">' +
+              '<label class="auth-field"><span>Full Name</span><input type="text" id="ceo-edit-name" value="' + esc(ceo.name) + '" required></label>' +
+              '<label class="auth-field"><span>Title</span><input type="text" id="ceo-edit-title" value="' + esc(ceo.title || 'Founder & CEO') + '"></label>' +
+            '</div>' +
+            '<div class="auth-grid-2">' +
+              '<label class="auth-field"><span>Company / Workspace</span><input type="text" id="ceo-edit-company" value="' + esc(ceo.company || 'AgentRoster HQ') + '"></label>' +
+              '<div class="auth-field"><span>Avatar Accent</span><div class="swatch-row">' + editSwatches + '</div></div>' +
+            '</div>' +
+            '<div class="ceo-edit-actions">' +
+              '<button type="submit" class="btn btn-primary btn-sm">' + icon('check') + '<span>Save Profile</span></button>' +
+              '<button type="button" class="btn btn-ghost btn-sm" data-action="ceo-edit-toggle">Cancel</button>' +
+            '</div>' +
+          '</form>'
+        : '';
+      profileCardHtml =
+        '<section class="ceo-profile-card" style="--ceo-accent:' + color + '" aria-label="CEO Profile">' +
+          '<div class="ceo-profile-main">' +
+            '<span class="ceo-avatar-lg" aria-hidden="true">' + esc(ceoInitials(ceo.name)) + '</span>' +
+            '<div class="ceo-profile-info">' +
+              '<div class="ceo-kicker">' + icon('shield') + '<span>EXECUTIVE APPROVER · FINAL GATE</span></div>' +
+              '<h3 class="ceo-name">' + esc(ceo.name) + '</h3>' +
+              '<div class="ceo-meta">' + esc(ceo.title || 'Founder & CEO') + ' · ' + esc(ceo.company || 'AgentRoster HQ') + ' · <code>' + esc(ceo.email) + '</code></div>' +
+              '<div class="ceo-badges">' +
+                '<span class="agi-stat-pill is-honest">' + icon('lock') + ' Local PBKDF2 Session</span>' +
+                '<span class="agi-stat-pill">' + icon('checkCircle') + ' Human Final Approver (L4 Gate)</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ceo-profile-actions">' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-action="ceo-edit-toggle">' + icon('sliders') + '<span>' + (state.ceoEditOpen ? 'Close Edit' : 'Edit Profile') + '</span></button>' +
+              '<button type="button" class="btn btn-ghost btn-sm" data-action="ceo-logout"><span>Log Out</span></button>' +
+            '</div>' +
+          '</div>' +
+          editHtml +
+        '</section>';
+    } else {
+      profileCardHtml =
+        '<section class="ceo-profile-card is-signed-out" aria-label="CEO Sign In Required">' +
+          '<div class="ceo-profile-main">' +
+            '<span class="ceo-avatar-lg is-guest" aria-hidden="true">' + icon('shield') + '</span>' +
+            '<div class="ceo-profile-info">' +
+              '<div class="ceo-kicker">' + icon('lock') + '<span>CEO SIGN-IN REQUIRED FOR APPROVALS</span></div>' +
+              '<h3 class="ceo-name">No CEO Signed In</h3>' +
+              '<div class="ceo-meta">Create your CEO profile or log in to approve, request revisions, and sign off on completed team work. All pending runs are previewed below in read-only mode.</div>' +
+            '</div>' +
+            '<div class="ceo-profile-actions">' +
+              '<button type="button" class="btn btn-primary btn-sm" data-action="auth-open" data-mode="signup">' + icon('shield') + '<span>Sign Up as CEO</span></button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-action="auth-open" data-mode="login"><span>Log In</span></button>' +
+            '</div>' +
+          '</div>' +
+          '<p class="ceo-auth-note">' + icon('info') + '<span>' + esc(gate.authNotice || 'Local browser storage only with Web Crypto PBKDF2-SHA256 hashing. Connect a backend auth provider for multi-device enforcement.') + '</span></p>' +
+        '</section>';
+    }
+
+    var kpisHtml = '<div class="ceo-kpi-grid">' +
+      '<div class="ceo-kpi" style="--stat-accent:#f59e0b"><span class="ceo-kpi-label">Pending Approval</span><strong class="ceo-kpi-val">' + pending.length + '</strong></div>' +
+      '<div class="ceo-kpi" style="--stat-accent:#10b981"><span class="ceo-kpi-label">Approved</span><strong class="ceo-kpi-val">' + approved.length + '</strong></div>' +
+      '<div class="ceo-kpi" style="--stat-accent:#fb7185"><span class="ceo-kpi-label">Changes Requested</span><strong class="ceo-kpi-val">' + changes.length + '</strong></div>' +
+      '<div class="ceo-kpi" style="--stat-accent:#38bdf8"><span class="ceo-kpi-label">Total Submissions</span><strong class="ceo-kpi-val">' + all.length + '</strong></div>' +
+    '</div>';
+
+    var filterDefs = [
+      { id: 'pending', label: 'Pending', count: pending.length },
+      { id: 'approved', label: 'Approved', count: approved.length },
+      { id: 'changes-requested', label: 'Changes Requested', count: changes.length },
+      { id: 'all', label: 'All', count: all.length }
+    ];
+    var filterBarHtml = filterDefs.map(function (f) {
+      return '<button type="button" class="pill" data-action="ceo-filter" data-filter="' + f.id + '" aria-pressed="' + (filter === f.id) + '">' +
+        esc(f.label) + '<span class="pill-count">' + f.count + '</span></button>';
+    }).join('');
+
+    var cardsHtml = visible.length ? visible.map(function (item) {
+      var stTone = item.status === 'approved' ? 'pass' : (item.status === 'changes-requested' ? 'fail' : 'warn');
+      var stLabel = item.status === 'approved' ? 'APPROVED' : (item.status === 'changes-requested' ? 'CHANGES REQUESTED' : 'PENDING CEO');
+      var artsHtml = (item.artifacts || []).slice(0, 6).map(function (p) {
+        return '<code class="ceo-artifact-chip">' + esc(p) + '</code>';
+      }).join('');
+      if ((item.artifacts || []).length > 6) {
+        artsHtml += '<span class="muted-text">+' + (item.artifacts.length - 6) + ' more</span>';
+      }
+      var draftNote = state.ceoDraftNotes[item.id] !== undefined ? state.ceoDraftNotes[item.id] : '';
+      var decisionMeta = item.decisionBy
+        ? '<div class="ceo-decision-meta">Decided by <strong>' + esc(item.decisionBy) + '</strong> on <code>' + esc(formatWhen(item.decisionAt)) + '</code>' + (item.note ? ' — “' + esc(item.note) + '”' : '') + '</div>'
+        : '';
+      var historyRows = (item.history || []).slice().reverse().map(function (h) {
+        return '<li><span class="ceo-hist-act">' + esc(h.action) + '</span> <strong>' + esc(h.by) + '</strong> · <span class="muted-text">' + esc(formatWhen(h.at)) + '</span>' + (h.note ? '<div class="ceo-hist-note">' + esc(h.note) + '</div>' : '') + '</li>';
+      }).join('');
+      return '<article class="ceo-approval-card is-' + esc(item.status) + '">' +
+        '<div class="ceo-app-head">' +
+          '<div class="ceo-app-title-wrap">' +
+            '<div class="ceo-app-meta">' +
+              '<span class="pb-id-chip">' + esc(item.runId) + '</span>' +
+              '<span class="provider-pill">' + esc(item.source === 'hq-simulation' ? 'HQ Simulation' : 'Repo Run') + '</span>' +
+              '<span class="muted-text">by <code>' + esc(item.submittedBy) + '</code> · ' + esc(formatWhen(item.submittedAt)) + '</span>' +
+            '</div>' +
+            '<h4>' + esc(item.title) + '</h4>' +
+          '</div>' +
+          '<span class="status-pill ' + stTone + '">' + esc(stLabel) + '</span>' +
+        '</div>' +
+        '<p class="ceo-app-summary">' + esc(item.summary) + '</p>' +
+        '<div class="ceo-artifacts">' + artsHtml + '</div>' +
+        decisionMeta +
+        '<div class="ceo-controls">' +
+          '<textarea class="ceo-note-input" rows="2" data-approval-note="' + esc(item.id) + '" placeholder="' + esc(ceo ? 'Add executive approval condition or revision feedback for the team...' : 'Sign in as CEO to submit approval or revision notes...') + '">' + esc(draftNote) + '</textarea>' +
+          '<div class="ceo-btn-row">' +
+            (item.status !== 'approved'
+              ? '<button type="button" class="btn btn-primary btn-sm" data-action="ceo-decide" data-decision="approved" data-id="' + esc(item.id) + '">' + icon('checkCircle') + '<span>Approve</span></button>'
+              : '') +
+            (item.status !== 'changes-requested'
+              ? '<button type="button" class="btn btn-secondary btn-sm ceo-btn-revise" data-action="ceo-decide" data-decision="changes-requested" data-id="' + esc(item.id) + '">' + icon('alert') + '<span>Request Changes</span></button>'
+              : '') +
+            (item.status !== 'pending'
+              ? '<button type="button" class="btn btn-ghost btn-sm" data-action="ceo-decide" data-decision="pending" data-id="' + esc(item.id) + '"><span>Reopen</span></button>'
+              : '') +
+            copyButton('ceo-signoff:' + item.id, 'Copy Sign-Off MD', 'copy') +
+          '</div>' +
+        '</div>' +
+        '<details class="ceo-history"><summary>Decision audit trail (' + (item.history || []).length + ')</summary><ul>' + historyRows + '</ul></details>' +
+      '</article>';
+    }).join('') : '<div class="empty-state"><h3>No items in “' + esc(filter) + '”</h3><p>Run a playbook simulation in <strong>Office</strong> or switch filters to review other team deliverables.</p><button type="button" class="btn btn-primary btn-sm" data-action="nav" data-view="office">Open Agent HQ</button></div>';
+
+    var tplRaw = DATA.ceoApprovalTemplate || '';
+    root.innerHTML =
+      '<div class="section-head"><div>' +
+        '<h2>CEO Profile &amp; Final Approval Desk</h2>' +
+        '<p>Every completed playbook run routes here after the 10-agent team finishes QA and security gates. Only the signed-in CEO can issue final approval or request revisions.</p>' +
+      '</div></div>' +
+      profileCardHtml +
+      kpisHtml +
+      '<section class="ceo-queue-section" aria-label="Approval Queue">' +
+        '<div class="ceo-queue-head">' +
+          '<div class="pill-row">' + filterBarHtml + '</div>' +
+          '<div class="ceo-queue-actions">' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="nav" data-view="office">' + icon('play') + '<span>Run Playbook in HQ</span></button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="ceo-reset-queue">' + icon('rotate') + '<span>Reset seed runs</span></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ceo-approval-list">' + cardsHtml + '</div>' +
+      '</section>' +
+      (tplRaw ? '<section class="agi-section" aria-label="CEO approval template">' +
+        '<div class="agi-section-head"><h3>Sign-Off Contract Template (<code>' + esc(DATA.ceoApprovalTemplatePath || 'templates/ceo-approval.md') + '</code>)</h3>' +
+        '<p>Copy a filled sign-off from any queue card above into <code>runs/&lt;run-id&gt;/99-ceo-approval.md</code> to commit the CEO decision to git.</p></div>' +
+        codeViewerHtml({ path: DATA.ceoApprovalTemplatePath || 'templates/ceo-approval.md', meta: 'Markdown · ' + tplRaw.split('\n').length + ' lines', copyKey: 'ceo-template', copyLabel: 'Copy template', codeHtml: highlightMarkdownSource(tplRaw), ariaLabel: 'CEO approval template' }) +
+      '</section>' : '');
   }
 
   function renderConfigView() {
@@ -3565,9 +4290,21 @@
       '</div>';
     }
 
+    var ceo = currentCeo();
+    var pendingCount = pendingApprovalsCount();
+    var ceoCardHtml = '<button type="button" class="hq-ceo-card' + (ceo ? ' is-signed-in' : '') + '" data-action="ceo-top-click"' + (ceo ? ' style="--ceo-accent:' + sanitizeCeoColor(ceo.color) + '"' : '') + '>' +
+      '<span class="hq-ceo-av" aria-hidden="true">' + (ceo ? esc(ceoInitials(ceo.name)) : icon('shield')) + '</span>' +
+      '<span class="hq-ceo-text">' +
+        '<span class="hq-ceo-kicker">EXECUTIVE GATE · CEO</span>' +
+        '<span class="hq-ceo-name">' + esc(ceo ? ceo.name : 'Sign in as CEO') + '</span>' +
+      '</span>' +
+      '<span class="hq-ceo-badge' + (pendingCount > 0 ? ' has-pending' : '') + '">' + (pendingCount > 0 ? pendingCount + ' due' : 'Clear') + '</span>' +
+    '</button>';
+
     host.innerHTML =
       '<div class="office-shell">' +
         '<aside class="office-sidebar" aria-label="Floor directory by department">' +
+          ceoCardHtml +
           '<div class="office-sidebar-head">' +
             '<span class="office-sidebar-title">Floor Directory</span>' +
             '<span class="office-sidebar-count">6 zones · ' + DATA.agents.length + '</span>' +
@@ -3578,15 +4315,16 @@
           '<div class="office-toolbar">' +
             '<div class="office-toolbar-left">' +
               '<h1 class="hq-blueprint-badge"><span>FLOOR 01</span> · AGENT HQ</h1>' +
-              '<span class="office-live-pill' + (sim.running ? ' is-simulating' : '') + '"><span class="live-dot" aria-hidden="true"></span>' + (sim.running ? 'Simulating' : (sim.done ? 'Complete' : DATA.meta.counts.smokePassed + '/' + DATA.meta.counts.smokeTotal + ' Ready')) + '</span>' +
+              '<span class="office-live-pill' + (sim.running ? ' is-simulating' : '') + '"><span class="live-dot" aria-hidden="true"></span>' + (sim.running ? 'Simulating' : (sim.done ? 'CEO Review' : DATA.meta.counts.smokePassed + '/' + DATA.meta.counts.smokeTotal + ' Ready')) + '</span>' +
               '<button type="button" id="hq-mode-chip" class="hq-mode-chip" data-action="theme-toggle" title="' + (isLight ? 'Daylight studio — click to switch to Night Shift' : 'Night Shift studio — click to switch to Daylight') + '">' + icon(isLight ? 'sun' : 'moon') + '<span>' + (isLight ? 'Daylight' : 'Night Shift') + '</span></button>' +
             '</div>' +
             '<div class="office-controls">' +
               '<label class="sr-only" for="office-playbook-select">Select playbook to simulate</label>' +
               '<select id="office-playbook-select" class="office-select" aria-label="Select playbook to simulate">' + playbookOptions + '</select>' +
               '<button type="button" class="btn btn-primary btn-sm" data-action="office-sim-run">' + icon(sim.running && !sim.paused ? 'rotate' : 'play') + '<span>' + (sim.running ? (sim.paused ? 'Resume' : 'Pause') : (sim.done ? 'Replay' : 'Run Playbook')) + '</span></button>' +
+              (sim.done ? '<button type="button" class="btn btn-secondary btn-sm" data-action="ceo-review-latest">' + icon('shield') + '<span>CEO Review</span></button>' : '') +
               ((sim.running || sim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-prev"' + (sim.stageIndex <= 0 ? ' disabled' : '') + ' aria-label="Previous stage"><span>Prev</span></button>' : '') +
-              ((sim.running || sim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-next"' + (sim.done || sim.stageIndex + 1 >= sim.stageCount ? ' disabled' : '') + ' aria-label="Next stage"><span>Next</span></button>' : '') +
+              ((sim.running || sim.done) ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-next"' + (sim.done ? ' disabled' : '') + ' aria-label="' + (!sim.done && sim.stageIndex + 1 === sim.stageCount ? 'Finish and send to CEO' : 'Next stage') + '"><span>' + (!sim.done && sim.stageIndex + 1 === sim.stageCount ? 'Send to CEO' : 'Next') + '</span></button>' : '') +
               (simOn ? '<button type="button" class="btn btn-ghost btn-sm" data-action="office-sim-reset"><span>Reset</span></button>' : '') +
               '<button type="button" class="btn btn-ghost btn-sm" data-action="office-motion-toggle" aria-pressed="' + state.officeMotion + '"><span>Motion: ' + (state.officeMotion ? 'On' : 'Off') + '</span></button>' +
             '</div>' +
@@ -3745,10 +4483,18 @@
     });
     if (idx >= pb.stages.length) {
       clearOfficeTimers();
+      var wasAlreadyDone = state.officeSim.done;
+      var submitted = null;
+      if (!wasAlreadyDone) {
+        submitted = submitPlaybookToCeoQueue(pb, allParticipants);
+        showToast('Sent "' + pb.name + '" to CEO Approval Desk', 'ok');
+      }
+      var activeCeo = currentCeo();
       state.officeSim = {
         running: false, paused: false, done: true,
+        submittedId: submitted ? submitted.id : state.officeSim.submittedId,
         stageIndex: pb.stages.length, stageCount: pb.stages.length,
-        banner: pb.name + ' complete · ' + allParticipants.length + ' stations verified · Click any desk to inspect',
+        banner: pb.name + ' complete · Sent to CEO (' + (activeCeo ? activeCeo.name : 'sign in required') + ') for final approval',
         activeIds: [], doneIds: allParticipants, participatingIds: allParticipants, arcs: []
       };
       renderOfficeView();
@@ -3844,6 +4590,7 @@
     if (state.view === 'playbooks') return '#playbooks';
     if (state.view === 'agi') return '#agi';
     if (state.view === 'config') return '#config';
+    if (state.view === 'ceo') return '#ceo';
     if (state.mode === 'inspector') {
       return state.selectedAgentId
         ? '#agents/inspector/' + encodeURIComponent(state.selectedAgentId) + '/' + state.tab
@@ -3878,7 +4625,7 @@
     var parts = raw.split('/').filter(Boolean).map(function (p) {
       try { return decodeURIComponent(p); } catch (e) { return p; }
     });
-    var view = ['office', 'agents', 'playbooks', 'agi', 'config'].indexOf(parts[0]) !== -1 ? parts[0] : 'office';
+    var view = ['office', 'agents', 'playbooks', 'agi', 'config', 'ceo'].indexOf(parts[0]) !== -1 ? parts[0] : 'office';
     if (view !== 'agents') return { view: view };
     var mode = parts[1] === 'inspector' ? 'inspector' : 'grid';
     var id = parts[2] && agentById(parts[2]) ? parts[2] : null;
@@ -3900,17 +4647,20 @@
     var vp = $('#view-playbooks');
     var vag = $('#view-agi');
     var vc = $('#view-config');
+    var vceo = $('#view-ceo');
     if (vo) vo.hidden = state.view !== 'office';
     if (va) va.hidden = state.view !== 'agents';
     if (vp) vp.hidden = state.view !== 'playbooks';
     if (vag) vag.hidden = state.view !== 'agi';
     if (vc) vc.hidden = state.view !== 'config';
+    if (vceo) vceo.hidden = state.view !== 'ceo';
     if (state.view === 'office') renderOfficeView();
     if (state.view === 'agents') renderAgentsView();
+    if (state.view === 'ceo') renderCeoView();
   }
 
   function navigate(view) {
-    if (['office', 'agents', 'playbooks', 'agi', 'config'].indexOf(view) === -1) return;
+    if (['office', 'agents', 'playbooks', 'agi', 'config', 'ceo'].indexOf(view) === -1) return;
     if (view !== 'office' && state.officeSim.running) resetOfficeSim();
     if (view === 'agents' && state.view === 'agents' && state.drawerAgentId) {
       // Clicking Agents / the brand while a drawer is open simply closes the drawer.
@@ -4069,7 +4819,7 @@
 
   function applyRouteFromHash() {
     var p = parseHash();
-    if (p.view === 'office' || p.view === 'playbooks' || p.view === 'agi' || p.view === 'config') {
+    if (p.view === 'office' || p.view === 'playbooks' || p.view === 'agi' || p.view === 'config' || p.view === 'ceo') {
       closeDrawer({ immediate: true, skipHash: true, noFocus: true });
       state.view = p.view;
       state.mode = 'grid';
@@ -4289,6 +5039,72 @@
           renderAgiView();
         }
         break;
+      case 'ceo-top-click':
+      case 'ceo-review-latest':
+        state.ceoFilter = 'pending';
+        navigate('ceo');
+        break;
+      case 'auth-open':
+        openAuthModal(target.dataset.mode || 'login', '', null);
+        break;
+      case 'auth-close':
+        closeAuthModal();
+        break;
+      case 'auth-mode':
+        if (target.dataset.mode === 'login' || target.dataset.mode === 'signup') {
+          authState.mode = target.dataset.mode;
+          renderAuthForm();
+        }
+        break;
+      case 'auth-color':
+        if (target.dataset.color) {
+          authState.signupColor = sanitizeCeoColor(target.dataset.color);
+          $$('#auth-form .color-swatch').forEach(function (sw) {
+            var active = sw.dataset.color === authState.signupColor;
+            sw.classList.toggle('is-selected', active);
+            sw.setAttribute('aria-pressed', String(active));
+          });
+        }
+        break;
+      case 'ceo-edit-color':
+        if (target.dataset.color) {
+          authState.signupColor = sanitizeCeoColor(target.dataset.color);
+          $$('#ceo-edit-form .color-swatch').forEach(function (sw) {
+            var active = sw.dataset.color === authState.signupColor;
+            sw.classList.toggle('is-selected', active);
+            sw.setAttribute('aria-pressed', String(active));
+          });
+        }
+        break;
+      case 'ceo-edit-toggle': {
+        var curCeo = currentCeo();
+        if (curCeo && !state.ceoEditOpen) authState.signupColor = sanitizeCeoColor(curCeo.color);
+        state.ceoEditOpen = !state.ceoEditOpen;
+        renderCeoView();
+        break;
+      }
+      case 'ceo-logout':
+        logoutCeo();
+        break;
+      case 'ceo-filter':
+        if (target.dataset.filter) {
+          state.ceoFilter = target.dataset.filter;
+          renderCeoView();
+        }
+        break;
+      case 'ceo-decide':
+        if (target.dataset.id && target.dataset.decision) {
+          recordCeoDecision(target.dataset.id, target.dataset.decision, state.ceoDraftNotes[target.dataset.id] || '');
+        }
+        break;
+      case 'ceo-reset-queue':
+        saveApprovals(seedApprovalsList());
+        state.ceoDraftNotes = {};
+        syncCeoTopbar();
+        renderCeoView();
+        if (state.view === 'office') renderOfficeView();
+        showToast('Approval queue reset to repository runs', 'ok');
+        break;
       default:
         break;
     }
@@ -4365,6 +5181,27 @@
       keywords: 'agi autonomy deepmind coala reflexion arc-agi levels matrix',
       run: function () { navigate('agi'); }
     });
+    items.push({
+      group: 'Executive / CEO', icon: 'shield', label: 'Open CEO Profile & Approval Desk',
+      meta: pendingApprovalsCount() + ' pending',
+      keywords: 'ceo approval sign off review executive queue desk',
+      run: function () { state.ceoFilter = 'pending'; navigate('ceo'); }
+    });
+    if (currentCeo()) {
+      items.push({
+        group: 'Executive / CEO', icon: 'lock', label: 'Log Out CEO Session',
+        meta: currentCeo().email,
+        keywords: 'logout sign out ceo account session',
+        run: function () { logoutCeo(); }
+      });
+    } else {
+      items.push({
+        group: 'Executive / CEO', icon: 'lock', label: 'Sign In / Sign Up as CEO',
+        meta: 'Local PBKDF2',
+        keywords: 'login sign in sign up register ceo account auth',
+        run: function () { openAuthModal('signup', '', null); }
+      });
+    }
     PROFILE_ORDER.forEach(function (p) {
       items.push({
         group: 'Actions', icon: 'sliders', label: 'Switch reasoning profile: ' + p,
@@ -4455,8 +5292,14 @@
   function onDocumentKeydown(e) {
     if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
       e.preventDefault();
+      if (authState.open) closeAuthModal();
       if (cmdkState.open) closeCmdk();
       else openCmdk();
+      return;
+    }
+    if (authState.open && e.key === 'Escape') {
+      e.preventDefault();
+      closeAuthModal();
       return;
     }
     if (cmdkState.open) {
@@ -4576,8 +5419,28 @@
       } else if (e.target.id === 'builder-repo') {
         state.builderRepo = e.target.value;
         updateBuilderOutputOnly();
+      } else if (e.target.dataset && e.target.dataset.approvalNote) {
+        state.ceoDraftNotes[e.target.dataset.approvalNote] = e.target.value;
       }
     });
+
+    document.addEventListener('submit', function (e) {
+      if (!e.target) return;
+      if (e.target.id === 'auth-form') {
+        e.preventDefault();
+        handleAuthSubmit(e.target);
+      } else if (e.target.id === 'ceo-edit-form') {
+        e.preventDefault();
+        handleCeoProfileSubmit();
+      }
+    });
+
+    var authBd = $('#auth-backdrop');
+    if (authBd) {
+      authBd.addEventListener('click', function (e) {
+        if (e.target === authBd) closeAuthModal();
+      });
+    }
 
     var cmdkBd = $('#cmdk-backdrop');
     if (cmdkBd) {
@@ -4599,6 +5462,9 @@
     renderFilterPills();
     renderPlaybooksView();
     renderAgiView();
+    loadApprovals();
+    syncCeoTopbar();
+    renderCeoView();
     renderConfigView();
     bindEvents();
     var initialTheme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';

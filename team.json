@@ -1,11 +1,20 @@
 {
-  "schemaVersion": "1.5",
+  "schemaVersion": "1.6",
   "teamName": "Ten-Agent Team",
   "updatedAt": "2026-12-29",
-  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with approved fallback models, QA/security/DevOps/UI specialists, CoALA-inspired team memory, Reflexion logs, DeepMind autonomy caps (max Level 4), nine templates, and ten professional playbooks.",
+  "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with approved fallback models, QA/security/DevOps/UI specialists, CoALA-inspired team memory, Reflexion logs, DeepMind autonomy caps (max Level 4), CEO final approval gate, ten templates, and ten professional playbooks.",
   "fallbackPolicy": {
     "explicitApprovalRequired": true,
     "note": "Never silently switch providers or models. When a primary target hits a quota limit or outage, report the error clearly and offer the listed fallbackTargets in priority order."
+  },
+  "ceoGate": {
+    "required": true,
+    "role": "Chief Executive Officer (Logged-In User)",
+    "description": "After all team stages complete and pass QA/security gates, deliverables route to the logged-in CEO for final approval or revision feedback before any external side effects.",
+    "approvalTemplate": "templates/ceo-approval.md",
+    "decisions": ["pending", "approved", "changes-requested"],
+    "authMode": "local-browser-session-pbkdf2",
+    "authNotice": "Accounts and approvals run locally in this browser with Web Crypto PBKDF2-SHA256 password hashing (100,000 iterations, random 16-byte salt). No data leaves this device. Connect a backend auth provider for multi-device production enforcement."
   },
   "paths": {
     "coordinatorInstructions": "AGENTS.md",
@@ -23,7 +32,8 @@
     "qaReview": "templates/qa-review.md",
     "incidentPostmortem": "templates/incident-postmortem.md",
     "architectureRfc": "templates/architecture-rfc.md",
-    "reflexionLog": "templates/reflexion-log.md"
+    "reflexionLog": "templates/reflexion-log.md",
+    "ceoApproval": "templates/ceo-approval.md"
   },
   "agiFramework": {
     "status": "human-supervised-multi-agent-harness",

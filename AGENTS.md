@@ -26,7 +26,7 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
    - For `delegate_task`, pass `target.providerInstanceId`, `target.model`, and `target.options` verbatim (or apply an explicit `reasoningProfiles.<name>.overrides.<id>` entry). Always pass `options: {}` explicitly for `marketing-agent` so inherited options are cleared.
    - For top-level threads (`t3_thread_launch`, only when the user explicitly asks for separate threads), pass `modelSelection.instanceId`, `modelSelection.model`, and `modelSelection.options` verbatim.
 3. **Pass full role & template context.** Delegated children start with zero parent history. Every delegation must include:
-   - Absolute path to `agents/<id>.md` (and any task template: `engineering-spec.md`, `pr-checklist.md`, `research-brief.md`, `campaign-brief.md`, `qa-review.md`, `incident-postmortem.md`, `architecture-rfc.md`, `reflexion-log.md`).
+   - Absolute path to `agents/<id>.md` (and any task template: `engineering-spec.md`, `pr-checklist.md`, `research-brief.md`, `campaign-brief.md`, `qa-review.md`, `incident-postmortem.md`, `architecture-rfc.md`, `reflexion-log.md`, `ceo-approval.md`).
    - Exact input paths, audience, scope/non-goals, acceptance criteria, and output file path.
    - Instruction to complete [templates/handoff.md](./templates/handoff.md) section 2 and **not** spawn nested subagents unless explicitly asked.
 4. **Coordinate via run folders.** Scaffold runs with `scripts/new-run.ps1 -Playbook <id> -Slug <slug>` (creates `runs/<yyyy-mm-dd>-<slug>/00-brief.md` + `run.json`). Downstream agents read exact artifact files directly so facts, line numbers, and citations stay intact.
@@ -54,6 +54,9 @@ Switch profiles anytime using `reasoningProfiles` (`fast`, `balanced`, `deep`) i
     - Read [memory/procedural-lessons.md](./memory/procedural-lessons.md) before non-trivial engineering, PowerShell, Vercel, UI, or fallback work.
     - After real build/test/QA/security failures, capture the exact error, root cause, and verbal rule using [templates/reflexion-log.md](./templates/reflexion-log.md), log verified episodes in [memory/episodic-log.md](./memory/episodic-log.md), and promote general rules sparingly to [memory/procedural-lessons.md](./memory/procedural-lessons.md).
     - Respect each agent's DeepMind Table 2 `autonomyLevel` (capped at `0`–`4`; zero Level `5` unbounded agents). Keep all claims honest — AgentRoster is a human-supervised harness, **not** AGI.
+11. **Executive CEO Final Approval Gate (`schema v1.6`).**
+    - After all playbook stages complete and pass QA/security checks, route final deliverables to the human **CEO** (logged-in user) using [templates/ceo-approval.md](./templates/ceo-approval.md) (`pending` -> `approved` or `changes-requested`).
+    - Treat CEO `changes-requested` notes as grounded feedback (run the Reflexion loop before resubmitting). Hold external side effects until explicit CEO approval.
 
 ## Standard Routing Guide
 

@@ -860,6 +860,56 @@ function build() {
     })
     .filter(Boolean);
 
+  /* ---- CEO gate & real completed runs seed ---- */
+
+  const ceoGate = team.ceoGate && typeof team.ceoGate === 'object' ? team.ceoGate : null;
+  const ceoApprovalRel = nonEmptyString(team.templates?.ceoApproval) || nonEmptyString(ceoGate?.approvalTemplate) || 'templates/ceo-approval.md';
+  const ceoApprovalTemplate = readTextIfExists(ceoApprovalRel) || '';
+
+  const runsDirAbs = abs('runs');
+  const ceoSeedRuns = [];
+  if (fs.existsSync(runsDirAbs)) {
+    const runFolders = fs.readdirSync(runsDirAbs, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort()
+      .reverse();
+    for (const folder of runFolders) {
+      const folderAbs = path.join(runsDirAbs, folder);
+      const files = fs.readdirSync(folderAbs)
+        .filter((f) => /\.(md|json)$/i.test(f))
+        .sort();
+      if (!files.length) continue;
+      const mdFiles = files.filter((f) => f.toLowerCase().endsWith('.md'));
+      const primaryMd = mdFiles[mdFiles.length - 1] || files[0];
+      const primaryRel = `runs/${folder}/${primaryMd}`;
+      const rawDoc = readTextIfExists(primaryRel) || '';
+      const headingMatch = /^#\s+(.+)$/m.exec(rawDoc);
+      const titleFromFolder = titleCaseFromSlug(folder.replace(/^\d{4}-\d{2}-\d{2}-/, ''));
+      const title = headingMatch ? stripInlineMd(headingMatch[1]) : titleFromFolder;
+      const summaryBullets = extractSummaryBullets(rawDoc);
+      const fallbackSum = summaryBullets.length ? summaryBullets : extractFallbackSummary(rawDoc);
+      const summary = fallbackSum.length
+        ? stripInlineMd(fallbackSum[0]).slice(0, 220)
+        : `Completed team run with ${files.length} artifact file${files.length === 1 ? '' : 's'} ready for executive review.`;
+      const dateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(folder);
+      const submittedBy = extractYamlField(rawDoc, 'agent_id') || (folder.includes('smoke') ? 'all-10-agents' : 'team');
+      const qaRaw = extractYamlField(rawDoc, 'qa_gate') || extractYamlField(rawDoc, 'status') || 'complete';
+      ceoSeedRuns.push({
+        id: `seed-${folder}`,
+        runId: folder,
+        title,
+        playbookId: folder.includes('smoke') ? 'smoke-test' : 'custom-run',
+        summary,
+        artifacts: files.map((f) => `runs/${folder}/${f}`),
+        submittedBy,
+        submittedAt: dateMatch ? `${dateMatch[1]}T18:00:00Z` : new Date().toISOString(),
+        qaGate: qaRaw.toLowerCase(),
+        source: 'repo-run',
+      });
+    }
+  }
+
   const data = {
     meta,
     hero,
@@ -872,6 +922,10 @@ function build() {
     fallbackPolicy: team.fallbackPolicy && typeof team.fallbackPolicy === 'object' ? team.fallbackPolicy : null,
     agiFramework,
     memoryDocs,
+    ceoGate,
+    ceoApprovalTemplate,
+    ceoApprovalTemplatePath: ceoApprovalRel,
+    ceoSeedRuns,
     templatesMap: team.templates && typeof team.templates === 'object' ? team.templates : {},
     teamJsonRaw: teamRaw,
     teamJsonPath: REL.team,
@@ -909,6 +963,7 @@ function main() {
   console.log(`  Playbooks:   ${meta.counts.playbooks} (${meta.counts.stages} stages)`);
   console.log(`  Smoke tests: ${passed}/${meta.counts.smokeTotal} PASS${meta.smokeDate ? ` (${meta.smokeDate})` : ''}`);
   console.log(`  Memory docs: ${data.memoryDocs.length} (${data.agiFramework ? `AGI ceiling L${data.agiFramework.autonomyCeiling}` : 'no agiFramework'})`);
+  console.log(`  CEO queue:   ${data.ceoSeedRuns.length} real repo run(s)`);
   console.log(`  Copy source: ${meta.copySource}`);
   if (meta.copyWarning) console.warn(`  Warning: ${meta.copyWarning}`);
   const missingSmoke = data.agents.filter((a) => !a.smoke.runId).map((a) => a.id);
