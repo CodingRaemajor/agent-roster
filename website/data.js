@@ -6,7 +6,7 @@ window.AGENT_TEAM_DATA = {
     "schemaVersion": "1.6",
     "updatedAt": "2026-12-29",
     "description": "High-rigor T3 Code ten-agent team combining OpenCode free open-weight models, Gemini via Antigravity, and Codex, with approved fallback models, QA/security/DevOps/UI specialists, CoALA-inspired team memory, Reflexion logs, DeepMind autonomy caps (max Level 4), CEO final approval gate, ten templates, and ten professional playbooks.",
-    "generatedAt": "2026-12-30T02:53:54.943Z",
+    "generatedAt": "2026-12-30T03:10:12.324Z",
     "generator": "website/build.mjs",
     "runId": "2026-12-28-agent-website",
     "smokeRunId": "2026-12-28-smoke-test",

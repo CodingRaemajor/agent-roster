@@ -113,6 +113,7 @@ You can browse prompts, coordinate the same 6-agent workflow, and run the direct
 
 ## CEO Profile, Auth & Final Approval Gate (`schema v1.6`)
 
+- **Introduction landing page (`#intro`):** New signed-out visitors land on the Introduction page featuring the live interactive **`Agent HQ · Floor 01`** office preview. Clicking locked views (`Agents`, `Playbooks`, `AGI`, `Config & CLI`, `CEO`) or deep-linking to them prompts **Log In / Sign Up as CEO** to unlock the full workspace.
 - **Final human sign-off:** Every completed playbook simulation (and every run documented with [templates/ceo-approval.md](./templates/ceo-approval.md)) routes to the **CEO Profile & Approval Desk** (`#ceo`), where the logged-in user can **Approve**, **Request Changes** (with revision feedback), **Reopen**, or copy a filled `99-ceo-approval.md` sign-off sheet.
 - **Sign Up & Log In (local browser session):** Uses Web Crypto **PBKDF2-SHA256** (`100,000` iterations, random 16-byte salt) to store password hashes in browser `localStorage` alongside the CEO profile (`name`, `email`, `title`, `company`, avatar color) and approval audit log. Zero plaintext passwords are stored.
 - **Honest security boundary:** Because AgentRoster is a static site (`dist/` has no backend database or server secrets), sign-up/log-in and approvals are **scoped to this browser**—not multi-device production authentication. To enforce server-side auth across devices, connect a backend provider (e.g., Supabase Auth + Postgres or Vercel Serverless Functions + database).

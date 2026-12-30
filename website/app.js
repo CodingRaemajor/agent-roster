@@ -246,7 +246,23 @@
   };
 
   var cmdkState = { open: false, query: '', activeIndex: 0, items: [], lastFocus: null };
-  var authState = { open: false, mode: 'login', signupColor: '#f59e0b', subtitle: '', pendingCallback: null, lastFocus: null };
+  var authState = { open: false, mode: 'login', signupColor: '#f59e0b', subtitle: '', pendingCallback: null, pendingRoute: null, lastFocus: null };
+
+  function isGatedView(view) {
+    return ['agents', 'playbooks', 'agi', 'config', 'ceo'].indexOf(view) !== -1;
+  }
+
+  function requireCeoAccess(view, opts, callback) {
+    if (currentCeo()) return true;
+    opts = opts || {};
+    authState.pendingRoute = { view: view || 'agents', mode: opts.mode || 'grid', id: opts.id || null, tab: opts.tab || 'overview' };
+    openAuthModal(
+      loadCeoUsers().length === 0 ? 'signup' : 'login',
+      opts.subtitle || 'Log in or sign up as CEO to unlock the Agents directory, Playbooks, AGI Memory, and Approval Desk.',
+      callback || null
+    );
+    return false;
+  }
 
   var officeSimTimer = null;
   var officeSimRaf = null;
@@ -2044,9 +2060,10 @@
     var btn = $('#ceo-top-btn');
     var label = $('#ceo-top-label');
     var badge = $('#ceo-top-count');
-    if (!btn || !label || !badge) return;
     var ceo = currentCeo();
     var pending = pendingApprovalsCount();
+    document.body.classList.toggle('is-guest', !ceo);
+    if (!btn || !label || !badge) return;
     if (ceo) {
       var firstName = String(ceo.name || 'CEO').trim().split(/\s+/)[0];
       btn.classList.add('is-signed-in');
@@ -2054,17 +2071,18 @@
       label.textContent = firstName + ' · CEO';
       btn.setAttribute('aria-label', 'Open CEO Profile for ' + ceo.name + ' (' + pending + ' pending approvals)');
       btn.title = ceo.name + ' — ' + (ceo.title || 'CEO') + ' (' + pending + ' pending)';
+      if (pending > 0) {
+        badge.textContent = String(pending);
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
     } else {
       btn.classList.remove('is-signed-in');
       btn.style.removeProperty('--ceo-accent');
-      label.textContent = 'Sign in';
-      btn.setAttribute('aria-label', 'Sign in or sign up as CEO (' + pending + ' pending approvals)');
-      btn.title = 'Sign in or create your CEO account';
-    }
-    if (pending > 0) {
-      badge.textContent = String(pending);
-      badge.hidden = false;
-    } else {
+      label.textContent = 'Sign Up';
+      btn.setAttribute('aria-label', 'Sign up as CEO to unlock AgentRoster');
+      btn.title = 'Create your CEO profile to unlock Agents & Approvals';
       badge.hidden = true;
     }
   }
@@ -2161,12 +2179,36 @@
   function finishAuthSuccess(user, toastMsg) {
     writeJsonStorage(CEO_STORAGE_SESSION, { userId: user.id, signedInAt: new Date().toISOString() });
     var cb = authState.pendingCallback;
+    var route = authState.pendingRoute;
+    authState.pendingRoute = null;
     closeAuthModal();
     syncCeoTopbar();
-    renderCeoView();
-    if (state.view === 'office') renderOfficeView();
+    if (cb) {
+      render();
+      renderCeoView();
+      cb(user);
+    } else if (route && route.view) {
+      state.view = route.view;
+      if (route.view === 'agents') {
+        state.mode = route.mode === 'inspector' ? 'inspector' : 'grid';
+        if (route.id && agentById(route.id)) {
+          if (state.mode === 'inspector') state.selectedAgentId = route.id;
+          else state.drawerAgentId = route.id;
+        }
+        state.tab = TABS.indexOf(route.tab) !== -1 ? route.tab : 'overview';
+      }
+      render();
+      syncHash(true);
+    } else if (state.view === 'intro') {
+      state.view = 'agents';
+      state.mode = 'grid';
+      render();
+      syncHash(true);
+    } else {
+      render();
+      renderCeoView();
+    }
     showToast(toastMsg, 'ok');
-    if (cb) cb(user);
   }
 
   function handleAuthSubmit(form) {
@@ -2278,11 +2320,119 @@
 
   function logoutCeo() {
     try { localStorage.removeItem(CEO_STORAGE_SESSION); } catch (e) { /* ignore */ }
+    clearOfficeTimers();
     state.ceoEditOpen = false;
+    authState.pendingRoute = null;
+    closeDrawer({ immediate: true, skipHash: true, noFocus: true });
+    state.view = 'intro';
     syncCeoTopbar();
-    renderCeoView();
-    if (state.view === 'office') renderOfficeView();
-    showToast('Signed out of CEO session', 'ok');
+    render();
+    syncHash(true);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    showToast('Signed out — back on introduction page', 'ok');
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /* 12d. Introduction Landing Page (with live embedded Agent HQ Office)    */
+  /* ---------------------------------------------------------------------- */
+
+  function renderIntroView() {
+    var root = $('#view-intro');
+    if (!root) return;
+    var counts = DATA.meta.counts || {};
+    var provCards = (DATA.providers || []).map(function (p) {
+      return '<article class="intro-prov-card">' +
+        '<div class="intro-prov-head">' +
+          '<span class="provider-dot prov-' + esc(p.id) + '" aria-hidden="true"></span>' +
+          '<strong>' + esc(p.displayName) + '</strong>' +
+          '<span class="intro-prov-count">' + p.agentCount + ' agent' + (p.agentCount === 1 ? '' : 's') + '</span>' +
+        '</div>' +
+        '<p>' + esc(p.usedFor || '') + '</p>' +
+      '</article>';
+    }).join('');
+
+    root.innerHTML =
+      '<section class="intro-hero" aria-labelledby="intro-hero-title">' +
+        '<div class="intro-hero-inner">' +
+          '<div class="intro-badges">' +
+            '<span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>' + esc(DATA.meta.teamName || 'Ten-Agent Team') + ' · schema v' + esc(DATA.meta.schemaVersion || '1.6') + '</span></span>' +
+            '<span class="intro-cap-chip">' + icon('lock') + ' Autonomy cap L4 · 0 Level 5</span>' +
+          '</div>' +
+          '<h1 id="intro-hero-title">Your AI Studio, Supervised by You as CEO.</h1>' +
+          '<p class="intro-hero-sub">' +
+            'Meet <strong>AgentRoster</strong> — ten specialized agents across OpenCode, Gemini, and Codex with CoALA modular memory, Reflexion critique loops, and ten playbooks. ' +
+            'Explore the live interactive office below, then log in or sign up to unlock the agents and approve team deliverables.' +
+          '</p>' +
+          '<div class="intro-cta-row">' +
+            '<button type="button" class="btn btn-primary intro-cta-lg" data-action="auth-open" data-mode="signup">' + icon('shield') + '<span>Sign Up as CEO</span></button>' +
+            '<button type="button" class="btn btn-secondary intro-cta-lg" data-action="auth-open" data-mode="login">' + icon('lock') + '<span>Log In to Agents</span></button>' +
+            '<button type="button" class="btn btn-ghost intro-cta-lg" data-action="intro-scroll-office">' + icon('office') + '<span>Explore Live Office</span></button>' +
+          '</div>' +
+          '<div class="intro-proof-strip" role="list">' +
+            '<div class="intro-proof" role="listitem"><strong>' + esc(counts.agents) + '</strong><span>Specialized Agents</span></div>' +
+            '<div class="intro-proof" role="listitem"><strong>' + esc(counts.providers) + '</strong><span>AI Providers</span></div>' +
+            '<div class="intro-proof" role="listitem"><strong>' + esc(counts.playbooks) + '</strong><span>Playbooks (' + esc(counts.stages) + ' stages)</span></div>' +
+            '<div class="intro-proof" role="listitem"><strong>' + esc(counts.smokePassed) + '/' + esc(counts.smokeTotal) + '</strong><span>Smoke-Tested PASS</span></div>' +
+            '<div class="intro-proof" role="listitem"><strong>L4 Cap</strong><span>Human CEO Gate</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+      '<section class="intro-office-section" id="intro-office-section" aria-label="Interactive Agent HQ Office Preview">' +
+        '<div class="intro-section-head">' +
+          '<div>' +
+            '<span class="intro-kicker">LIVE INTERACTIVE PREVIEW · 6 ZONES · 10 WORKSTATIONS</span>' +
+            '<h2>Agent HQ · Floor 01</h2>' +
+            '<p>Click any room or resident to explore the studio, toggle Daylight / Night Shift, or hit <strong>Run Playbook</strong> to watch courier handoffs travel through the glass corridor. Sign up or log in to unlock full agent profiles, prompts, and CEO approvals.</p>' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-action="auth-open" data-mode="signup">' + icon('lock') + '<span>Unlock Full Roster</span></button>' +
+        '</div>' +
+        '<div id="intro-office-mount"></div>' +
+      '</section>' +
+      '<section class="intro-steps-section" aria-label="How AgentRoster Works">' +
+        '<div class="intro-section-head">' +
+          '<div>' +
+            '<span class="intro-kicker">HOW IT WORKS</span>' +
+            '<h2>From Brief to CEO Sign-Off</h2>' +
+          '</div>' +
+        '</div>' +
+        '<div class="intro-steps-grid">' +
+          '<article class="intro-step-card">' +
+            '<span class="intro-step-num">01</span>' +
+            '<h3>Dispatch the Team</h3>' +
+            '<p>Run any of ten multi-stage playbooks with parallel fan-out across engineering, research, design, ops, and marketing.</p>' +
+          '</article>' +
+          '<article class="intro-step-card">' +
+            '<span class="intro-step-num">02</span>' +
+            '<h3>Verify &amp; Reflect</h3>' +
+            '<p>Independent cross-provider QA and security gates inspect outputs, logging real lessons into CoALA memory and Reflexion templates.</p>' +
+          '</article>' +
+          '<article class="intro-step-card">' +
+            '<span class="intro-step-num">03</span>' +
+            '<h3>CEO Approves</h3>' +
+            '<p>Every completed playbook routes straight to your logged-in CEO desk. Approve for release or request revisions with feedback.</p>' +
+          '</article>' +
+        '</div>' +
+      '</section>' +
+      '<section class="intro-providers-section" aria-label="Three Live Providers">' +
+        '<div class="intro-section-head">' +
+          '<div>' +
+            '<span class="intro-kicker">MULTI-PROVIDER RESILIENCE</span>' +
+            '<h2>No Single-Model Blind Spots</h2>' +
+          '</div>' +
+        '</div>' +
+        '<div class="intro-prov-grid">' + provCards + '</div>' +
+      '</section>' +
+      '<section class="intro-bottom-cta" aria-label="Get started">' +
+        '<div>' +
+          '<h2>Ready to take the CEO seat?</h2>' +
+          '<p>Create your local CEO profile in seconds to unlock all 10 agents, prompt inspectors, playbooks, AGI &amp; Memory explorer, setup guides, and your approval inbox.</p>' +
+          '<p class="intro-honesty-note">' + icon('info') + '<span>Honest note: AgentRoster is a human-supervised harness (not AGI). Accounts run locally in this browser via Web Crypto PBKDF2-SHA256 in <code>localStorage</code>.</span></p>' +
+        '</div>' +
+        '<div class="intro-cta-row">' +
+          '<button type="button" class="btn btn-primary intro-cta-lg" data-action="auth-open" data-mode="signup">' + icon('shield') + '<span>Create CEO Account</span></button>' +
+          '<button type="button" class="btn btn-secondary intro-cta-lg" data-action="auth-open" data-mode="login"><span>Log In</span></button>' +
+        '</div>' +
+      '</section>';
   }
 
   function renderCeoView() {
@@ -4181,9 +4331,21 @@
     return 'C';
   }
 
+  function activeOfficeHost() {
+    if (state.view === 'office') return $('#view-office');
+    if (state.view === 'intro') return $('#intro-office-mount');
+    return null;
+  }
+
   function renderOfficeView() {
-    var host = $('#view-office');
+    var officePage = $('#view-office');
+    var introMount = $('#intro-office-mount');
+    var host = activeOfficeHost();
     if (!host) return;
+    // Keep only ONE Agent HQ instance in the DOM so SVG & control IDs stay unique.
+    if (host === officePage && introMount) introMount.innerHTML = '';
+    if (host === introMount && officePage) officePage.innerHTML = '';
+    var isPreview = host === introMount;
     if (!state.officeSelectedId || !agentById(state.officeSelectedId)) {
       state.officeSelectedId = DATA.agents[0] ? DATA.agents[0].id : null;
     }
@@ -4284,8 +4446,10 @@
           '</div>' +
         '</div>' +
         '<div class="office-detail-actions">' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-action="copy" data-copy-key="delegate:' + esc(selected.id) + '">' + icon('copy') + '<span>Copy delegate_task JSON</span></button>' +
-          '<button type="button" class="btn btn-primary btn-sm" data-action="office-inspect" data-agent="' + esc(selected.id) + '"><span>Inspect Profile</span>' + icon('arrowRight') + '</button>' +
+          (isPreview
+            ? '<button type="button" class="btn btn-primary btn-sm" data-action="auth-open" data-mode="signup">' + icon('lock') + '<span>Sign Up / Log In to Inspect</span></button>'
+            : '<button type="button" class="btn btn-ghost btn-sm" data-action="copy" data-copy-key="delegate:' + esc(selected.id) + '">' + icon('copy') + '<span>Copy delegate_task JSON</span></button>' +
+              '<button type="button" class="btn btn-primary btn-sm" data-action="office-inspect" data-agent="' + esc(selected.id) + '"><span>Inspect Profile</span>' + icon('arrowRight') + '</button>') +
         '</div>' +
       '</div>';
     }
@@ -4453,7 +4617,7 @@
     var start = performance.now();
     var duration = 1650;
     function step(now) {
-      if (state.view !== 'office' || !state.officeSim.running || state.officeSim.paused) return;
+      if ((state.view !== 'office' && state.view !== 'intro') || !state.officeSim.running || state.officeSim.paused) return;
       var t = ((now - start) % duration) / duration;
       $$('.office-packet-dot').forEach(function (dot) {
         var idx = Number(dot.getAttribute('data-arc-idx'));
@@ -4484,12 +4648,14 @@
     if (idx >= pb.stages.length) {
       clearOfficeTimers();
       var wasAlreadyDone = state.officeSim.done;
+      var activeCeo = currentCeo();
       var submitted = null;
-      if (!wasAlreadyDone) {
+      if (!wasAlreadyDone && activeCeo) {
         submitted = submitPlaybookToCeoQueue(pb, allParticipants);
         showToast('Sent "' + pb.name + '" to CEO Approval Desk', 'ok');
+      } else if (!wasAlreadyDone) {
+        showToast('Simulation complete — sign in as CEO to review & approve', 'ok');
       }
-      var activeCeo = currentCeo();
       state.officeSim = {
         running: false, paused: false, done: true,
         submittedId: submitted ? submitted.id : state.officeSim.submittedId,
@@ -4545,7 +4711,7 @@
     renderOfficeView();
     if (!pausedFlag) {
       officeSimTimer = setTimeout(function () {
-        if (state.view === 'office' && state.officeSim.running && !state.officeSim.paused) {
+        if ((state.view === 'office' || state.view === 'intro') && state.officeSim.running && !state.officeSim.paused) {
           renderSimStage(pb, idx + 1, false);
         }
       }, 2600);
@@ -4586,6 +4752,7 @@
   }
 
   function stateToHash() {
+    if (state.view === 'intro') return '#intro';
     if (state.view === 'office') return '#office';
     if (state.view === 'playbooks') return '#playbooks';
     if (state.view === 'agi') return '#agi';
@@ -4625,7 +4792,9 @@
     var parts = raw.split('/').filter(Boolean).map(function (p) {
       try { return decodeURIComponent(p); } catch (e) { return p; }
     });
-    var view = ['office', 'agents', 'playbooks', 'agi', 'config', 'ceo'].indexOf(parts[0]) !== -1 ? parts[0] : 'office';
+    var allowed = ['intro', 'office', 'agents', 'playbooks', 'agi', 'config', 'ceo'];
+    var fallback = currentCeo() ? 'office' : 'intro';
+    var view = allowed.indexOf(parts[0]) !== -1 ? parts[0] : fallback;
     if (view !== 'agents') return { view: view };
     var mode = parts[1] === 'inspector' ? 'inspector' : 'grid';
     var id = parts[2] && agentById(parts[2]) ? parts[2] : null;
@@ -4634,34 +4803,47 @@
   }
 
   function render() {
+    var signedIn = !!currentCeo();
+    document.body.classList.toggle('is-guest', !signedIn);
     document.body.classList.toggle('is-office', state.view === 'office');
+    document.body.classList.toggle('is-intro', state.view === 'intro');
     var hero = $('#hero-section');
-    if (hero) hero.hidden = state.view === 'office';
+    if (hero) hero.hidden = (state.view === 'office' || state.view === 'intro');
     $$('#primary-nav .tab-btn').forEach(function (btn) {
       var active = btn.dataset.view === state.view;
       btn.setAttribute('aria-selected', String(active));
       btn.tabIndex = active ? 0 : -1;
     });
+    var vin = $('#view-intro');
     var vo = $('#view-office');
     var va = $('#view-agents');
     var vp = $('#view-playbooks');
     var vag = $('#view-agi');
     var vc = $('#view-config');
     var vceo = $('#view-ceo');
+    if (vin) vin.hidden = state.view !== 'intro';
     if (vo) vo.hidden = state.view !== 'office';
     if (va) va.hidden = state.view !== 'agents';
     if (vp) vp.hidden = state.view !== 'playbooks';
     if (vag) vag.hidden = state.view !== 'agi';
     if (vc) vc.hidden = state.view !== 'config';
     if (vceo) vceo.hidden = state.view !== 'ceo';
-    if (state.view === 'office') renderOfficeView();
-    if (state.view === 'agents') renderAgentsView();
-    if (state.view === 'ceo') renderCeoView();
+    if (state.view === 'intro') {
+      renderIntroView();
+      renderOfficeView();
+    } else {
+      if (vin) vin.innerHTML = '';
+      if (state.view === 'office') renderOfficeView();
+      if (state.view === 'agents') renderAgentsView();
+      if (state.view === 'ceo') renderCeoView();
+    }
   }
 
   function navigate(view) {
-    if (['office', 'agents', 'playbooks', 'agi', 'config', 'ceo'].indexOf(view) === -1) return;
-    if (view !== 'office' && state.officeSim.running) resetOfficeSim();
+    if (['intro', 'office', 'agents', 'playbooks', 'agi', 'config', 'ceo'].indexOf(view) === -1) return;
+    if (isGatedView(view) && !requireCeoAccess(view, null, null)) return;
+    if (view === 'office' && !currentCeo()) view = 'intro';
+    if (view !== 'office' && view !== 'intro' && state.officeSim.running) resetOfficeSim();
     if (view === 'agents' && state.view === 'agents' && state.drawerAgentId) {
       // Clicking Agents / the brand while a drawer is open simply closes the drawer.
       closeDrawer();
@@ -4721,6 +4903,7 @@
     opts = opts || {};
     var agent = agentById(agentId);
     if (!agent) return;
+    if (!requireCeoAccess('agents', { mode: 'inspector', id: agentId, tab: opts.tab || 'overview' }, null)) return;
     closeDrawer({ immediate: true, skipHash: true, noFocus: true });
     state.view = 'agents';
     state.mode = 'inspector';
@@ -4819,7 +5002,20 @@
 
   function applyRouteFromHash() {
     var p = parseHash();
-    if (p.view === 'office' || p.view === 'playbooks' || p.view === 'agi' || p.view === 'config' || p.view === 'ceo') {
+    var signedIn = !!currentCeo();
+    if (!signedIn && isGatedView(p.view)) {
+      closeDrawer({ immediate: true, skipHash: true, noFocus: true });
+      state.view = 'intro';
+      state.mode = 'grid';
+      render();
+      syncHash(false);
+      requireCeoAccess(p.view, { mode: p.mode, id: p.id, tab: p.tab }, null);
+      return;
+    }
+    if (signedIn && p.view === 'intro') {
+      p = { view: 'office' };
+    }
+    if (p.view === 'intro' || p.view === 'office' || p.view === 'playbooks' || p.view === 'agi' || p.view === 'config' || p.view === 'ceo') {
       closeDrawer({ immediate: true, skipHash: true, noFocus: true });
       state.view = p.view;
       state.mode = 'grid';
@@ -4864,6 +5060,15 @@
         e.preventDefault();
         navigate(target.dataset.view);
         break;
+      case 'brand-home':
+        e.preventDefault();
+        navigate(currentCeo() ? 'office' : 'intro');
+        break;
+      case 'intro-scroll-office': {
+        var offSec = $('#intro-office-section');
+        if (offSec) offSec.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+        break;
+      }
       case 'theme-toggle':
         toggleTheme();
         break;
@@ -5041,6 +5246,10 @@
         break;
       case 'ceo-top-click':
       case 'ceo-review-latest':
+        if (!currentCeo()) {
+          requireCeoAccess('ceo', { subtitle: 'Create your CEO profile or log in to review and approve completed team work.' }, null);
+          break;
+        }
         state.ceoFilter = 'pending';
         navigate('ceo');
         break;

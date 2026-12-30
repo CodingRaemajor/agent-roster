@@ -27,7 +27,7 @@
 
   <header class="topbar" id="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#office" data-action="nav" data-view="office" aria-label="AgentRoster home">
+      <a class="brand" href="#intro" data-action="brand-home" aria-label="AgentRoster home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
             <circle cx="16" cy="8.5" r="3.2" fill="currentColor" opacity=".95"/>
@@ -47,16 +47,16 @@
           <span class="tab-ico" data-icon="office" aria-hidden="true"></span><span>Office</span>
         </button>
         <button type="button" class="tab-btn" role="tab" id="nav-agents" data-action="nav" data-view="agents" aria-selected="false" aria-controls="view-agents">
-          <span class="tab-ico" data-icon="users" aria-hidden="true"></span><span>Agents</span>
+          <span class="tab-ico" data-icon="users" aria-hidden="true"></span><span>Agents</span><span class="tab-lock" data-icon="lock" aria-hidden="true"></span>
         </button>
         <button type="button" class="tab-btn" role="tab" id="nav-playbooks" data-action="nav" data-view="playbooks" aria-selected="false" aria-controls="view-playbooks">
-          <span class="tab-ico" data-icon="route" aria-hidden="true"></span><span>Playbooks</span>
+          <span class="tab-ico" data-icon="route" aria-hidden="true"></span><span>Playbooks</span><span class="tab-lock" data-icon="lock" aria-hidden="true"></span>
         </button>
         <button type="button" class="tab-btn" role="tab" id="nav-agi" data-action="nav" data-view="agi" aria-selected="false" aria-controls="view-agi">
-          <span class="tab-ico" data-icon="cpu" aria-hidden="true"></span><span>AGI</span>
+          <span class="tab-ico" data-icon="cpu" aria-hidden="true"></span><span>AGI</span><span class="tab-lock" data-icon="lock" aria-hidden="true"></span>
         </button>
         <button type="button" class="tab-btn" role="tab" id="nav-config" data-action="nav" data-view="config" aria-selected="false" aria-controls="view-config">
-          <span class="tab-ico" data-icon="terminal" aria-hidden="true"></span><span>Config &amp; CLI</span>
+          <span class="tab-ico" data-icon="terminal" aria-hidden="true"></span><span>Config &amp; CLI</span><span class="tab-lock" data-icon="lock" aria-hidden="true"></span>
         </button>
       </nav>
 
@@ -74,9 +74,10 @@
         <span class="live-badge" id="live-badge" title="Smoke-test status computed from runs/2026-12-28-smoke-test/*.md">
           <span class="live-dot" aria-hidden="true"></span><span id="live-badge-text">Smoke-Tested</span>
         </span>
-        <button type="button" class="ceo-top-btn" id="ceo-top-btn" data-action="ceo-top-click" aria-label="Sign in or open CEO Profile">
+        <button type="button" class="btn btn-ghost btn-sm guest-login-btn" id="guest-login-btn" data-action="auth-open" data-mode="login">Log In</button>
+        <button type="button" class="ceo-top-btn" id="ceo-top-btn" data-action="ceo-top-click" aria-label="Sign up or open CEO Profile">
           <span class="ceo-top-ico" data-icon="shield" aria-hidden="true"></span>
-          <span class="ceo-top-label" id="ceo-top-label">Sign in</span>
+          <span class="ceo-top-label" id="ceo-top-label">Sign Up</span>
           <span class="ceo-top-count" id="ceo-top-count" hidden>0</span>
         </button>
         <button type="button" class="icon-btn theme-toggle" id="theme-toggle" data-action="theme-toggle" aria-label="Switch to light theme" title="Toggle dark / light theme">
@@ -102,7 +103,8 @@
       </div>
     </section>
 
-    <div id="view-office" class="view view-office" role="tabpanel" aria-labelledby="nav-office"></div>
+    <div id="view-intro" class="view view-intro" role="region" aria-label="AgentRoster Introduction"></div>
+    <div id="view-office" class="view view-office" role="tabpanel" aria-labelledby="nav-office" hidden></div>
     <div id="view-agents" class="view" role="tabpanel" aria-labelledby="nav-agents" hidden>
       <section class="controls" aria-label="Agent filters">
         <div class="controls-row controls-top">
